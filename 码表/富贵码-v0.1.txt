@@ -2082,10 +2082,8 @@
 歧=VV
 肯=VY
 肯=YV
-齿=VK
-齿=KV
-齿=VU
-齿=UV
+齿=VR
+齿=RV
 些=CE
 些=EC
 卓=BZ
