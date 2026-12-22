@@ -46,7 +46,7 @@
 日	ri	R	成字部首	口+横	KH	HK	✅ 已审	
 贝	bei	B	成字部首	竖+横折+撇+点（首尾笔画）	UN	NU	✅ 已审	
 水	shui	U	成字部首	竖钩+横撇+撇+捺（首尾笔画）	UN	NU	✅ 已审	
-见	jian	J	成字部首	框(冂)+儿	KE	EK	✅ 已审	
+见	jian	J	成字部首	冂+儿	JE	EJ	✅ 已审	冂按自身读音 jiōng→J；见=冂 J+儿 E=JE
 牛	niu	N	成字部首	撇+干	PG	GP	✅ 已审	
 手	shou	U	成字部首	撇+横+横+竖钩（首尾笔画）	PU	UP	✅ 已审	
 气	qi	Q	成字部首	撇+横+横+横折弯钩(折)（首尾笔画）	PV	VP	✅ 已审	
@@ -59,7 +59,7 @@
 月	yue	Y	成字部首	撇+横折钩+横+横（首尾笔画）	PH	HP	✅ 已审	
 氏	shi	U	成字部首	撇+竖提+横+斜钩(折)（首尾笔画）	PV	VP	✅ 已审	
 欠	qian	Q	成字部首	⺈(刀)+人	DR	RD	✅ 已审	
-风	feng	F	成字部首	几+乂	JE	EJ	✅ 已审	
+风	feng	F	成字部首	几+乂	JY	YJ	✅ 已审	内乂按自身读音 yì→Y；风=几+乂 JY（与凤=几+又 JY 同码，允许重码）
 文	wen	W	成字部首	点+横+撇+捺（首尾笔画）	NN	NN	✅ 已审	
 方	fang	F	成字部首	点+横+横折钩+撇（首尾笔画）	NP	PN	✅ 已审	
 火	huo	H	成字部首	点+撇+撇+捺（首尾笔画）	NN	NN	✅ 已审	
@@ -126,7 +126,7 @@
 青	qing	Q	成字部首	丰(龶)+月	FY	YF	✅ 已审	
 雨	yu	Y	成字部首	横+竖+横折钩+竖+点+点+点+点（首尾笔画）	HN	NH	✅ 已审	
 非	fei	F	成字部首	竖+横+横+横+竖+横+横+横（首尾笔画）	UH	HU	✅ 已审	
-齿	chi	I	成字部首	止+框(凵)	VK	KV	✅ 已审	
+齿	chi	I	成字部首	止+凵	VK	KV	✅ 已审	凵按自身读音 kǎn→K；齿=止 V+凵 K=VK
 金	jin	J	成字部首	人+王	RW	WR	✅ 已审	
 鱼	yu	Y	成字部首	⺈(刀)+横	DH	HD	✅ 已审	
 隶	li	L	成字部首	横折(折)+横+横+竖钩+点+提+撇+捺（首尾笔画）	VN	NV	✅ 已审	
@@ -171,9 +171,9 @@
 关	guan	G	整字单位	八(丷)+天	BT	TB	✅ 已审	
 全	quan	Q	整字单位	人+王	RW	WR	✅ 已审	
 会	hui	H	整字单位	人+云	RY	YR	✅ 已审	多音 huì→H（kuài 另）
-同	tong	T	整字单位	框(冂)+口	KK	KK	✅ 已审	
+同	tong	T	整字单位	冂+口	JK	KJ	✅ 已审	冂按自身读音 jiōng→J；同=冂 J+口 K=JK
 回	hui	H	整字单位	口(囗)+口	KK	KK	✅ 已审	
-内	nei	N	整字单位	框(冂)+人	KR	RK	✅ 已审	
+内	nei	N	整字单位	冂+人	JR	RJ	✅ 已审	冂按自身读音 jiōng→J；内=冂 J+人 R=JR
 两	liang	L	整字单位	横+人	HR	RH	✅ 已审	
 先	xian	X	整字单位	撇+儿	PE	EP	✅ 已审	
 光	guang	G	整字单位	小(⺌)+儿	XE	EX	✅ 已审	
@@ -235,7 +235,7 @@
 敖	ao	A	整字单位	横+文(攵)	HW	WH	✅ 已审	
 肖	xiao	X	整字单位	小(⺌)+月	XY	YX	✅ 已审	
 亢	kang	K	整字单位	文(亠)+几	WJ	JW	✅ 已审	
-冈	gang	G	整字单位	框(冂)+乂	KE	EK	✅ 已审	
+冈	gang	G	整字单位	冂+乂	JY	YJ	✅ 已审	冂按自身读音 jiōng→J（不再叫框 K）；冈=冂 J+乂 Y=JY
 甬	yong	Y	整字单位	折+用	VY	YV	✅ 已审	
 仓	cang	C	整字单位	人+卩(耳)	RE	ER	✅ 已审	
 余	yu	Y	整字单位	人+示	RU	UR	✅ 已审	
@@ -249,4 +249,4 @@
 则	ze	Z	整字单位	贝+刂(刀)	BD	DB	✅ 已审	
 戊	wu	W	整字单位	横+撇+斜钩(折)+撇+点（首尾笔画）	HN	NH	✅ 已审	成字，有自己的准确读音 wù→W；不并给戈
 我	wo	W	整字单位	手+戈	UG	GU	✅ 已定	2026-12-22 用户确认：手+戈 UG（手含开头撇）
-匡	kuang	K	整字单位	框(匚)+王	KW	WK	✅ 已审	成字 kuāng→K；整字单位（框/筐/眶/诓 里整取）；自身=匚(框 K)+王 W=KW
+匡	kuang	K	整字单位	匚+王	FW	WF	✅ 已审	kuāng→K；整字单位（框/筐/眶/诓 里整取）；自身=匚(fāng→F)+王 W=FW（匚不叫框）
