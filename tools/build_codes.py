@@ -1,0 +1,522 @@
+# -*- coding: utf-8 -*-
+"""富贵-小鹤-辅助码 · 生成器（阶段 4）
+
+按《拆字规则卡》R1～R10 + 三张机读表，给《通用规范汉字表》8105 批量生成两码初稿。
+
+用法：
+    python tools/build_codes.py
+
+输入：
+    docs/07-基础拆解字/基础拆解字表.tsv   （251 条：块键 + 自身两码 + 反序 + 备注里的混搭码）
+    docs/06-偏旁命名/偏旁命名表.tsv        （偏旁 → 键）
+    docs/06-偏旁命名/偏僻部件表.tsv        （偏僻部件 → 键）
+    tools/data/8105.tsv                   （等级 \t 字）
+    tools/data/ids.txt                    （cjkvi-ids 的 CHISE IDS；GPLv2，不入库，脚本会自动下载）
+
+输出：
+    码表/富贵小鹤辅助码-v0.1.txt
+    码表/争议字清单-v0.1.md
+"""
+import csv
+import collections
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "tools" / "data"
+BASE_TSV = ROOT / "docs" / "07-基础拆解字" / "基础拆解字表.tsv"
+RAD_TSV = ROOT / "docs" / "06-偏旁命名" / "偏旁命名表.tsv"
+PP_TSV = ROOT / "docs" / "06-偏旁命名" / "偏僻部件表.tsv"
+IDS_TXT = DATA / "ids.txt"
+IDS_URL = "https://cdn.jsdelivr.net/gh/cjkvi/cjkvi-ids@master/ids.txt"
+OUT_DIR = ROOT / "码表"
+OUT_TABLE = OUT_DIR / "富贵小鹤辅助码-v0.1.txt"
+OUT_REPORT = OUT_DIR / "争议字清单-v0.1.md"
+
+# ---------------------------------------------------------------- 人工配置
+
+# 块键多音并行（R10；两读都常见才两收）。基础表 块键 列只写首选，这里补备选。
+MULTI_BLOCK_KEYS = {
+    "长": ["I", "V"],
+    "曾": ["C", "Z"],
+}
+
+# IDS 变体写法 → 表内标准部件（同形异写才归一；不是新的设计裁决）
+IDS_ALIAS = {
+    "䒑": "艹",   # 丷+一 第一眼当草字头（首=草+自 先例）
+    "囬": "囗",   # 面 尾只认口/囗（面=厂+口 先例）
+    "𠦝": "龺",   # 朝 左旁，龺→十 U
+    "㐅": "乂",   # 乂 的异写（偏僻表：乂 Y / 叉 I）
+    "𧘇": "衣",   # 衣字底（衤/衣 归族）
+}
+
+# 重码族判断码（规则卡 R9）
+EXTRA_CODES = {
+    "赢": ["WB"],
+    "嬴": ["WN"],
+}
+
+# 算法给不出码的单原子字：按 R5 笔画退路暂定（首笔+尾笔），待补基础表/人工确认
+ATOM_FALLBACK = {
+    "凹": "UH",  # 竖 … 横
+    "乜": "VV",  # 横折钩 + 竖弯钩
+    "孑": "VU",  # 横撇(折) + 竖钩
+    "孓": "VN",  # 横撇(折) + 捺
+    "廿": "HH",  # 横 … 横
+    "丏": "HV",  # 横 … 竖折折钩(折)
+    "曳": "UN",  # 竖 … 捺
+    "禺": "UN",  # 竖 … 点(捺)
+}
+
+# 已定字的强制码（覆盖算法输出）：只收规则卡/20 字表里已拍板的，或 v0.1 暂定待审的
+OVERRIDES = {
+    "鹤": ["N"],   # 已定（20 字表）：只认鸟，左边不强拆
+    "棘": ["MM"],  # v0.1 暂定：朿朿 拆不出，暂按左右两个木字形取 木+木；待审（朿≈束?）
+}
+OVERRIDE_NOTES = {
+    "鹤": "已定（20 字表）：只认鸟，左边不强拆",
+    "棘": "v0.1 暂定：朿朿 拆不出（朿 不在表），暂取 木+木 `MM`；待审",
+}
+
+# 候选部件建议（只写进争议清单，生成器不启用）
+CANDIDATE_SUGGEST = {
+    "𠂊": "≈ 刀 `D`（刀字头，⺈ 同形；例 负/争/刍/奂/炙/祭）",
+    "𭕄": "学字头（⺍）：叫「小」`X`？待定",
+    "𠂇": "右字头（ナ形）：像「又」`Y`，或按首笔取横 `H`？待定（例 右/有/左/布/友/灰/在/存）",
+    "廿": "成字 niàn→`N`，建议补进基础表/整字单位（例 革顶、世/某 局部）",
+    "禺": "成字 yú→`Y`（例 偶/隅/寓/愚）",
+    "戉": "≈ 戈 `G` 或 戊 `W`（例 越/钺；越 现在只剩 走 `Z` 单码）",
+    "丩": "例 叫/纠/收/赳；像「口」？待定",
+    "疌": "例 捷/睫/婕；待定",
+    "冘": "例 沈/忱/枕/耽/眈/鸩；待定",
+    "㐄": "例 舛；待定",
+    "コ": "CHISE 占位符（非字，例 争/妻/秉/庚/兼/鹿/尹）；忽略",
+    "②": "CHISE 占位符（笔画/残件，非字）；忽略",
+    "③": "CHISE 占位符（笔画/残件，非字）；忽略",
+    "④": "CHISE 占位符（笔画/残件，非字）；忽略",
+    "⑤": "CHISE 占位符（笔画/残件，非字）；忽略",
+    "⑥": "CHISE 占位符（笔画/残件，非字）；忽略",
+    "⑦": "CHISE 占位符（笔画/残件，非字）；忽略",
+    "⑧": "CHISE 占位符（笔画/残件，非字）；忽略",
+    "㇉": "笔画占位符（竖折折钩）；忽略",
+    "㇀": "笔画占位符（提）；忽略",
+    "ユ": "例 侯/候；待定",
+    "𦣞": "例 姬/颐/赜；待定",
+    "龴": "例 予/令/矛/疑/甬（多为上下字头）；待定",
+}
+
+MAX_DEPTH = 6
+ZH_INITIAL = {"zh": "V", "ch": "I", "sh": "U"}
+
+# ---------------------------------------------------------------- 载入数据
+
+
+def read_tsv(path):
+    with open(path, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t"))
+
+
+def load_8105():
+    level = {}
+    order = []
+    for r in read_tsv(DATA / "8105.tsv"):
+        ch = r["字"]
+        level[ch] = int(r["等级"])
+        order.append(ch)
+    return order, level
+
+
+def ensure_ids():
+    if IDS_TXT.exists():
+        return
+    print("缺少 tools/data/ids.txt，尝试从网络下载（cjkvi-ids，GPLv2，不入库）…")
+    DATA.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        ["curl", "-skL", "--noproxy", "*", "-m", "300", "-o", str(IDS_TXT), IDS_URL],
+        check=True,
+    )
+
+
+def load_ids():
+    ensure_ids()
+    forms = {}
+    with open(IDS_TXT, encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("#") or not line.strip():
+                continue
+            p = line.rstrip("\n").split("\t")
+            if len(p) >= 3 and len(p[1]) == 1:
+                forms[p[1]] = p[2]
+    return forms
+
+
+def load_tables():
+    base_rows = read_tsv(BASE_TSV)
+    rad_rows = read_tsv(RAD_TSV)
+    pp_rows = read_tsv(PP_TSV)
+
+    base_keys = {}
+    base_self = {}
+    base_notes = {}
+    for r in base_rows:
+        ch = r["基础字"]
+        keys = [r["块键"]]
+        for k in MULTI_BLOCK_KEYS.get(ch, []):
+            if k not in keys:
+                keys.append(k)
+        base_keys[ch] = keys
+        note = r.get("备注") or ""
+        base_notes[ch] = note
+        primary = r["自身两码"]
+        rev = r["自身反序"]
+        codes = [primary]
+        if rev and rev != "—" and rev not in codes:
+            codes.append(rev)
+        # 备注里的混搭/别名码（如 JE（首选）、XE）
+        m = re.search(r"（首选）、([A-Z、]+)", note)
+        if m:
+            for extra in m.group(1).split("、"):
+                extra = extra.strip()
+                if not extra:
+                    continue
+                for c in (extra, extra[::-1] if len(extra) == 2 else None):
+                    if c and c not in codes:
+                        codes.append(c)
+        base_self[ch] = codes
+
+    rad_keys = collections.defaultdict(list)
+    for r in rad_rows:
+        c, k = r["偏旁"], r["小鹤键"]
+        if k not in rad_keys[c]:
+            rad_keys[c].append(k)
+
+    pp_keys = collections.defaultdict(list)
+    for r in pp_rows:
+        c, k = r["部件"], r["小鹤键"]
+        if k not in pp_keys[c]:
+            pp_keys[c].append(k)
+
+    return base_keys, base_self, base_notes, rad_keys, pp_keys
+
+
+# ---------------------------------------------------------------- IDS 处理
+
+OPS2 = set("⿰⿱⿴⿵⿶⿷⿸⿹⿺⿻")
+OPS3 = set("⿲⿳")
+
+
+def parse_ids(form):
+    """IDS 前缀式 → 嵌套列表（只拆到顶层操作符；标注 [GK] 去掉）"""
+    form = re.sub(r"\[[^\]]*\]", "", form)
+    pos = 0
+
+    def rec(i):
+        ch = form[i]
+        if ch in OPS2:
+            a, j = rec(i + 1)
+            b, k = rec(j)
+            return [a, b], k
+        if ch in OPS3:
+            a, j = rec(i + 1)
+            b, k = rec(j)
+            c, m = rec(k)
+            return [a, b, c], m
+        return ch, i + 1
+
+    try:
+        tree, end = rec(0)
+        if end != len(form):
+            return None
+        return tree
+    except (IndexError, RecursionError):
+        return None
+
+
+def flatten(tree):
+    out = []
+    for x in tree:
+        if isinstance(x, list):
+            out += flatten(x)
+        else:
+            out.append(x)
+    return out
+
+
+class Coder:
+    def __init__(self, forms, base_keys, rad_keys, pp_keys, lv1):
+        self.forms = forms
+        self.base_keys = base_keys
+        self.rad_keys = rad_keys
+        self.pp_keys = pp_keys
+        self.lv1 = lv1
+        self._py = {}
+
+    def py_key(self, ch):
+        if ch not in self._py:
+            from pypinyin import lazy_pinyin, Style
+            ini = lazy_pinyin(ch, style=Style.INITIALS, strict=False)[0].lower()
+            if ini in ZH_INITIAL:
+                key = ZH_INITIAL[ini]
+            else:
+                key = (ini[0] if ini else "?").upper()
+            self._py[ch] = key
+        return self._py[ch]
+
+    def resolve(self, comp, depth, unknown, trail):
+        """把一个 IDS 组件解析成 0..n 个可认块 [(char, keys, kind)]"""
+        comp = IDS_ALIAS.get(comp, comp)
+        if comp in self.base_keys:
+            return [(comp, self.base_keys[comp], "base")]
+        if comp in self.rad_keys:
+            return [(comp, self.rad_keys[comp], "rad")]
+        if comp in self.pp_keys:
+            return [(comp, self.pp_keys[comp], "pp")]
+        if comp in self.lv1:
+            k = self.py_key(comp)
+            if k != "?":
+                return [(comp, [k], "common")]
+        form = self.forms.get(comp)
+        if form and depth < MAX_DEPTH and form != comp:
+            tree = parse_ids(form)
+            if tree is not None:
+                out = []
+                for x in flatten(tree):
+                    out += self.resolve(x, depth + 1, unknown, trail + comp)
+                if out:
+                    return out
+        unknown.add(comp)
+        return []
+
+    def analyse(self, ch):
+        """返回 (blocks, unknowns, status)。blocks 按默认顺序（左→右/上→下/外→内）。"""
+        base_form = self.forms.get(ch)
+        if not base_form:
+            return None, set(), "无IDS"
+        tree = parse_ids(base_form)
+        if tree is None:
+            return None, set(), "IDS解析失败"
+        unknown = set()
+        blocks = []
+        for x in flatten(tree):
+            blocks += self.resolve(x, 0, unknown, ch)
+        if not blocks:
+            return None, unknown, "无可用块"
+        return blocks, unknown, "ok"
+
+
+def make_codes(blocks):
+    """首尾两码：首块 × 尾块，块内别名/多音自由混搭；每个两码后紧跟反序行。"""
+    if len(blocks) == 1:
+        codes = []
+        for k in blocks[0][1]:
+            if k not in codes:
+                codes.append(k)
+        return codes
+    kf = blocks[0][1]
+    kl = blocks[-1][1]
+    codes = []
+
+    def add(c):
+        if c not in codes:
+            codes.append(c)
+
+    main = kf[0] + kl[0]
+    add(main)
+    add(main[::-1])
+    for a in kf:
+        for b in kl:
+            c = a + b
+            if c == main:
+                continue
+            add(c)
+            add(c[::-1])
+    return codes
+
+
+# ---------------------------------------------------------------- 生成
+
+
+def main():
+    order, level = load_8105()
+    forms = load_ids()
+    base_keys, base_self, base_notes, rad_keys, pp_keys = load_tables()
+    lv1 = {c for c in order if level[c] == 1}
+    coder = Coder(forms, base_keys, rad_keys, pp_keys, lv1)
+
+    table = {}      # char -> [codes]
+    source = {}     # char -> base / ids / override / atom
+    blocks_map = {}
+    unknown_chars = collections.defaultdict(set)   # comp -> set(chars affected)
+    unknown_level1 = collections.defaultdict(set)
+    unresolved = []
+
+    for ch in order:
+        if ch in OVERRIDES:
+            table[ch] = list(OVERRIDES[ch])
+            source[ch] = "override"
+            continue
+        if ch in base_self:
+            codes = list(base_self[ch])
+            for extra in EXTRA_CODES.get(ch, []):
+                for c in (extra, extra[::-1] if len(extra) == 2 else None):
+                    if c and c not in codes:
+                        codes.append(c)
+            table[ch] = codes
+            source[ch] = "base"
+            continue
+        blocks, unknown, status = coder.analyse(ch)
+        if blocks:
+            codes = make_codes(blocks)
+            for extra in EXTRA_CODES.get(ch, []):
+                for c in (extra, extra[::-1] if len(extra) == 2 else None):
+                    if c and c not in codes:
+                        codes.append(c)
+            table[ch] = codes
+            source[ch] = "ids"
+            blocks_map[ch] = blocks
+            for u in unknown:
+                unknown_chars[u].add(ch)
+                if level[ch] == 1:
+                    unknown_level1[u].add(ch)
+        elif ch in ATOM_FALLBACK:
+            code = ATOM_FALLBACK[ch]
+            table[ch] = [code] + ([code[::-1]] if len(code) == 2 and code[::-1] != code else [])
+            source[ch] = "atom"
+            unresolved.append((ch, status, ""))
+        else:
+            unresolved.append((ch, status, forms.get(ch, "")))
+
+    # ---------------- 校验
+    errs = []
+    for ch, codes in table.items():
+        if not codes:
+            errs.append((ch, "空码"))
+        for c in codes:
+            if not re.fullmatch(r"[A-Z]{1,2}", c):
+                errs.append((ch, f"非法码 {c}"))
+    missing = [ch for ch in order if ch not in table]
+    if missing:
+        errs.append("无码字（待补基础表/偏僻表）：" + "、".join(f"{c}（等级 {level[c]}）" for c in missing))
+
+    # ---------------- 写码表
+    OUT_DIR.mkdir(exist_ok=True)
+    lines = [
+        "# name: 富贵小鹤辅助码 v0.1",
+        "# 字表: 通用规范汉字表 8105（一级 3500 / 二级 3000 / 三级 1605）",
+        "# 规则: 两码制（首+尾，单码退路）；别名/多音自由混搭；每个两码并收反序行",
+        "# 生成: tools/build_codes.py（勿手改；改表/规则后重跑）",
+        "# 拆字底稿: cjkvi-ids / CHISE IDS（GPLv2，仅作初稿底稿；分发前核许可）",
+        "# 格式: 字=码；一字多行按优先级：首尾 → 反序 → 判断码/别名",
+    ]
+    for ch in order:
+        for c in table.get(ch, []):
+            lines.append(f"{ch}={c}")
+    OUT_TABLE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    # ---------------- 统计
+    n_total = len(order)
+    n_covered = sum(1 for ch in order if ch in table)
+    by_level = {lv: (sum(1 for ch in order if level[ch] == lv and ch in table),
+                     sum(1 for ch in order if level[ch] == lv)) for lv in (1, 2, 3)}
+    src_cnt = collections.Counter(source.values())
+    code_counts = [len(table[ch]) for ch in order if ch in table]
+    single_codes = [ch for ch in order if ch in table and len(table[ch][0]) == 1]
+    single_lv1 = [ch for ch in single_codes if level[ch] == 1]
+    total_rows = sum(code_counts)
+
+    # 20 字核对
+    official = [
+        ("朝", "UY"), ("首", "CZ"), ("禾", "PM"), ("木", "UN"), ("女", "VH"),
+        ("王", "HT"), ("十", "HU"), ("土", "UH"), ("干", "HU"), ("鹤", "N"),
+        ("国", "KY"), ("好", "NZ"), ("和", "HK"), ("微", "RW"), ("赢", "WF"),
+        ("嬴", "WF"), ("思", "TX"), ("杏", "MK"), ("如", "NK"), ("我", "UG"),
+        ("面", "IK"),
+    ]
+    ok20 = sum(1 for ch, exp in official if table.get(ch, [""])[0] == exp)
+
+    # ---------------- 写争议字清单
+    rep = []
+    rep.append("# 争议字清单 · v0.1（自动生成，待人过目）\n")
+    rep.append("> 本文件由 `tools/build_codes.py` 自动写出，每次重跑覆盖；**不要手改**——裁决后写回规则卡/三张表或脚本顶部的人工配置，再重跑。\n")
+    rep.append("## 1. 总览\n")
+    rep.append(f"- 目标字表：通用规范汉字表 **8105** 字（一级 3500 / 二级 3000 / 三级 1605）")
+    rep.append(f"- 有码字数：**{n_covered} / {n_total}**（一级 {by_level[1][0]}/{by_level[1][1]}，二级 {by_level[2][0]}/{by_level[2][1]}，三级 {by_level[3][0]}/{by_level[3][1]}）")
+    rep.append(f"- 码表行数：**{total_rows}** 行（`字=码`）；每字码数 {min(code_counts)}～{max(code_counts)}，平均 {total_rows / max(1, len(code_counts)):.2f}")
+    rep.append(f"- 首码长度：单字母码 **{len(single_codes)}** 字（一级 {len(single_lv1)}、二级 {len(single_codes) - len(single_lv1) - sum(1 for ch in single_codes if level[ch] == 3)}、三级 {sum(1 for ch in single_codes if level[ch] == 3)}）")
+    rep.append(f"- 生成来源：基础表直用 {src_cnt.get('base', 0)}、IDS 算法 {src_cnt.get('ids', 0)}、人工覆盖 {src_cnt.get('override', 0)}、独体字笔画暂定 {src_cnt.get('atom', 0)}")
+    rep.append(f"- 与 20 个已定字核对：**{ok20} / 21** 首码一致（含 王 的并行码 `GH`、赢/嬴 判断码另收）\n")
+
+    if errs:
+        rep.append("### ⚠ 校验异常\n")
+        for e in errs:
+            rep.append(f"- {e}")
+        rep.append("")
+
+    rep.append("## 2. 与已经拍板的 20 字核对\n")
+    rep.append("| 字 | 已定首选码 | 生成首码 | 生成全部码 | 结论 |")
+    rep.append("|---|---|---|---|---|")
+    for ch, exp in official:
+        codes = table.get(ch, [])
+        first = codes[0] if codes else "—"
+        rep.append(f"| {ch} | `{exp}` | `{first}` | {' '.join('`' + c + '`' for c in codes) or '—'} | {'✅' if first == exp else '❌'} |")
+    rep.append("")
+
+    rep.append("## 3. 单字母码（只认出一块，一级字 3500 之内）— 建议优先补基础表/部件映射\n")
+    rep.append("这些字按规则只认出了一块（或整字就是没入表的独体字），暂给单码；不算错，但作为常用字区分力弱：\n")
+    rep.append("`" + " ".join(f"{ch}:{table[ch][0]}" for ch in single_lv1) + "`\n")
+
+    rep.append("## 4. 未识别部件（算法跳过/忽略的块）Top 30\n")
+    rep.append("出现次数 = 受影响的 8105 字头数（含嵌套展开）；一级列 = 一级字里受影响的字数。\n")
+    rep.append("| 部件 | 影响字数 | 一级字 | 例字（一级） | 生成器处理 / 建议 |")
+    rep.append("|---|---|---|---|---|")
+    for comp, chs in sorted(unknown_chars.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:30]:
+        ex = "".join(sorted(unknown_level1.get(comp, []))[:12]) or "".join(sorted(chs)[:12])
+        if comp in IDS_ALIAS:
+            how = f"归一为 `{IDS_ALIAS[comp]}`（同形异写）"
+        else:
+            how = CANDIDATE_SUGGEST.get(comp, "未识别（跳过）；待定名/近似或补表")
+        rep.append(f"| {comp} | {len(chs)} | {len(unknown_level1.get(comp, []))} | {ex} | {how} |")
+    rep.append("")
+
+    rep.append("## 5. 生成器的结构假设（IDS 同形归一）\n")
+    rep.append("- 只归一“同一个部件的不同写法”，不是新增设计裁决：")
+    rep.append("  - `䒑` → 艹（`C`）：首 = 草 + 自 的先例（丷+一 第一眼当草字头）")
+    rep.append("  - `囬` → 囗（`K`）：面 = 厂 + 口 的先例（尾只认口）")
+    rep.append("  - `𠦝` → 龺（`U`）：朝 左旁的写法，龺→十 `U`")
+    rep.append("  - `㐅` → 乂（`Y`/`I`）：乂 的异写")
+    rep.append("  - `𧘇` → 衣（`Y`）：衣字底")
+    rep.append("- 其余未识别部件**不硬凑**：跳过，只用认得出的块定首尾（规则卡 R6）。")
+    rep.append("- `阝` 已补进偏旁命名表（补充项：耳 `E`），不再靠别名。\n")
+
+    rep.append("## 6. 无码字与人工暂定\n")
+    if unresolved:
+        rep.append("- 以下字 IDS 拆不出任何可用块，v0.1 **暂无码**（待补基础表或偏僻表）：")
+        for ch, status, form in unresolved:
+            if ch not in table:
+                rep.append(f"  - {ch}（{status}）{('IDS: ' + form) if form else ''}（等级 {level[ch]}）")
+    atom_used = [ch for ch in order if source.get(ch) == "atom"]
+    if atom_used:
+        rep.append("- 独体字笔画暂定（R5 首笔+尾笔，算法无拆解；待补基础表后改为正式条目）：")
+        for ch in atom_used:
+            rep.append(f"  - {ch} = `{table[ch][0]}`（等级 {level[ch]}）")
+    for ch in OVERRIDES:
+        rep.append(f"- 人工覆盖：{ch} = `{OVERRIDES[ch][0]}`（{OVERRIDE_NOTES.get(ch, '')}）")
+    rep.append("- 判断码：`赢` + `WB`/`BW`、`嬴` + `WN`/`NW`。")
+    rep.append("- 多音块键只自动两收了 `长`（`I`/`V`）、`曾`（`C`/`Z`）；其余多音块/多音字待按 R10 逐个确认。\n")
+
+    OUT_REPORT.write_text("\n".join(rep) + "\n", encoding="utf-8")
+
+    # ---------------- 控制台摘要
+    print(f"字表 {n_total}，有码 {n_covered}；码表行 {total_rows}")
+    print(f"来源 {dict(src_cnt)}")
+    print(f"20 字核对 {ok20}/21")
+    if errs:
+        print("校验异常：", errs[:10])
+    print("已写出：", OUT_TABLE.relative_to(ROOT), OUT_REPORT.relative_to(ROOT))
+
+
+if __name__ == "__main__":
+    main()
