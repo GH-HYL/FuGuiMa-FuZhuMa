@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""富贵-小鹤-辅助码 · 生成器（阶段 4）
+"""富贵码 · 生成器（阶段 4）
 
 按《拆字规则卡》R1～R10 + 三张机读表，给《通用规范汉字表》8105 批量生成两码初稿。
 
@@ -14,7 +14,7 @@
     tools/data/ids.txt                    （cjkvi-ids 的 CHISE IDS；GPLv2，不入库，脚本会自动下载）
 
 输出：
-    码表/富贵小鹤辅助码-v0.1.txt
+    码表/富贵码-v0.1.txt
     码表/争议字清单-v0.1.md
 """
 import csv
@@ -33,7 +33,7 @@ PP_TSV = ROOT / "docs" / "06-偏旁命名" / "偏僻部件表.tsv"
 IDS_TXT = DATA / "ids.txt"
 IDS_URL = "https://cdn.jsdelivr.net/gh/cjkvi/cjkvi-ids@master/ids.txt"
 OUT_DIR = ROOT / "码表"
-OUT_TABLE = OUT_DIR / "富贵小鹤辅助码-v0.1.txt"
+OUT_TABLE = OUT_DIR / "富贵码-v0.1.txt"
 OUT_REPORT = OUT_DIR / "争议字清单-v0.1.md"
 
 # ---------------------------------------------------------------- 人工配置
@@ -51,6 +51,7 @@ IDS_ALIAS = {
     "𠦝": "龺",   # 朝 左旁，龺→十 U
     "㐅": "乂",   # 乂 的异写（偏僻表：乂 Y / 叉 I）
     "𧘇": "衣",   # 衣字底（衤/衣 归族）
+    "𭕄": "⺍",   # 学字头的 IDS 写法（偏旁表 ⺍→学 X）
 }
 
 # 重码族判断码（规则卡 R9）
@@ -75,17 +76,18 @@ ATOM_FALLBACK = {
 OVERRIDES = {
     "鹤": ["N"],   # 已定（20 字表）：只认鸟，左边不强拆
     "棘": ["MM"],  # v0.1 暂定：朿朿 拆不出，暂按左右两个木字形取 木+木；待审（朿≈束?）
+    "在": ["IT"],  # 2026-12-22 定：首块（横撇头）≈ 厂 I + 土 T（IDS 用占位符 ③，算法拆不到）
+    "存": ["IZ"],  # 2026-12-22 定：首块（横撇头）≈ 厂 I + 子 Z
 }
 OVERRIDE_NOTES = {
     "鹤": "已定（20 字表）：只认鸟，左边不强拆",
     "棘": "v0.1 暂定：朿朿 拆不出（朿 不在表），暂取 木+木 `MM`；待审",
+    "在": "已定：首块横撇头≈厂 `I` + 土 `T`（IDS 占位符 ③ 拆不到，人工补）",
+    "存": "已定：首块横撇头≈厂 `I` + 子 `Z`（IDS 占位符 ③ 拆不到，人工补）",
 }
 
 # 候选部件建议（只写进争议清单，生成器不启用）
 CANDIDATE_SUGGEST = {
-    "𠂊": "≈ 刀 `D`（刀字头，⺈ 同形；例 负/争/刍/奂/炙/祭）",
-    "𭕄": "学字头（⺍）：叫「小」`X`？待定",
-    "𠂇": "右字头（ナ形）：像「又」`Y`，或按首笔取横 `H`？待定（例 右/有/左/布/友/灰/在/存）",
     "廿": "成字 niàn→`N`，建议补进基础表/整字单位（例 革顶、世/某 局部）",
     "禺": "成字 yú→`Y`（例 偶/隅/寓/愚）",
     "戉": "≈ 戈 `G` 或 戊 `W`（例 越/钺；越 现在只剩 走 `Z` 单码）",
@@ -355,7 +357,12 @@ def main():
 
     for ch in order:
         if ch in OVERRIDES:
-            table[ch] = list(OVERRIDES[ch])
+            codes = []
+            for c in OVERRIDES[ch]:
+                codes.append(c)
+                if len(c) == 2 and c[::-1] != c and c[::-1] not in codes:
+                    codes.append(c[::-1])
+            table[ch] = codes
             source[ch] = "override"
             continue
         if ch in base_self:
@@ -404,7 +411,7 @@ def main():
     # ---------------- 写码表
     OUT_DIR.mkdir(exist_ok=True)
     lines = [
-        "# name: 富贵小鹤辅助码 v0.1",
+        "# name: 富贵码 v0.1",
         "# 字表: 通用规范汉字表 8105（一级 3500 / 二级 3000 / 三级 1605）",
         "# 规则: 两码制（首+尾，单码退路）；别名/多音自由混搭；每个两码并收反序行",
         "# 生成: tools/build_codes.py（勿手改；改表/规则后重跑）",

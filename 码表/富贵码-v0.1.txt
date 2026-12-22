@@ -1,4 +1,4 @@
-# name: 富贵小鹤辅助码 v0.1
+# name: 富贵码 v0.1
 # 字表: 通用规范汉字表 8105（一级 3500 / 二级 3000 / 三级 1605）
 # 规则: 两码制（首+尾，单码退路）；别名/多音自由混搭；每个两码并收反序行
 # 生成: tools/build_codes.py（勿手改；改表/规则后重跑）
@@ -173,7 +173,8 @@
 历=LI
 歹=HX
 歹=XH
-友=Y
+友=IY
+友=YI
 尤=YN
 尤=NY
 匹=FE
@@ -414,13 +415,16 @@
 可=KD
 丙=HN
 丙=NH
-左=G
+左=IG
+左=GI
 厉=IW
 厉=WI
 石=IK
 石=KI
-右=K
-布=J
+右=IK
+右=KI
+布=IJ
+布=JI
 夯=DL
 夯=LD
 戊=HN
@@ -545,7 +549,8 @@
 甩=XV
 甩=VX
 印=E
-尔=X
+尔=DX
+尔=XD
 乐=L
 句=BK
 句=KB
@@ -668,7 +673,8 @@
 迂=YZ
 刑=KD
 刑=DK
-戎=G
+戎=GI
+戎=IG
 动=YL
 动=LY
 扛=UG
@@ -737,11 +743,14 @@
 厌=QI
 戌=WH
 戌=HW
-在=T
+在=IT
+在=TI
 百=HB
 百=BH
-有=Y
-存=Z
+有=IY
+有=YI
+存=IZ
+存=ZI
 而=HU
 而=UH
 页=IB
@@ -754,7 +763,8 @@
 夸=KD
 夺=DC
 夺=CD
-灰=H
+灰=IH
+灰=HI
 达=ZD
 达=DZ
 列=DD
@@ -959,15 +969,16 @@
 朵=MJ
 杂=JM
 杂=MJ
-危=IE
-危=EI
+危=DE
+危=ED
 旬=BR
 旬=RB
 旨=BR
 旨=RB
 旭=JR
 旭=RJ
-负=B
+负=DB
+负=BD
 匈=BX
 匈=XB
 名=XK
@@ -975,8 +986,8 @@
 各=WK
 各=KW
 多=XX
-争=HU
-争=UH
+争=DU
+争=UD
 色=DB
 色=BD
 壮=JU
@@ -1041,8 +1052,8 @@
 汤=NU
 忙=XW
 忙=WX
-兴=HB
-兴=BH
+兴=XB
+兴=BX
 宇=BY
 宇=YB
 守=BC
@@ -2479,8 +2490,8 @@
 怪=UX
 怡=XT
 怡=TX
-学=GZ
-学=ZG
+学=XZ
+学=ZX
 宝=BY
 宝=YB
 宗=BU
@@ -3128,8 +3139,8 @@
 贸=DB
 贸=BD
 怨=XX
-急=JX
-急=XJ
+急=DX
+急=XD
 饵=UE
 饵=EU
 饶=UY
@@ -3292,8 +3303,8 @@
 恨=GX
 举=XU
 举=UX
-觉=GJ
-觉=JG
+觉=XJ
+觉=JX
 宣=BD
 宣=DB
 宦=BI
@@ -3919,8 +3930,8 @@
 留=TD
 鸳=XN
 鸳=NX
-皱=JP
-皱=PJ
+皱=DP
+皱=PD
 饿=UW
 饿=WU
 馁=UT
@@ -4629,7 +4640,8 @@
 猖=IQ
 猛=QM
 猛=MQ
-祭=UU
+祭=DU
+祭=UD
 馅=UJ
 馅=JU
 馆=UG
@@ -5068,8 +5080,8 @@
 殖=VD
 裂=LY
 裂=YL
-雄=SV
-雄=VS
+雄=IV
+雄=VI
 颊=JY
 颊=YJ
 雳=YL
@@ -5318,9 +5330,10 @@
 猴=HQ
 惫=WS
 惫=SW
-然=UH
-然=HU
-然=UU
+然=DH
+然=HD
+然=DU
+然=UD
 馈=UG
 馈=GU
 馋=UN
@@ -5839,12 +5852,12 @@
 触=IJ
 解=JN
 解=NJ
-煞=JH
-煞=HJ
-煞=JU
-煞=UJ
-雏=JV
-雏=VJ
+煞=DH
+煞=HD
+煞=DU
+煞=UD
+雏=DV
+雏=VD
 馍=UM
 馍=MU
 馏=UL
@@ -6964,7 +6977,8 @@
 氐=NU
 犰=QJ
 犰=JQ
-刍=J
+刍=DJ
+刍=JD
 邝=GE
 邝=EG
 邙=WE
@@ -7348,10 +7362,7 @@
 肟=KY
 邸=UE
 邸=EU
-奂=JD
-奂=DJ
-奂=XD
-奂=DX
+奂=DD
 劬=JL
 劬=LJ
 狄=QH
@@ -7360,8 +7371,8 @@
 狁=YQ
 鸠=JN
 鸠=NJ
-邹=JE
-邹=EJ
+邹=DE
+邹=ED
 饨=UT
 饨=TU
 饩=UQ
@@ -7840,8 +7851,8 @@
 狒=FQ
 咎=IK
 咎=KI
-炙=NH
-炙=HN
+炙=DH
+炙=HD
 枭=M
 饯=UH
 饯=HU
@@ -9040,8 +9051,8 @@
 胺=NY
 鸱=UN
 鸱=NU
-玺=XY
-玺=YX
+玺=DY
+玺=YD
 鸲=JN
 鸲=NJ
 狷=QY
@@ -10413,7 +10424,8 @@
 愎=FX
 愔=XY
 愔=YX
-喾=GG
+喾=XG
+喾=GX
 寐=BW
 寐=WB
 谟=YM
@@ -10849,8 +10861,8 @@
 塍=TY
 媵=YN
 媵=NY
-詹=IY
-詹=YI
+詹=DY
+詹=YD
 鲅=YN
 鲅=NY
 鲆=YP
@@ -10980,8 +10992,8 @@
 慑=NX
 慊=XJ
 慊=JX
-鲎=GY
-鲎=YG
+鲎=XY
+鲎=YX
 骞=BM
 骞=MB
 窦=XM
@@ -13227,8 +13239,8 @@
 泇=JU
 怊=XV
 怊=VX
-峃=GU
-峃=UG
+峃=XU
+峃=UX
 穸=XX
 祋=UU
 祊=UF
@@ -13705,8 +13717,8 @@
 硁=GU
 恧=EX
 恧=XE
-翃=SY
-翃=YS
+翃=IY
+翃=YI
 郪=QE
 郪=EQ
 𨐈=IG
@@ -13897,8 +13909,8 @@
 悃=KX
 悢=XL
 悢=LX
-𬒈=GU
-𬒈=UG
+𬒈=XU
+𬒈=UX
 宧=B
 窅=XM
 窅=MX
@@ -15143,10 +15155,8 @@
 𬶏=WY
 𩽾=YN
 𩽾=NY
-夐=JW
-夐=WJ
-夐=XW
-夐=WX
+夐=DW
+夐=WD
 獍=QJ
 獍=JQ
 飗=FL
@@ -15544,8 +15554,8 @@
 憺=YX
 懔=XB
 懔=BX
-黉=GH
-黉=HG
+黉=XH
+黉=HX
 嬛=NY
 嬛=YN
 鹨=YN
