@@ -124,14 +124,30 @@ STROKE_BLOCK = set("一丨丿丶乛亅乚㇏㇀⺄𠃍㇇𠃊𠄌𠃋𡿨㇅𠃌
 
 
 def trim_stroke_tail(blocks):
-    """多块(≥3)收口时，尾块若是单笔画→改取它前面最近的非单笔画块；全是笔画或不足3块则不动（R3 修订）。"""
-    if len(blocks) >= 3 and blocks[-1][0] in STROKE_BLOCK:
-        j = len(blocks) - 1
-        while j >= 1 and blocks[j][0] in STROKE_BLOCK:
-            j -= 1
-        if j >= 1 and blocks[j][0] not in STROKE_BLOCK:
-            return [blocks[0], blocks[j]]
-    return blocks
+    """首尾都避单笔画（第 17 批尾块规则 + 第 19 批首块同规）：多块(≥3)收口时，首/尾块若是单笔画→改取最近的非单笔画块；
+    全是笔画、不足3块、或改取后首尾撞成同一/同形块，则该端不动（R3 修订；首块避笔画优先于「首块含起笔」）。"""
+    if len(blocks) < 3:
+        return blocks
+    n = len(blocks)
+    j = n - 1
+    if blocks[j][0] in STROKE_BLOCK:
+        k = j
+        while k >= 1 and blocks[k][0] in STROKE_BLOCK:
+            k -= 1
+        if k >= 1 and blocks[k][0] not in STROKE_BLOCK:
+            j = k
+    i = 0
+    if blocks[0][0] in STROKE_BLOCK:
+        k = 0
+        while k < j and blocks[k][0] in STROKE_BLOCK:
+            k += 1
+        if k < j and blocks[k][0] not in STROKE_BLOCK and blocks[k][0] != blocks[j][0]:
+            i = k
+    if i == 0 and j == n - 1:
+        return blocks
+    return [blocks[i], blocks[j]]
+
+
 OVERRIDE_NOTES = {
     "在": "已定：首块横撇头≈右 `Y` + 土 `T`（IDS 占位符 ③ 拆不到，人工补）",
     "存": "已定：首块横撇头≈右 `Y` + 子 `Z`（IDS 占位符 ③ 拆不到，人工补）",
