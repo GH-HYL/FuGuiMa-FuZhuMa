@@ -36,9 +36,6 @@ OUT_DIR = ROOT / "码表"
 OUT_TABLE = OUT_DIR / "富贵码-v0.1.txt"
 OUT_REPORT = OUT_DIR / "争议字清单-v0.1.md"
 OUT_HINTS = OUT_DIR / "富贵码-拆解提示.txt"
-# 万象/墨奇 拆解表（只作提示第 1 列对照；本机 EndfieldIME 里有，缺了就自动退回两列）
-WANXIANG_CHAI = Path(os.environ.get("FUGUI_WANXIANG_CHAI", "C:/Users/Administrator/Documents/EndfieldIME/lua/data/chaifen.txt"))
-
 # ---------------------------------------------------------------- 人工配置
 
 # 块键多音并行（R10；两读都常见才两收）。基础表 块键 列只写首选，这里补备选。
@@ -49,7 +46,7 @@ MULTI_BLOCK_KEYS = {
 
 # IDS 变体写法 → 表内标准部件（同形异写才归一；不是新的设计裁决）
 IDS_ALIAS = {
-    # 䒑（丷+一）2026-12-23 晚撤销「羊头」命名：入偏僻表按「八→B」，全走 八/学，见 PP_TSV
+    # 䒑（丷+一）2026-12-23 第 7 批起不再当草 C：入偏僻表「羊头→Y」，见 PP_TSV
     "𠤎": "匕",   # 化/叱 的右旁，匕 的异写（第 7 批）
     "㣺": "心",   # 心字底（恭/慕/添/舔/忝…）的 IDS 写法 ⿰小丶 → 心 X（第 7 批）
     "丌": "廾",   # 丌 = 一+撇+竖，与 廾 同形（畀/痹/亓/淠/箅；同 鼻=自+廾 先例；第 7 批）
@@ -78,7 +75,7 @@ IDS_SUBTREE = {
     "⿸𠂆④": "⿸𠂆衣",  # 派/哌：𠂢 的 ④ 是衣字底 → 派 UY、哌 KY（第 6 批）
     "⿴𠂊冫": "夕",    # 祭/然 顶上「夕多两点」的形 → 夕 X（祭 XU、然 XH；第 6 批）
     "⿳一④厂": "⿱亚丿",  # 严 = 亚(一④一)+撇（厂 的撇）→ 亚 Y + 撇 P = YP（第 6 批）
-    "⿱丷⿻二丨": "⿱䒑十",  # 半 = 八(䒑)+十 → BU（2026-12-23 晚 羊头取消、走 八 B；须排在 ⿻二丨 之前）
+    "⿱丷⿻二丨": "⿱䒑十",  # 半 = 羊头(䒑)+十 → YU（第 7 批；须排在 ⿻二丨 之前）
     "⿱⿻二丨凵": "⿱土山",  # 击 = 土+山 → TU（第 7 批；须排在 ⿻二丨 之前）
     "⿻二丨": "丰",     # 两横一竖出头 ≈ 丰 F（不给 干 G）：举/奉/译/择/泽/绎/释/芈…（第 7 批）
     "⿱𠃌丨": "卩",    # 节/卫/疖 的 卩 被 IDS 写成 𠃌+丨 → 卩 E（第 7 批）
@@ -409,47 +406,13 @@ OVERRIDE_DISP = {
 }
 
 
-# 万象/墨奇 chaifen.txt 里的现代扩展区罕用字（Ext F/G/H，多数设备没有字体、显示成豆腐块）
-# → 提示第 1 列改显示成可读的常见字（2026-12-23 晚用户定：不搞「羊头/兴头」，全走 八 和 学）
-WX_GLYPH_FIX = {
-    "𭕄": "学",   # 三个点+一（曾叫「兴头」）→ 学 X：兴 = 学八
-    "𰃮": "学",   # 学字头（⺍+冖）→ 学 X：学 = 学子
-    "𰀁": "丰",   # 两横一竖出头 → 丰 F（万象码 f）：半/举/奉/择/泽/绎/释/芈…
-    "𰆊": "卩",   # 单耳旁 → 卩 E（万象码 e）：节/卫/疖/爷/栉
-    "𱼀": "夕",   # 祭/然/炙 顶上「夕多两点」→ 夕 X
-    "𰀂": "彐",   # 虐 的下半 → 彐：虐/疟/谑
-    "𰀉": "口",   # 束/事/囊/橐/蠹 的顶（一+口）→ 口
-    "𬺰": "横",   # 才/寸 的顶（一+亅）→ 横
-    "𭃂": "刀",   # 那 的左边 → 刀
-}
-
-
-def load_wanxiang_chai():
-    """读 万象/墨奇 的 chaifen.txt（字<TAB>拆解 码）→ {字: 拆解}。文件不在就返回 {}。"""
-    out = {}
-    if not WANXIANG_CHAI.exists():
-        return out
-    for line in open(WANXIANG_CHAI, encoding="utf-8", errors="ignore"):
-        if "\t" not in line or line.startswith("#"):
-            continue
-        ch, rest = line.rstrip("\n").split("\t", 1)
-        toks = rest.split()
-        if len(ch) == 1 and len(toks) >= 2:
-            # 万象/墨奇的 {名字} 只是「部件 + 方位尾巴」的记号（{隹右}=隹、{卑上}=卑、{夜右下}=夜）：
-            # 去掉括号、只留部件首字；本方案没有括号记法
-            txt = "".join(toks[:-1])
-            txt = re.sub(r"\{([^}]*)\}", lambda m: m.group(1)[:1], txt)
-            # 扩展区罕用字换成可读常见字（𭕄→学、𰀁→丰 等）
-            txt = "".join(WX_GLYPH_FIX.get(c, c) for c in txt)
-            out.setdefault(ch, txt)
-    return out
-
-
 def build_hints(order, table, blocks_map, source):
-    """生成 码表/富贵码-拆解提示.txt：字<TAB>万象拆解 富贵拆解 码（三列；万象表缺则两列 拆解 码）。
+    """生成 码表/富贵码-拆解提示.txt：字<TAB>组件 键位 咱们的汉字（三列；纯富贵码自己的数据，不引用别的方案）。
 
-    显示口径：偏旁/偏僻块显示其「名称字」（扌→手、𠂇→右、豸→犬、爿→片、龷→草），
-    基础字显示字本身，笔画显示 横/竖/撇/捺/折（点显示 点）；不显示部首变体符号。
+    - 第 1 列 组件：拆出来的两块的原字形（扌/龰/𠂇/亻/⺈ 等）；没有单字的命名块写名字（羊头/兴头）；
+      基础表/人工覆盖字按名称字写。
+    - 第 2 列 键位：富贵码两码（首选码）。
+    - 第 3 列 咱们的汉字：第一眼名称字（扌→手、𠂇→右、豸→犬、爿→片、龷→草、亻→人；笔画 横/竖/撇/捺/折/点），不显示部首变体符号。
     """
     rad_name, pp_name = {}, {}
     for r in read_tsv(RAD_TSV):
@@ -460,7 +423,9 @@ def build_hints(order, table, blocks_map, source):
         rad_name.setdefault(r["偏旁"], r["名称"])
     for r in read_tsv(PP_TSV):
         pp_name[r["部件"]] = r["名称"]
-    base_set = set(base_self_global.keys()) if False else {r["基础字"] for r in read_tsv(BASE_TSV)}
+    base_set = {r["基础字"] for r in read_tsv(BASE_TSV)}
+    # 命名块的名字（两字名不截断，如 羊头/兴头）
+    name_set = set(rad_name.values()) | set(pp_name.values()) | {"兴头"}
 
     def disp_block(c):
         return rad_name.get(c) or pp_name.get(c) or c
@@ -485,6 +450,8 @@ def build_hints(order, table, blocks_map, source):
         for cand in (head, par):
             if cand and (cand in rad_name or cand in pp_name or cand in base_set):
                 return rad_name.get(cand) or pp_name.get(cand) or cand
+        if head in name_set:
+            return head
         return head[:1]
 
     def base_disp(d):
@@ -497,15 +464,11 @@ def build_hints(order, table, blocks_map, source):
         return token_disp(toks[0]) + token_disp(toks[-1])
 
     base_rows = {r["基础字"]: r for r in read_tsv(BASE_TSV)}
-    wx = load_wanxiang_chai()
     lines = [
         "# 富贵码 · 拆解提示（供 Rime 超级注释 / super_replacer 的 chaifen 规则使用）",
-        "# 格式：字<TAB>万象组件 键位 富贵拆解（三列，空格分开；键位=首选码）" if wx else
-        "# 格式：字<TAB>码 拆解（码为首选码；拆解按第一眼块显示，不显示部首变体符号）",
-        "# 显示口径：扌→手、𠂇→右、豸→犬、爿→片、龷→草、亻→人；笔画显示 横/竖/撇/捺/折/点",
+        "# 格式：字<TAB>组件 键位 咱们的汉字（三列，空格分开；键位=首选码）",
+        "# 第 1 列 组件：拆出来的两块的原字形（扌/龰/𠂇/亻/⺈ 等；没有单字的命名块写名字，如 羊头/兴头）；第 2 列 键位：富贵码两码；第 3 列 咱们的汉字：第一眼名称字（扌→手、𠂇→右、豸→犬、爿→片、龷→草、亻→人；笔画显示 横/竖/撇/捺/折/点）",
     ]
-    if wx:
-        lines.append("# 第 1 列 万象/墨奇 组件 取自本地 EndfieldIME/lua/data/chaifen.txt（仅显示对照，分发前核许可；其花括号「名字」记号已去掉括号、只留部件首字，如 隹右→隹；扩展区罕用字改显示可读常见字：𭕄→学、𰀁→丰 等）；第 2 列是富贵码键位（首选码）；第 3 列是富贵码自己的汉字拆解（全走 八/学，无「羊头/兴头」）；缺该文件时退回两列 码 拆解")
     n = 0
     for ch in order:
         codes = table.get(ch)
@@ -515,14 +478,17 @@ def build_hints(order, table, blocks_map, source):
         src = source.get(ch)
         if src == "override":
             disp = OVERRIDE_DISP.get(ch, ch)
+            raw = disp
         elif src == "base":
             disp = base_disp(base_rows[ch]["自身拆法"])
+            raw = disp
         elif ch in blocks_map:
             bl = blocks_map[ch]
+            raw = bl[0][0] + (bl[-1][0] if len(bl) > 1 else "")
             disp = disp_block(bl[0][0]) + (disp_block(bl[-1][0]) if len(bl) > 1 else "")
         else:
-            disp = ch
-        lines.append(f"{ch}\t{wx[ch]} {code} {disp}" if ch in wx else f"{ch}\t{code} {disp}")
+            raw = disp = ch
+        lines.append(f"{ch}\t{raw} {code} {disp}")
         n += 1
     OUT_HINTS.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return n
@@ -630,7 +596,7 @@ def main():
 
     # 20 字核对
     official = [
-        ("朝", "UY"), ("首", "BZ"), ("禾", "QB"), ("木", "UB"), ("女", "VH"),
+        ("朝", "UY"), ("首", "YZ"), ("禾", "QB"), ("木", "UB"), ("女", "VH"),
         ("王", "HT"), ("十", "HU"), ("土", "UH"), ("干", "HU"), ("鹤", "GN"),
         ("国", "KY"), ("好", "NZ"), ("和", "HK"), ("微", "RW"), ("赢", "WF"),
         ("嬴", "WF"), ("思", "TX"), ("杏", "MK"), ("如", "NK"), ("我", "UG"),
@@ -684,7 +650,7 @@ def main():
 
     rep.append("## 5. 生成器的结构假设（IDS 同形归一）\n")
     rep.append("- 只归一“同一个部件的不同写法”，不是新增设计裁决：")
-    rep.append("  - `䒑` → 偏僻表 **八 `B`**（2026-12-23 晚撤销「羊头」命名、全走 八/学；不再当 艹 `C`；首 = 八 + 自 `BZ`）")
+    rep.append("  - `䒑` → 偏僻表 **羊头 `Y`**（第 7 批起，不再当 艹 `C`；首 = 羊头 + 自 `YZ`）")
     rep.append("  - `囬` → 囗（`K`）：面 = 厂 + 口 的先例（尾只认口）")
     rep.append("  - `𠦝` → 龺（`U`）：朝 左旁的写法，龺→十 `U`")
     rep.append("  - `㐅` → 乂（`I`）：乂 的异写（偏僻表：乂 只按「叉」I）")
