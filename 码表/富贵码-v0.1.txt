@@ -6848,8 +6848,8 @@
 兀=EH
 弋=HN
 弋=NH
-孑=VU
-孑=UV
+孑=VH
+孑=HV
 孓=VN
 孓=NV
 幺=N
