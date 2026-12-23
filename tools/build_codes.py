@@ -46,7 +46,7 @@ MULTI_BLOCK_KEYS = {
 
 # IDS 变体写法 → 表内标准部件（同形异写才归一；不是新的设计裁决）
 IDS_ALIAS = {
-    # 䒑（丷+一）2026-12-23 第 7 批起不再当草 C：入偏僻表「羊头→Y」，见 PP_TSV
+    # 䒑（丷+一）2026-12-23 第 16 批起取消「羊头」：不单独映射，走 IDS 自动拆 丷+一（丷=八 B）
     "𠤎": "匕",   # 化/叱 的右旁，匕 的异写（第 7 批）
     "㣺": "心",   # 心字底（恭/慕/添/舔/忝…）的 IDS 写法 ⿰小丶 → 心 X（第 7 批）
     "丌": "廾",   # 丌 = 一+撇+竖，与 廾 同形（畀/痹/亓/淠/箅；同 鼻=自+廾 先例；第 7 批）
@@ -75,9 +75,8 @@ IDS_SUBTREE = {
     "⿸𠂆④": "⿸𠂆衣",  # 派/哌：𠂢 的 ④ 是衣字底 → 派 UY、哌 KY（第 6 批）
     "⿴𠂊冫": "夕",    # 祭/然 顶上「夕多两点」的形 → 夕 X（祭 XU、然 XH；第 6 批）
     "⿳一④厂": "⿱亚丿",  # 严 = 亚(一④一)+撇（厂 的撇）→ 亚 Y + 撇 P = YP（第 6 批）
-    "⿱丷⿻二丨": "⿱䒑十",  # 半 = 羊头(䒑)+十 → YU（第 7 批；须排在 ⿻二丨 之前）
     "⿱⿻二丨凵": "⿱土山",  # 击 = 土+山 → TU（第 7 批；须排在 ⿻二丨 之前）
-    "⿻二丨": "丰",     # 两横一竖出头 ≈ 丰 F（不给 干 G）：举/奉/译/择/泽/绎/释/芈…（第 7 批）
+    "⿻二丨": "丰",     # 两横一竖出头 ≈ 丰 F（用户定：丰 上下出头 → 丰 F；半/举/奉/芈 等，第 7 批 / 第 16 批复核）
     "⿱𠃌丨": "卩",    # 节/卫/疖 的 卩 被 IDS 写成 𠃌+丨 → 卩 E（第 7 批）
     "⿱竹𢎨": "⿱竹弟",  # 第 = 竹+弟 → VD（第 7 批；只换 第，不改 弟 自身）
 }
@@ -385,7 +384,7 @@ def make_codes(blocks):
 
 # ---------------------------------------------------------------- 拆解提示（Rime 超级注释）
 
-# 人工覆盖字的显示拆解（块用「第一眼名称字」）
+# 人工覆盖字的显示拆解（第三列：第一眼名称字）
 OVERRIDE_DISP = {
     "在": "右土",
     "存": "右子",
@@ -405,14 +404,35 @@ OVERRIDE_DISP = {
     "甩": "月折",
 }
 
+# 人工覆盖字第 1 列的组件原字形（对照 OVERRIDE_DISP；非 BMP 字形由 safe_glyph 留空格）
+OVERRIDE_GLYPH = {
+    "在": "𠂇土",
+    "存": "𠂇子",
+    "曳": "日乚",
+    "凹": "口凹",
+    "凸": "口凸",
+    "卬": "丿卩",
+    "叚": "乛又",
+    "兼": "䒑八",
+    "秉": "千八",
+    "垂": "千士",
+    "壬": "千一",
+    "乘": "千八",
+    "段": "丿又",
+    "噩": "王口",
+    "屯": "一乚",
+    "甩": "月乚",
+}
+
+STROKE_GLYPH = {"横": "一", "竖": "丨", "撇": "丿", "点": "丶", "捺": "㇏", "折": "乛", "提": "㇀"}
+
 
 def build_hints(order, table, blocks_map, source):
     """生成 码表/富贵码-拆解提示.txt：字<TAB>组件 键位 咱们的汉字（三列；纯富贵码自己的数据，不引用别的方案）。
 
-    - 第 1 列 组件：拆出来的两块的原字形（扌/龰/𠂇/亻/⺈ 等）；没有单字的命名块写名字（羊头/兴头）；
-      基础表/人工覆盖字按名称字写。
+    - 第 1 列 组件：拆出来的字块原字形（扌/龰/⺍/亻/⺈ 等）；字形显示不了（扩展区等）留空格，不拿近似字顶替。
     - 第 2 列 键位：富贵码两码（首选码）。
-    - 第 3 列 咱们的汉字：第一眼名称字（扌→手、𠂇→右、豸→犬、爿→片、龷→草、亻→人；笔画 横/竖/撇/捺/折/点），不显示部首变体符号。
+    - 第 3 列 咱们的汉字：富贵码对应的正经名称字（扌→手、龰→足、⺍→学、亻→人、丷→八…），不显示变体组件。
     """
     rad_name, pp_name = {}, {}
     for r in read_tsv(RAD_TSV):
@@ -423,12 +443,44 @@ def build_hints(order, table, blocks_map, source):
         rad_name.setdefault(r["偏旁"], r["名称"])
     for r in read_tsv(PP_TSV):
         pp_name[r["部件"]] = r["名称"]
-    base_set = {r["基础字"] for r in read_tsv(BASE_TSV)}
-    # 命名块的名字（两字名不截断，如 羊头/兴头）
-    name_set = set(rad_name.values()) | set(pp_name.values()) | {"兴头"}
+    base_rows = {r["基础字"]: r for r in read_tsv(BASE_TSV)}
+    base_set = set(base_rows)
+    name_set = set(rad_name.values()) | set(pp_name.values()) | base_set
 
     def disp_block(c):
         return rad_name.get(c) or pp_name.get(c) or c
+
+    def safe_glyph(g):
+        """组件原字形：非 BMP（扩展区）字形通常显示不了 → 留一个空格占位，不取近似。"""
+        if not g:
+            return " "
+        return "".join(ch if ord(ch) <= 0xFFFF else " " for ch in g)
+
+    def split_alias(t):
+        """'八(丷)' → ('八','丷')；括号里不是单字的当注释，返回 None"""
+        m = re.fullmatch(r"(.+?)[（(](.)[)）]", t)
+        return (m.group(1), m.group(2)) if m else None
+
+    def token_glyph(tok):
+        t = re.sub(r"（[^）]*）", "", tok.strip()).strip()
+        if not t:
+            return ""
+        al = split_alias(t)
+        if al:
+            a, b = al
+            if a in name_set and b not in name_set:
+                g = b
+            elif b in name_set and a not in name_set:
+                g = a
+            elif a in rad_name or a in pp_name or a in base_set:
+                g = a
+            else:
+                g = b
+        else:
+            g = re.sub(r"[（(].*?[)）]", "", t).strip() or t
+        if g in STROKE_GLYPH:
+            return STROKE_GLYPH[g]
+        return g if len(g) == 1 else ""
 
     def token_disp(tok):
         tok = tok.strip()
@@ -454,20 +506,30 @@ def build_hints(order, table, blocks_map, source):
             return head
         return head[:1]
 
-    def base_disp(d):
+    def split_toks(d):
         d = re.sub(r"（另收[^）]*）", "", d)
-        toks = [t.strip() for t in re.split(r"[+＋、]", d) if t.strip()]
+        return [t.strip() for t in re.split(r"[+＋、]", d) if t.strip()]
+
+    def base_disp(d):
+        toks = split_toks(d)
         if not toks:
             return ""
         if len(toks) == 1:
             return token_disp(toks[0])
         return token_disp(toks[0]) + token_disp(toks[-1])
 
-    base_rows = {r["基础字"]: r for r in read_tsv(BASE_TSV)}
+    def base_glyph(d):
+        toks = split_toks(d)
+        if not toks:
+            return ""
+        if len(toks) == 1:
+            return token_glyph(toks[0])
+        return token_glyph(toks[0]) + token_glyph(toks[-1])
+
     lines = [
         "# 富贵码 · 拆解提示（供 Rime 超级注释 / super_replacer 的 chaifen 规则使用）",
         "# 格式：字<TAB>组件 键位 咱们的汉字（三列，空格分开；键位=首选码）",
-        "# 第 1 列 组件：拆出来的两块的原字形（扌/龰/𠂇/亻/⺈ 等；没有单字的命名块写名字，如 羊头/兴头）；第 2 列 键位：富贵码两码；第 3 列 咱们的汉字：第一眼名称字（扌→手、𠂇→右、豸→犬、爿→片、龷→草、亻→人；笔画显示 横/竖/撇/捺/折/点）",
+        "# 第 1 列 组件：拆出来的两块原字形（扌/龰/⺍/亻/⺈…；显示不了的扩展区字形留空格）；第 2 列 键位：富贵码两码；第 3 列 咱们的汉字：富贵码对应的正经名称字（扌→手、龰→足、⺍→学、亻→人、丷→八；笔画显示 横/竖/撇/捺/折/点）",
     ]
     n = 0
     for ch in order:
@@ -478,13 +540,15 @@ def build_hints(order, table, blocks_map, source):
         src = source.get(ch)
         if src == "override":
             disp = OVERRIDE_DISP.get(ch, ch)
-            raw = disp
+            raw = (OVERRIDE_GLYPH.get(ch) or disp)
+            raw = safe_glyph(raw)
         elif src == "base":
-            disp = base_disp(base_rows[ch]["自身拆法"])
-            raw = disp
+            row = base_rows[ch]
+            disp = base_disp(row["自身拆法"])
+            raw = base_glyph(row["自身拆法"])
         elif ch in blocks_map:
             bl = blocks_map[ch]
-            raw = bl[0][0] + (bl[-1][0] if len(bl) > 1 else "")
+            raw = safe_glyph(bl[0][0]) + (safe_glyph(bl[-1][0]) if len(bl) > 1 else "")
             disp = disp_block(bl[0][0]) + (disp_block(bl[-1][0]) if len(bl) > 1 else "")
         else:
             raw = disp = ch
@@ -596,7 +660,7 @@ def main():
 
     # 20 字核对
     official = [
-        ("朝", "UY"), ("首", "YZ"), ("禾", "QB"), ("木", "UB"), ("女", "VH"),
+        ("朝", "UY"), ("首", "BZ"), ("禾", "QB"), ("木", "UB"), ("女", "VH"),
         ("王", "HT"), ("十", "HU"), ("土", "UH"), ("干", "HU"), ("鹤", "GN"),
         ("国", "KY"), ("好", "NZ"), ("和", "HK"), ("微", "RW"), ("赢", "WF"),
         ("嬴", "WF"), ("思", "TX"), ("杏", "MK"), ("如", "NK"), ("我", "UG"),
@@ -650,7 +714,7 @@ def main():
 
     rep.append("## 5. 生成器的结构假设（IDS 同形归一）\n")
     rep.append("- 只归一“同一个部件的不同写法”，不是新增设计裁决：")
-    rep.append("  - `䒑` → 偏僻表 **羊头 `Y`**（第 7 批起，不再当 艹 `C`；首 = 羊头 + 自 `YZ`）")
+    rep.append("  - `丷` → 八 `B`（第 16 批起：两点按两个点；半 = 丷 + 丰 `BF`、首 = 丷 + 自 `BZ`；`⺍` 三点 = 学 `X`，兴 = ⺍ + 八 `XB`；不再造「羊头」「兴头」）")
     rep.append("  - `囬` → 囗（`K`）：面 = 厂 + 口 的先例（尾只认口）")
     rep.append("  - `𠦝` → 龺（`U`）：朝 左旁的写法，龺→十 `U`")
     rep.append("  - `㐅` → 乂（`I`）：乂 的异写（偏僻表：乂 只按「叉」I）")
