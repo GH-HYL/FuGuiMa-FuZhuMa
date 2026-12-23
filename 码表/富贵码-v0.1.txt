@@ -2185,8 +2185,8 @@
 贬=FB
 购=BG
 购=GB
-贮=BZ
-贮=ZB
+贮=BV
+贮=VB
 图=KD
 图=DK
 钓=JU
@@ -2873,8 +2873,8 @@
 点=VU
 点=UV
 虐=HH
-临=UV
-临=VU
+临=UK
+临=KU
 览=UJ
 览=JU
 竖=UL
@@ -7099,8 +7099,8 @@
 伧=CR
 伉=RK
 伉=KR
-伫=RZ
-伫=ZR
+伫=RV
+伫=VR
 囟=PI
 囟=IP
 汆=RU
@@ -7229,8 +7229,8 @@
 芟=YC
 苄=CX
 苄=XC
-苎=CZ
-苎=ZC
+苎=CV
+苎=VC
 苡=CY
 苡=YC
 杌=MW
@@ -12889,8 +12889,8 @@
 䜣=JY
 讻=YX
 讻=XY
-𬣞=YZ
-𬣞=ZY
+𬣞=YV
+𬣞=VY
 孖=ZZ
 𬘓=SI
 𬘓=IS
@@ -13064,8 +13064,8 @@
 驲=RM
 𫘜=MW
 𫘜=WM
-纻=SZ
-纻=ZS
+纻=SV
+纻=VS
 𬘘=SY
 𬘘=YS
 𫘝=MD
