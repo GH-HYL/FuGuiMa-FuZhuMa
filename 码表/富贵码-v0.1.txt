@@ -814,7 +814,8 @@
 吓=XK
 虫=UN
 虫=NU
-曲=Q
+曲=KC
+曲=CK
 团=KC
 团=CK
 吕=KK
