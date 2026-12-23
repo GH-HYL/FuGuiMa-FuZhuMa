@@ -49,9 +49,15 @@ IDS_ALIAS = {
     "䒑": "艹",   # 丷+一 第一眼当草字头（首=草+自 先例）
     "囬": "囗",   # 面 尾只认口/囗（面=厂+口 先例）
     "𠦝": "龺",   # 朝 左旁，龺→十 U
-    "㐅": "乂",   # 乂 的异写（偏僻表：乂 Y / 叉 I）
+    "㐅": "乂",   # 乂 的异写（偏僻表：乂 只按「叉」I 一码）
     "𧘇": "衣",   # 衣字底（衤/衣 归族）
     "𭕄": "⺍",   # 学字头的 IDS 写法（偏旁表 ⺍→学 X）
+}
+
+# IDS 子树整块归一：扫描整条 IDS 串，命中就把这棵子树当作右边那个块（同形异写，不是新裁决）
+# 衣字底在 IDS 里被拆成 ⿰𠄌⿺乀丿（丧/展/畏/辰 等），第一眼就是一整个「衣」→ Y
+IDS_SUBTREE = {
+    "⿰𠄌⿺乀丿": "衣",
 }
 
 # 重码族判断码（规则卡 R9）
@@ -67,7 +73,6 @@ ATOM_FALLBACK = {
     "孑": "VU",  # 横撇(折) + 竖钩
     "孓": "VN",  # 横撇(折) + 捺
     "廿": "HH",  # 横 … 横
-    "丏": "HV",  # 横 … 竖折折钩(折)
     "曳": "UN",  # 竖 … 捺
     "禺": "UN",  # 竖 … 点(捺)
 }
@@ -76,14 +81,14 @@ ATOM_FALLBACK = {
 OVERRIDES = {
     "鹤": ["N"],   # 已定（20 字表）：只认鸟，左边不强拆
     "棘": ["MM"],  # v0.1 暂定：朿朿 拆不出，暂按左右两个木字形取 木+木；待审（朿≈束?）
-    "在": ["IT"],  # 2026-12-22 定：首块（横撇头）≈ 厂 I + 土 T（IDS 用占位符 ③，算法拆不到）
-    "存": ["IZ"],  # 2026-12-22 定：首块（横撇头）≈ 厂 I + 子 Z
+    "在": ["YT"],  # 2026-12-23 定：首块（横撇头/右字头）≈ 右 Y + 土 T（IDS 用占位符 ③，算法拆不到）
+    "存": ["YZ"],  # 2026-12-23 定：首块（横撇头/右字头）≈ 右 Y + 子 Z
 }
 OVERRIDE_NOTES = {
     "鹤": "已定（20 字表）：只认鸟，左边不强拆",
     "棘": "v0.1 暂定：朿朿 拆不出（朿 不在表），暂取 木+木 `MM`；待审",
-    "在": "已定：首块横撇头≈厂 `I` + 土 `T`（IDS 占位符 ③ 拆不到，人工补）",
-    "存": "已定：首块横撇头≈厂 `I` + 子 `Z`（IDS 占位符 ③ 拆不到，人工补）",
+    "在": "已定：首块横撇头≈右 `Y` + 土 `T`（IDS 占位符 ③ 拆不到，人工补）",
+    "存": "已定：首块横撇头≈右 `Y` + 子 `Z`（IDS 占位符 ③ 拆不到，人工补）",
 }
 
 # 候选部件建议（只写进争议清单，生成器不启用）
@@ -92,9 +97,6 @@ CANDIDATE_SUGGEST = {
     "禺": "成字 yú→`Y`（例 偶/隅/寓/愚）",
     "戉": "≈ 戈 `G` 或 戊 `W`（例 越/钺；越 现在只剩 走 `Z` 单码）",
     "丩": "例 叫/纠/收/赳；像「口」？待定",
-    "疌": "例 捷/睫/婕；待定",
-    "冘": "例 沈/忱/枕/耽/眈/鸩；待定",
-    "㐄": "例 舛；待定",
     "コ": "CHISE 占位符（非字，例 争/妻/秉/庚/兼/鹿/尹）；忽略",
     "②": "CHISE 占位符（笔画/残件，非字）；忽略",
     "③": "CHISE 占位符（笔画/残件，非字）；忽略",
@@ -105,7 +107,6 @@ CANDIDATE_SUGGEST = {
     "⑧": "CHISE 占位符（笔画/残件，非字）；忽略",
     "㇉": "笔画占位符（竖折折钩）；忽略",
     "㇀": "笔画占位符（提）；忽略",
-    "ユ": "例 侯/候；待定",
     "𦣞": "例 姬/颐/赜；待定",
     "龴": "例 予/令/矛/疑/甬（多为上下字头）；待定",
 }
@@ -211,8 +212,10 @@ OPS3 = set("⿲⿳")
 
 
 def parse_ids(form):
-    """IDS 前缀式 → 嵌套列表（只拆到顶层操作符；标注 [GK] 去掉）"""
+    """IDS 前缀式 → 嵌套列表（只拆到顶层操作符；标注 [GK] 去掉；子树归一先替换）"""
     form = re.sub(r"\[[^\]]*\]", "", form)
+    for k, v in IDS_SUBTREE.items():
+        form = form.replace(k, v)
     pos = 0
 
     def rec(i):
@@ -294,6 +297,9 @@ class Coder:
 
     def analyse(self, ch):
         """返回 (blocks, unknowns, status)。blocks 按默认顺序（左→右/上→下/外→内）。"""
+        # 字本身就在偏僻部件表里（乂/丏 等）：按表键直接整字单码，不再按笔画拆
+        if ch in self.pp_keys:
+            return [(ch, self.pp_keys[ch], "pp")], set(), "ok"
         base_form = self.forms.get(ch)
         if not base_form:
             return None, set(), "无IDS"
@@ -382,7 +388,7 @@ def main():
                     if c and c not in codes:
                         codes.append(c)
             table[ch] = codes
-            source[ch] = "ids"
+            source[ch] = "pp" if (len(blocks) == 1 and blocks[0][2] == "pp") else "ids"
             blocks_map[ch] = blocks
             for u in unknown:
                 unknown_chars[u].add(ch)
@@ -453,7 +459,7 @@ def main():
     rep.append(f"- 有码字数：**{n_covered} / {n_total}**（一级 {by_level[1][0]}/{by_level[1][1]}，二级 {by_level[2][0]}/{by_level[2][1]}，三级 {by_level[3][0]}/{by_level[3][1]}）")
     rep.append(f"- 码表行数：**{total_rows}** 行（`字=码`）；每字码数 {min(code_counts)}～{max(code_counts)}，平均 {total_rows / max(1, len(code_counts)):.2f}")
     rep.append(f"- 首码长度：单字母码 **{len(single_codes)}** 字（一级 {len(single_lv1)}、二级 {len(single_codes) - len(single_lv1) - sum(1 for ch in single_codes if level[ch] == 3)}、三级 {sum(1 for ch in single_codes if level[ch] == 3)}）")
-    rep.append(f"- 生成来源：基础表直用 {src_cnt.get('base', 0)}、IDS 算法 {src_cnt.get('ids', 0)}、人工覆盖 {src_cnt.get('override', 0)}、独体字笔画暂定 {src_cnt.get('atom', 0)}")
+    rep.append(f"- 生成来源：基础表直用 {src_cnt.get('base', 0)}、IDS 算法 {src_cnt.get('ids', 0)}、人工覆盖 {src_cnt.get('override', 0)}、独体字笔画暂定 {src_cnt.get('atom', 0)}、偏僻表单码 {src_cnt.get('pp', 0)}")
     rep.append(f"- 与 20 个已定字核对：**{ok20} / 21** 首码一致（含 王 的并行码 `GH`、赢/嬴 判断码另收）\n")
 
     if errs:
@@ -493,8 +499,9 @@ def main():
     rep.append("  - `䒑` → 艹（`C`）：首 = 草 + 自 的先例（丷+一 第一眼当草字头）")
     rep.append("  - `囬` → 囗（`K`）：面 = 厂 + 口 的先例（尾只认口）")
     rep.append("  - `𠦝` → 龺（`U`）：朝 左旁的写法，龺→十 `U`")
-    rep.append("  - `㐅` → 乂（`Y`/`I`）：乂 的异写")
+    rep.append("  - `㐅` → 乂（`I`）：乂 的异写（偏僻表：乂 只按「叉」I）")
     rep.append("  - `𧘇` → 衣（`Y`）：衣字底")
+    rep.append("  - 子树 `⿰𠄌⿺乀丿` → 衣（`Y`）：IDS 里拆散的衣字底（丧/展/畏），第一眼就是一整个衣")
     rep.append("- 其余未识别部件**不硬凑**：跳过，只用认得出的块定首尾（规则卡 R6）。")
     rep.append("- `阝` 已补进偏旁命名表（补充项：耳 `E`），不再靠别名。\n")
 
@@ -511,6 +518,9 @@ def main():
             rep.append(f"  - {ch} = `{table[ch][0]}`（等级 {level[ch]}）")
     for ch in OVERRIDES:
         rep.append(f"- 人工覆盖：{ch} = `{OVERRIDES[ch][0]}`（{OVERRIDE_NOTES.get(ch, '')}）")
+    pp_used = [ch for ch in order if source.get(ch) == "pp"]
+    if pp_used:
+        rep.append("- 偏僻表单码（该字本身就在偏僻部件表，按表键整字单码）：" + "、".join(f"{ch}=`{table[ch][0]}`" for ch in pp_used) + "。")
     rep.append("- 判断码：`赢` + `WB`/`BW`、`嬴` + `WN`/`NW`。")
     rep.append("- 多音块键只自动两收了 `长`（`I`/`V`）、`曾`（`C`/`Z`）；其余多音块/多音字待按 R10 逐个确认。\n")
 
