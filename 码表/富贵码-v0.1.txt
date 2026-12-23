@@ -62,8 +62,8 @@
 下=NH
 寸=UN
 寸=NU
-大=HN
-大=NH
+大=HR
+大=RH
 丈=HN
 丈=NH
 与=HH
@@ -312,7 +312,8 @@
 亢=JW
 方=NP
 方=PN
-火=NN
+火=BR
+火=RB
 为=NN
 斗=NU
 斗=UN
@@ -322,8 +323,8 @@
 计=UY
 订=YD
 订=DY
-户=NP
-户=PN
+户=NU
+户=UN
 认=YR
 认=RY
 冗=GJ
@@ -1002,7 +1003,8 @@
 齐=UW
 交=WF
 交=FW
-衣=NN
+衣=WY
+衣=YW
 次=UQ
 次=QU
 产=WI
@@ -1357,8 +1359,8 @@
 丽=XH
 医=YU
 医=UY
-辰=HN
-辰=NH
+辰=IY
+辰=YI
 励=LL
 否=BK
 否=KB
