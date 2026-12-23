@@ -6150,8 +6150,8 @@
 僧=CR
 僧=RZ
 僧=ZR
-鼻=ZN
-鼻=NZ
+鼻=ZC
+鼻=CZ
 魄=BG
 魄=GB
 魅=GW
