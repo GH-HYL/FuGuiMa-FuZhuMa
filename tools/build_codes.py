@@ -483,6 +483,9 @@ def build_hints(order, table, blocks_map, source):
     name_set = set(rad_name.values()) | set(pp_name.values()) | base_set
 
     def disp_block(c):
+        # 基础表与偏旁表冲突的三字（已/巳/士）：第三列按基础表名称（R7）
+        if c in ("已", "巳", "士"):
+            return c
         return rad_name.get(c) or pp_name.get(c) or c
 
     def safe_glyph(g):
