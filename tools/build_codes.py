@@ -420,7 +420,8 @@ def load_wanxiang_chai():
         ch, rest = line.rstrip("\n").split("\t", 1)
         toks = rest.split()
         if len(ch) == 1 and len(toks) >= 2:
-            out.setdefault(ch, "".join(toks[:-1]))
+            # 去掉万象/墨奇的嵌套括号 {}（本方案没有括号记法，一律拉平）
+            out.setdefault(ch, "".join(toks[:-1]).replace("{", "").replace("}", ""))
     return out
 
 
@@ -484,7 +485,7 @@ def build_hints(order, table, blocks_map, source):
         "# 显示口径：扌→手、𠂇→右、豸→犬、爿→片、龷→草、亻→人；笔画显示 横/竖/撇/捺/折/点",
     ]
     if wx:
-        lines.append("# 第 1 列 万象/墨奇 拆解 取自本地 EndfieldIME/lua/data/chaifen.txt（仅显示对照，分发前核许可）；缺该文件时自动退回两列")
+        lines.append("# 第 1 列 万象/墨奇 拆解 取自本地 EndfieldIME/lua/data/chaifen.txt（仅显示对照，分发前核许可；已去掉其 {} 嵌套括号）；缺该文件时自动退回两列")
     n = 0
     for ch in order:
         codes = table.get(ch)
