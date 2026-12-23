@@ -268,8 +268,8 @@
 反=YI
 介=RU
 介=UR
-父=PN
-父=NP
+父=BI
+父=IB
 从=RR
 仑=RB
 仑=BR
