@@ -420,8 +420,8 @@ def load_wanxiang_chai():
         ch, rest = line.rstrip("\n").split("\t", 1)
         toks = rest.split()
         if len(ch) == 1 and len(toks) >= 2:
-            # 去掉万象/墨奇的嵌套括号 {}（本方案没有括号记法，一律拉平）
-            out.setdefault(ch, "".join(toks[:-1]).replace("{", "").replace("}", ""))
+            # 原样引用万象/墨奇的组件写法（含它自己的 {} 嵌套记号；咱们自己的拆解不用括号）
+            out.setdefault(ch, "".join(toks[:-1]))
     return out
 
 
@@ -480,12 +480,12 @@ def build_hints(order, table, blocks_map, source):
     wx = load_wanxiang_chai()
     lines = [
         "# 富贵码 · 拆解提示（供 Rime 超级注释 / super_replacer 的 chaifen 规则使用）",
-        "# 格式：字<TAB>万象拆解 富贵拆解 码（三列，空格分开；码为首选码）" if wx else
-        "# 格式：字<TAB>拆解 码（码为首选码；拆解按第一眼块显示，不显示部首变体符号）",
+        "# 格式：字<TAB>万象组件 码 富贵拆解（三列，空格分开；码为首选码）" if wx else
+        "# 格式：字<TAB>码 拆解（码为首选码；拆解按第一眼块显示，不显示部首变体符号）",
         "# 显示口径：扌→手、𠂇→右、豸→犬、爿→片、龷→草、亻→人；笔画显示 横/竖/撇/捺/折/点",
     ]
     if wx:
-        lines.append("# 第 1 列 万象/墨奇 拆解 取自本地 EndfieldIME/lua/data/chaifen.txt（仅显示对照，分发前核许可；已去掉其 {} 嵌套括号）；缺该文件时自动退回两列")
+        lines.append("# 第 1 列 万象/墨奇 组件 取自本地 EndfieldIME/lua/data/chaifen.txt（原样引用，含其 {} 嵌套记号；仅显示对照，分发前核许可）；第 3 列是富贵码自己的汉字拆解（不用括号）；缺该文件时退回两列 码 拆解")
     n = 0
     for ch in order:
         codes = table.get(ch)
@@ -502,7 +502,7 @@ def build_hints(order, table, blocks_map, source):
             disp = disp_block(bl[0][0]) + (disp_block(bl[-1][0]) if len(bl) > 1 else "")
         else:
             disp = ch
-        lines.append(f"{ch}\t{wx[ch]} {disp} {code}" if ch in wx else f"{ch}\t{disp} {code}")
+        lines.append(f"{ch}\t{wx[ch]} {code} {disp}" if ch in wx else f"{ch}\t{code} {disp}")
         n += 1
     OUT_HINTS.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return n
