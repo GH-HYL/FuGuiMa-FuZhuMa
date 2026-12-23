@@ -4625,8 +4625,8 @@
 商=KW
 族=FU
 族=UF
-旋=FP
-旋=PF
+旋=FZ
+旋=ZF
 望=WW
 率=XU
 率=UX
@@ -4783,8 +4783,8 @@
 堕=TE
 随=EY
 随=YE
-蛋=PI
-蛋=IP
+蛋=ZI
+蛋=IZ
 隅=E
 隆=EU
 隆=UE
@@ -5423,8 +5423,8 @@
 强=GS
 强=SG
 粥=GG
-疏=PI
-疏=IP
+疏=VI
+疏=IV
 隔=EG
 隔=GE
 隙=EX
@@ -5547,8 +5547,8 @@
 椿=IM
 禁=LU
 禁=UL
-楚=LP
-楚=PL
+楚=LZ
+楚=ZL
 楷=MJ
 楷=JM
 榄=ML
@@ -6439,7 +6439,8 @@
 褥=RY
 谴=YQ
 谴=QY
-鹤=N
+鹤=GN
+鹤=NG
 憨=GX
 憨=XG
 慰=WX
@@ -8525,8 +8526,8 @@
 弭=EG
 牁=JK
 牁=KJ
-胥=PY
-胥=YP
+胥=ZY
+胥=YZ
 陛=ET
 陛=TE
 陟=EB
@@ -12149,8 +12150,8 @@
 壑=TB
 黻=YN
 黻=NY
-嚏=KP
-嚏=PK
+嚏=KZ
+嚏=ZK
 嚅=KX
 嚅=XK
 蹑=ZN
@@ -13829,8 +13830,8 @@
 隺=VG
 堲=JT
 堲=TJ
-疍=PD
-疍=DP
+疍=ZD
+疍=DZ
 𨺙=EE
 陴=EB
 陴=BE
@@ -14936,8 +14937,8 @@
 槜=NM
 榍=MX
 榍=XM
-疐=UP
-疐=PU
+疐=UZ
+疐=ZU
 𬸘=YN
 𬸘=NY
 酺=YF
