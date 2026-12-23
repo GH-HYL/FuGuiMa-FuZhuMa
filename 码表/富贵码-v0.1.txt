@@ -1222,8 +1222,8 @@
 坝=BT
 攻=GW
 攻=WG
-赤=HN
-赤=NH
+赤=TY
+赤=YT
 折=UJ
 折=JU
 抓=UV
