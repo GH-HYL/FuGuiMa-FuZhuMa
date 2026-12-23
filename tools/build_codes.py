@@ -420,8 +420,11 @@ def load_wanxiang_chai():
         ch, rest = line.rstrip("\n").split("\t", 1)
         toks = rest.split()
         if len(ch) == 1 and len(toks) >= 2:
-            # 原样引用万象/墨奇的组件写法（含它自己的 {} 嵌套记号；咱们自己的拆解不用括号）
-            out.setdefault(ch, "".join(toks[:-1]))
+            # 万象/墨奇的 {名字} 只是「部件 + 方位尾巴」的记号（{隹右}=隹、{卑上}=卑、{夜右下}=夜）：
+            # 去掉括号、只留部件首字；本方案没有括号记法
+            txt = "".join(toks[:-1])
+            txt = re.sub(r"\{([^}]*)\}", lambda m: m.group(1)[:1], txt)
+            out.setdefault(ch, txt)
     return out
 
 
@@ -485,7 +488,7 @@ def build_hints(order, table, blocks_map, source):
         "# 显示口径：扌→手、𠂇→右、豸→犬、爿→片、龷→草、亻→人；笔画显示 横/竖/撇/捺/折/点",
     ]
     if wx:
-        lines.append("# 第 1 列 万象/墨奇 组件 取自本地 EndfieldIME/lua/data/chaifen.txt（原样引用，含其 {} 嵌套记号；仅显示对照，分发前核许可）；第 3 列是富贵码自己的汉字拆解（不用括号）；缺该文件时退回两列 码 拆解")
+        lines.append("# 第 1 列 万象/墨奇 组件 取自本地 EndfieldIME/lua/data/chaifen.txt（仅显示对照，分发前核许可；其花括号「名字」记号已去掉括号、只留部件首字，如 隹右→隹）；第 3 列是富贵码自己的汉字拆解；缺该文件时退回两列 码 拆解")
     n = 0
     for ch in order:
         codes = table.get(ch)
