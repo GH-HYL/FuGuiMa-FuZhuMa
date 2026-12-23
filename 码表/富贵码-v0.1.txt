@@ -13,7 +13,8 @@
 丁=UH
 厂=HP
 厂=PH
-七=V
+七=HV
+七=VH
 卜=UN
 卜=NU
 八=PN
@@ -29,7 +30,8 @@
 几=PV
 几=VP
 九=J
-刁=V
+刁=VH
+刁=HV
 了=VU
 了=UV
 刀=VP
@@ -59,7 +61,7 @@
 大=HN
 大=NH
 丈=V
-与=H
+与=HH
 万=HV
 万=VH
 上=UH
@@ -156,7 +158,8 @@
 支=YU
 厅=ID
 厅=DI
-不=H
+不=HX
+不=XH
 犬=DN
 犬=ND
 太=DN
@@ -282,7 +285,8 @@
 丹=D
 匀=BU
 匀=UB
-乌=H
+乌=PH
+乌=HP
 勾=BS
 勾=SB
 凤=JY
@@ -517,7 +521,8 @@
 用=UP
 甩=XV
 甩=VX
-印=E
+印=PE
+印=EP
 尔=DX
 尔=XD
 乐=L
@@ -631,7 +636,8 @@
 母=NK
 幼=NL
 幼=LN
-丝=H
+丝=SH
+丝=HS
 邦=FE
 邦=EF
 式=YG
@@ -1551,7 +1557,8 @@
 卵=NM
 灸=JH
 灸=HJ
-岛=U
+岛=NU
+岛=UN
 刨=BD
 刨=DB
 迎=ZE
@@ -1709,7 +1716,8 @@
 君=KH
 灵=JH
 灵=HJ
-即=E
+即=GE
+即=EG
 层=UY
 层=YU
 屁=UB
@@ -2084,7 +2092,8 @@
 昂=ER
 迪=ZY
 迪=YZ
-典=B
+典=QB
+典=BQ
 固=KG
 固=GK
 忠=VX
@@ -2683,7 +2692,8 @@
 拯=HU
 某=GM
 某=MG
-甚=P
+甚=QP
+甚=PQ
 荆=CD
 荆=DC
 茸=CE
@@ -3302,7 +3312,8 @@
 垦=TG
 退=ZG
 退=GZ
-既=W
+既=GW
+既=WG
 屋=UV
 屋=VU
 昼=ID
@@ -4999,7 +5010,8 @@
 榔=LM
 椭=MY
 椭=YM
-惠=X
+惠=UX
+惠=XU
 惑=HX
 惑=XH
 逼=ZT
@@ -5070,7 +5082,8 @@
 晰=XR
 量=DL
 量=LD
-鼎=M
+鼎=MV
+鼎=VM
 喷=KB
 喷=BK
 喳=KI
