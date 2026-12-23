@@ -60,10 +60,16 @@ IDS_SUBTREE = {
     "⿰𠄌⿺乀丿": "衣",
 }
 
-# 重码族判断码（规则卡 R9）
+# 偏旁表里的「字典行」但不当整块用：不是常用字、不能整认 → 仍按 IDS 往下拆（2026-12-23 定）
+# 殳 = 几 J + 又 Y：殷=㐆(Y)+几+又=YY，般=舟(V)+几+又=VY，投=扌(U)+几+又=UY …
+NO_BLOCK_RAD = {"殳"}
+
+# 重码族判断码 / 第二编码（规则卡 R9：发现重码可补第二编码，原码不废、不新增拆解规则）
+# 也可写块别名/多音键（R10）之外的补充；生成时自动并入及其反序
 EXTRA_CODES = {
-    "赢": ["WB"],
-    "嬴": ["WN"],
+    "赢": ["WB"],   # 判断码（亡+贝）
+    "嬴": ["WN"],   # 判断码（亡+女）
+    "卿": ["MG"],   # 第二编码（子码）= 𠂎(卯 M)+艮 G：与 卯 ME 同码，补 MG 区分；原 ME 保留
 }
 
 # 算法给不出码的单原子字：按 R5 笔画退路暂定（首笔+尾笔），待补基础表/人工确认
@@ -83,12 +89,14 @@ OVERRIDES = {
     "棘": ["MM"],  # v0.1 暂定：朿朿 拆不出，暂按左右两个木字形取 木+木；待审（朿≈束?）
     "在": ["YT"],  # 2026-12-23 定：首块（横撇头/右字头）≈ 右 Y + 土 T（IDS 用占位符 ③，算法拆不到）
     "存": ["YZ"],  # 2026-12-23 定：首块（横撇头/右字头）≈ 右 Y + 子 Z
+    "疑": ["BZ"],  # 2026-12-23 定：疑 = 匕 + 足（不按 龴/疋 拆）；首 匕 B + 尾 足 Z
 }
 OVERRIDE_NOTES = {
     "鹤": "已定（20 字表）：只认鸟，左边不强拆",
     "棘": "v0.1 暂定：朿朿 拆不出（朿 不在表），暂取 木+木 `MM`；待审",
     "在": "已定：首块横撇头≈右 `Y` + 土 `T`（IDS 占位符 ③ 拆不到，人工补）",
     "存": "已定：首块横撇头≈右 `Y` + 子 `Z`（IDS 占位符 ③ 拆不到，人工补）",
+    "疑": "已定（2026-12-23）：第一眼 匕 `B` + 足 `Z`，不经 龴/疋 拆（旧 匕+…+疋 `BP` 作废）",
 }
 
 # 候选部件建议（只写进争议清单，生成器不启用）
@@ -107,8 +115,6 @@ CANDIDATE_SUGGEST = {
     "⑧": "CHISE 占位符（笔画/残件，非字）；忽略",
     "㇉": "笔画占位符（竖折折钩）；忽略",
     "㇀": "笔画占位符（提）；忽略",
-    "𦣞": "例 姬/颐/赜；待定",
-    "龴": "例 予/令/矛/疑/甬（多为上下字头）；待定",
 }
 
 MAX_DEPTH = 6
@@ -275,7 +281,7 @@ class Coder:
         comp = IDS_ALIAS.get(comp, comp)
         if comp in self.base_keys:
             return [(comp, self.base_keys[comp], "base")]
-        if comp in self.rad_keys:
+        if comp in self.rad_keys and comp not in NO_BLOCK_RAD:
             return [(comp, self.rad_keys[comp], "rad")]
         if comp in self.pp_keys:
             return [(comp, self.pp_keys[comp], "pp")]
@@ -521,7 +527,8 @@ def main():
     pp_used = [ch for ch in order if source.get(ch) == "pp"]
     if pp_used:
         rep.append("- 偏僻表单码（该字本身就在偏僻部件表，按表键整字单码）：" + "、".join(f"{ch}=`{table[ch][0]}`" for ch in pp_used) + "。")
-    rep.append("- 判断码：`赢` + `WB`/`BW`、`嬴` + `WN`/`NW`。")
+    rep.append("- 判断码 / 第二编码：`赢` + `WB`/`BW`、`嬴` + `WN`/`NW`；`卿` 默认 `ME`/`EM` + 第二编码 `MG`/`GM`（艮 `G`，与 卯 `ME` 重码时区分；原码保留）。")
+    rep.append("- 字典行不作块：`殳` 非常用字，偏旁表有字典行但生成器不整取，按 `几`+`又` 拆（殷=`YY`、般=`VY`、投=`UY`…）。")
     rep.append("- 多音块键只自动两收了 `长`（`I`/`V`）、`曾`（`C`/`Z`）；其余多音块/多音字待按 R10 逐个确认。\n")
 
     OUT_REPORT.write_text("\n".join(rep) + "\n", encoding="utf-8")
