@@ -273,8 +273,8 @@
 从=RR
 仑=RB
 仑=BR
-今=PV
-今=VP
+今=RV
+今=VR
 凶=UI
 凶=IU
 分=BD
@@ -941,8 +941,8 @@
 杀=MI
 合=RK
 合=KR
-兆=PN
-兆=NP
+兆=EN
+兆=NE
 企=RV
 企=VR
 众=RC
@@ -1008,7 +1008,8 @@
 产=IW
 决=UD
 决=DU
-亥=NN
+亥=WR
+亥=RW
 充=HE
 充=EH
 妄=WN
@@ -1567,8 +1568,8 @@
 肘=CY
 肠=YN
 肠=NY
-龟=PV
-龟=VP
+龟=DV
+龟=VD
 甸=BT
 甸=TB
 免=DE
@@ -4620,8 +4621,8 @@
 脸=HY
 脱=YD
 脱=DY
-象=PN
-象=NP
+象=DU
+象=UD
 够=JD
 够=DJ
 逸=ZT
@@ -5807,8 +5808,8 @@
 毁=YJ
 舅=JN
 舅=NJ
-鼠=PV
-鼠=VP
+鼠=JV
+鼠=VJ
 催=RC
 催=CR
 傻=RW
