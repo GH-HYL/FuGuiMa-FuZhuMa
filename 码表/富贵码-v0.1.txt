@@ -308,7 +308,8 @@
 凤=YJ
 六=WB
 六=BW
-文=NN
+文=WI
+文=IW
 亢=WJ
 亢=JW
 方=NW
@@ -316,8 +317,7 @@
 火=BR
 火=RB
 为=NN
-斗=NU
-斗=UN
+斗=UU
 忆=XV
 忆=VX
 计=YU
@@ -2983,8 +2983,8 @@
 贴=VB
 贻=BT
 贻=TB
-骨=UY
-骨=YU
+骨=XY
+骨=YX
 幽=UY
 幽=YU
 钙=JG
