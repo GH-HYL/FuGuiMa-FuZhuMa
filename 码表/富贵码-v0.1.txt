@@ -350,8 +350,8 @@
 以=RV
 允=SE
 允=ES
-予=YU
-予=UY
+予=VU
+予=UV
 邓=YE
 邓=EY
 劝=YL
@@ -3876,7 +3876,8 @@
 徒=ZR
 徐=RY
 徐=YR
-殷=YY
+殷=PY
+殷=YP
 舰=VJ
 舰=JV
 舱=VC
@@ -6034,8 +6035,7 @@
 摔=LU
 撇=UW
 撇=WU
-聚=QH
-聚=HQ
+聚=Q
 慕=MX
 慕=XM
 暮=MR
@@ -12334,8 +12334,8 @@
 皤=FB
 魍=GW
 魍=WG
-龠=RC
-龠=CR
+龠=RU
+龠=UR
 繇=VX
 繇=XV
 貘=QM
@@ -12803,8 +12803,7 @@
 彳=RP
 卬=PE
 卬=EP
-殳=JY
-殳=YJ
+殳=Y
 𠙶=UL
 𠙶=LU
 毌=MU
