@@ -35,6 +35,7 @@ IDS_URL = "https://cdn.jsdelivr.net/gh/cjkvi/cjkvi-ids@master/ids.txt"
 OUT_DIR = ROOT / "码表"
 OUT_TABLE = OUT_DIR / "富贵码-v0.1.txt"
 OUT_REPORT = OUT_DIR / "争议字清单-v0.1.md"
+OUT_HINTS = OUT_DIR / "富贵码-拆解提示.txt"
 
 # ---------------------------------------------------------------- 人工配置
 
@@ -343,6 +344,99 @@ def make_codes(blocks):
     return codes
 
 
+# ---------------------------------------------------------------- 拆解提示（Rime 超级注释）
+
+# 人工覆盖字的显示拆解（块用「第一眼名称字」）
+OVERRIDE_DISP = {
+    "在": "右土",
+    "存": "右子",
+    "曳": "日折",
+    "凹": "口凹",
+    "凸": "口凸",
+    "卬": "撇耳",
+    "叚": "折又",
+}
+
+
+def build_hints(order, table, blocks_map, source):
+    """生成 码表/富贵码-拆解提示.txt：字<TAB>拆解 码。
+
+    显示口径：偏旁/偏僻块显示其「名称字」（扌→手、𠂇→右、豸→犬、爿→片、龷→草），
+    基础字显示字本身，笔画显示 横/竖/撇/捺/折（点显示 点）；不显示部首变体符号。
+    """
+    rad_name, pp_name = {}, {}
+    for r in read_tsv(RAD_TSV):
+        c = r["偏旁"]
+        if r.get("首选") == "是":
+            rad_name[c] = r["名称"]
+    for r in read_tsv(RAD_TSV):
+        rad_name.setdefault(r["偏旁"], r["名称"])
+    for r in read_tsv(PP_TSV):
+        pp_name[r["部件"]] = r["名称"]
+    base_set = set(base_self_global.keys()) if False else {r["基础字"] for r in read_tsv(BASE_TSV)}
+
+    def disp_block(c):
+        return rad_name.get(c) or pp_name.get(c) or c
+
+    def token_disp(tok):
+        tok = tok.strip()
+        if not tok:
+            return ""
+        if "归横" in tok:
+            return "横"
+        if tok[0] == "点":
+            return "点"
+        if tok.startswith("竖钩"):
+            return "竖"
+        if any(k in tok for k in ("折", "钩", "弯")):
+            return "折"
+        if tok[0] in "横竖撇捺提":
+            return "横" if tok[0] == "提" else tok[0]
+        m = re.match(r"([^\s（(]+)(?:[（(]([^）)]*)[）)])?", tok)
+        head = m.group(1) if m else tok
+        par = (m.group(2) or "").replace("≈", "").strip() if m else ""
+        for cand in (head, par):
+            if cand and (cand in rad_name or cand in pp_name or cand in base_set):
+                return rad_name.get(cand) or pp_name.get(cand) or cand
+        return head[:1]
+
+    def base_disp(d):
+        d = re.sub(r"（另收[^）]*）", "", d)
+        toks = [t.strip() for t in re.split(r"[+＋、]", d) if t.strip()]
+        if not toks:
+            return ""
+        if len(toks) == 1:
+            return token_disp(toks[0])
+        return token_disp(toks[0]) + token_disp(toks[-1])
+
+    base_rows = {r["基础字"]: r for r in read_tsv(BASE_TSV)}
+    lines = [
+        "# 富贵码 · 拆解提示（供 Rime 超级注释 / super_replacer 的 chaifen 规则使用）",
+        "# 格式：字<TAB>拆解 码（码为首选码；拆解按第一眼块显示，不显示部首变体符号）",
+        "# 显示口径：扌→手、𠂇→右、豸→犬、爿→片、龷→草、亻→人；笔画显示 横/竖/撇/捺/折/点",
+    ]
+    n = 0
+    for ch in order:
+        codes = table.get(ch)
+        if not codes:
+            continue
+        code = codes[0]
+        src = source.get(ch)
+        if src == "override":
+            disp = OVERRIDE_DISP.get(ch, ch)
+        elif src == "base":
+            disp = base_disp(base_rows[ch]["自身拆法"])
+        elif ch in blocks_map:
+            bl = blocks_map[ch]
+            disp = disp_block(bl[0][0]) + (disp_block(bl[-1][0]) if len(bl) > 1 else "")
+        else:
+            disp = ch
+        lines.append(f"{ch}\t{disp} {code}")
+        n += 1
+    OUT_HINTS.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return n
+
+
 # ---------------------------------------------------------------- 生成
 
 
@@ -536,7 +630,8 @@ def main():
     print(f"20 字核对 {ok20}/21")
     if errs:
         print("校验异常：", errs[:10])
-    print("已写出：", OUT_TABLE.relative_to(ROOT), OUT_REPORT.relative_to(ROOT))
+    n_hints = build_hints(order, table, blocks_map, source)
+    print("已写出：", OUT_TABLE.relative_to(ROOT), OUT_REPORT.relative_to(ROOT), OUT_HINTS.relative_to(ROOT), f"（{n_hints} 条提示）")
 
 
 if __name__ == "__main__":

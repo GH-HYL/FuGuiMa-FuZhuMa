@@ -2278,8 +2278,8 @@
 所=JP
 舍=RU
 舍=UR
-金=RW
-金=WR
+金=RB
+金=BR
 刹=UD
 刹=DU
 命=RK
@@ -2738,6 +2738,8 @@
 茸=EC
 革=CU
 革=UC
+革=NU
+革=UN
 茬=CZ
 茬=ZC
 荐=CC
