@@ -508,8 +508,8 @@
 四=EK
 生=PW
 生=WP
-矢=PD
-矢=DP
+矢=RD
+矢=DR
 失=PF
 失=FP
 乍=PH
