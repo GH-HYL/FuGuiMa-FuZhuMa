@@ -235,8 +235,8 @@
 气=VP
 毛=PV
 毛=VP
-壬=PU
-壬=UP
+壬=QH
+壬=HQ
 升=PC
 升=CP
 夭=PD
@@ -2198,8 +2198,8 @@
 迭=UZ
 氛=QF
 氛=FQ
-垂=PH
-垂=HP
+垂=QU
+垂=UQ
 牧=NW
 牧=WN
 物=NW
@@ -3032,8 +3032,8 @@
 秋=HH
 科=HD
 科=DH
-重=PL
-重=LP
+重=QL
+重=LQ
 复=RW
 复=WR
 竿=VG
@@ -3796,8 +3796,8 @@
 牺=XN
 造=ZG
 造=GZ
-乘=HB
-乘=BH
+乘=QB
+乘=BQ
 敌=UW
 敌=WU
 秤=HP
