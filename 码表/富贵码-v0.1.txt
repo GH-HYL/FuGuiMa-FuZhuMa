@@ -713,8 +713,8 @@
 耳=HH
 芋=CY
 芋=YC
-共=HB
-共=BH
+共=CB
+共=BC
 芒=CW
 芒=WC
 亚=HY
@@ -1341,8 +1341,8 @@
 甫=YH
 匣=YJ
 匣=JY
-更=HR
-更=RH
+更=HI
+更=IH
 束=MK
 束=KM
 吾=WK
@@ -1947,8 +1947,8 @@
 茉=MC
 苦=CG
 苦=GC
-昔=HR
-昔=RH
+昔=CR
+昔=RC
 苛=CK
 苛=KC
 若=CY
@@ -2736,8 +2736,8 @@
 荆=DC
 茸=CE
 茸=EC
-革=HU
-革=UH
+革=CU
+革=UC
 茬=CZ
 茬=ZC
 荐=CC
@@ -4307,8 +4307,8 @@
 菱=WC
 勒=GL
 勒=LG
-黄=HB
-黄=BH
+黄=CB
+黄=BC
 菲=CF
 菲=FC
 萌=CM
@@ -8670,8 +8670,8 @@
 琤=VW
 珲=WJ
 珲=JW
-敖=HW
-敖=WH
+敖=FW
+敖=WF
 恚=GX
 恚=XG
 埔=TF
