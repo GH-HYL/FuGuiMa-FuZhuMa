@@ -350,8 +350,8 @@
 以=RV
 允=SE
 允=ES
-予=YL
-予=LY
+予=YU
+予=UY
 邓=YE
 邓=EY
 劝=YL
