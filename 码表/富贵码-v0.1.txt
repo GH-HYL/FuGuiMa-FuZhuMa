@@ -196,7 +196,8 @@
 止=HU
 少=XP
 少=PX
-曰=R
+曰=KH
+曰=HK
 日=KH
 日=HK
 中=KU
@@ -2692,8 +2693,8 @@
 拯=HU
 某=GM
 某=MG
-甚=QP
-甚=PQ
+甚=QV
+甚=VQ
 荆=CD
 荆=DC
 茸=CE
