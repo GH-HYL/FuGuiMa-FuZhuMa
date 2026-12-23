@@ -115,7 +115,23 @@ OVERRIDES = {
     "噩": ["WK"],  # 2026-12-23 定（第 7 批）：王 贯穿四口 → 王 W + 尾口 K
     "屯": ["HV"],  # 2026-12-23 定（第 7 批）：IDS ⿻丿𡳾 起笔误作撇 → 横 H + 折 V
     "甩": ["YV"],  # 2026-12-23 定（第 7 批）：月 Y + 折 V（竖弯钩）
+    "养": ["BU"],  # 2026-12-23 定（第 16 批）：八(丷)+竖 U（用户定：养的最后一笔是竖；第 17 批尾块避单笔画规则例外）
 }
+
+# 单笔画块（尾块修剪用）：多块取首+尾时，尾块若是单笔画、且前面还有成字/偏旁块，则尾块改取最近的那个块
+# 2026-12-23 第 17 批（用户定：末尾尽量避免单笔画，倒数第二块能成字就按成字走）
+STROKE_BLOCK = set("一丨丿丶乛亅乚㇏㇀⺄𠃍㇇𠃊𠄌𠃋𡿨㇅𠃌㇈ㄣ𠄎")
+
+
+def trim_stroke_tail(blocks):
+    """多块(≥3)收口时，尾块若是单笔画→改取它前面最近的非单笔画块；全是笔画或不足3块则不动（R3 修订）。"""
+    if len(blocks) >= 3 and blocks[-1][0] in STROKE_BLOCK:
+        j = len(blocks) - 1
+        while j >= 1 and blocks[j][0] in STROKE_BLOCK:
+            j -= 1
+        if j >= 1 and blocks[j][0] not in STROKE_BLOCK:
+            return [blocks[0], blocks[j]]
+    return blocks
 OVERRIDE_NOTES = {
     "在": "已定：首块横撇头≈右 `Y` + 土 `T`（IDS 占位符 ③ 拆不到，人工补）",
     "存": "已定：首块横撇头≈右 `Y` + 子 `Z`（IDS 占位符 ③ 拆不到，人工补）",
@@ -133,6 +149,7 @@ OVERRIDE_NOTES = {
     "噩": "已定（2026-12-23 第 7 批）：王 贯穿四口 → 王 `W` + 尾口 `K` `WK`/`KW`（旧 `GH` 干+横 作废；各家 `wk`）",
     "屯": "已定（2026-12-23 第 7 批）：IDS ⿻丿𡳾 把起笔横误作撇 → 横 `H` + 折 `V` `HV`/`VH`（旧 `PV` 作废；各家 横+折）",
     "甩": "已定（2026-12-23 第 7 批）：月 `Y` + 折 `V` `YV`/`VY`（旧 `XV` 作废——首块 冂 跳过起笔撇）",
+    "养": "已定（2026-12-23 第 16 批）：八(丷) `B` + 竖 `U` `BU`/`UB`（用户定：养 最后一笔是竖；第 17 批尾块避单笔画规则例外，不取 夫）",
 }
 
 # 候选部件建议（只写进争议清单，生成器不启用）
@@ -402,6 +419,7 @@ OVERRIDE_DISP = {
     "噩": "王口",
     "屯": "横折",
     "甩": "月折",
+    "养": "八竖",
 }
 
 # 人工覆盖字第 1 列的组件原字形（对照 OVERRIDE_DISP；非 BMP 字形由 safe_glyph 留空格）
@@ -422,6 +440,7 @@ OVERRIDE_GLYPH = {
     "噩": "王口",
     "屯": "一乚",
     "甩": "月乚",
+    "养": "丷丨",
 }
 
 STROKE_GLYPH = {"横": "一", "竖": "丨", "撇": "丿", "点": "丶", "捺": "㇏", "折": "乛", "提": "㇀"}
@@ -600,6 +619,7 @@ def main():
             continue
         blocks, unknown, status = coder.analyse(ch)
         if blocks:
+            blocks = trim_stroke_tail(blocks)
             codes = make_codes(blocks)
             for extra in EXTRA_CODES.get(ch, []):
                 for c in (extra, extra[::-1] if len(extra) == 2 else None):
