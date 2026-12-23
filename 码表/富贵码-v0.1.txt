@@ -788,7 +788,8 @@
 迈=WZ
 毕=BU
 毕=UB
-至=HH
+至=HT
+至=TH
 此=VB
 此=BV
 贞=BB
@@ -862,8 +863,8 @@
 丢=QP
 廷=JR
 廷=RJ
-舌=PH
-舌=HP
+舌=QK
+舌=KQ
 竹=PU
 竹=UP
 迁=ZQ
