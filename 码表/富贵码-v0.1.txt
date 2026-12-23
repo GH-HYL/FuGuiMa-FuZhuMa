@@ -7153,8 +7153,8 @@
 祁=EU
 讷=YN
 讷=NY
-聿=VU
-聿=UV
+聿=ZF
+聿=FZ
 艮=VN
 艮=NV
 厾=VQ
