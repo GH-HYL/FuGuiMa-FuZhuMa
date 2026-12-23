@@ -36,6 +36,8 @@ OUT_DIR = ROOT / "码表"
 OUT_TABLE = OUT_DIR / "富贵码-v0.1.txt"
 OUT_REPORT = OUT_DIR / "争议字清单-v0.1.md"
 OUT_HINTS = OUT_DIR / "富贵码-拆解提示.txt"
+# 万象/墨奇 拆解表（只作提示第 1 列对照；本机 EndfieldIME 里有，缺了就自动退回两列）
+WANXIANG_CHAI = Path(os.environ.get("FUGUI_WANXIANG_CHAI", "C:/Users/Administrator/Documents/EndfieldIME/lua/data/chaifen.txt"))
 
 # ---------------------------------------------------------------- 人工配置
 
@@ -407,8 +409,23 @@ OVERRIDE_DISP = {
 }
 
 
+def load_wanxiang_chai():
+    """读 万象/墨奇 的 chaifen.txt（字<TAB>拆解 码）→ {字: 拆解}。文件不在就返回 {}。"""
+    out = {}
+    if not WANXIANG_CHAI.exists():
+        return out
+    for line in open(WANXIANG_CHAI, encoding="utf-8", errors="ignore"):
+        if "\t" not in line or line.startswith("#"):
+            continue
+        ch, rest = line.rstrip("\n").split("\t", 1)
+        toks = rest.split()
+        if len(ch) == 1 and len(toks) >= 2:
+            out.setdefault(ch, "".join(toks[:-1]))
+    return out
+
+
 def build_hints(order, table, blocks_map, source):
-    """生成 码表/富贵码-拆解提示.txt：字<TAB>拆解 码。
+    """生成 码表/富贵码-拆解提示.txt：字<TAB>万象拆解 富贵拆解 码（三列；万象表缺则两列 拆解 码）。
 
     显示口径：偏旁/偏僻块显示其「名称字」（扌→手、𠂇→右、豸→犬、爿→片、龷→草），
     基础字显示字本身，笔画显示 横/竖/撇/捺/折（点显示 点）；不显示部首变体符号。
@@ -459,11 +476,15 @@ def build_hints(order, table, blocks_map, source):
         return token_disp(toks[0]) + token_disp(toks[-1])
 
     base_rows = {r["基础字"]: r for r in read_tsv(BASE_TSV)}
+    wx = load_wanxiang_chai()
     lines = [
         "# 富贵码 · 拆解提示（供 Rime 超级注释 / super_replacer 的 chaifen 规则使用）",
+        "# 格式：字<TAB>万象拆解 富贵拆解 码（三列，空格分开；码为首选码）" if wx else
         "# 格式：字<TAB>拆解 码（码为首选码；拆解按第一眼块显示，不显示部首变体符号）",
         "# 显示口径：扌→手、𠂇→右、豸→犬、爿→片、龷→草、亻→人；笔画显示 横/竖/撇/捺/折/点",
     ]
+    if wx:
+        lines.append("# 第 1 列 万象/墨奇 拆解 取自本地 EndfieldIME/lua/data/chaifen.txt（仅显示对照，分发前核许可）；缺该文件时自动退回两列")
     n = 0
     for ch in order:
         codes = table.get(ch)
@@ -480,7 +501,7 @@ def build_hints(order, table, blocks_map, source):
             disp = disp_block(bl[0][0]) + (disp_block(bl[-1][0]) if len(bl) > 1 else "")
         else:
             disp = ch
-        lines.append(f"{ch}\t{disp} {code}")
+        lines.append(f"{ch}\t{wx[ch]} {disp} {code}" if ch in wx else f"{ch}\t{disp} {code}")
         n += 1
     OUT_HINTS.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return n
