@@ -332,8 +332,8 @@
 讥=YJ
 讥=JY
 心=NN
-尺=VN
-尺=NV
+尺=UN
+尺=NU
 引=GU
 引=UG
 丑=VH
@@ -546,8 +546,8 @@
 丛=HC
 令=RN
 令=NR
-用=PU
-用=UP
+用=YU
+用=UY
 甩=YV
 甩=VY
 印=PE
@@ -740,7 +740,8 @@
 再=RH
 协=UB
 协=BU
-西=HH
+西=KE
+西=EK
 压=IT
 压=TI
 厌=IQ
@@ -1351,8 +1352,8 @@
 吾=WK
 吾=KW
 豆=HH
-两=HR
-两=RH
+两=XC
+两=CX
 酉=XH
 酉=HX
 丽=HX
@@ -1972,8 +1973,8 @@
 苞=BC
 范=CE
 范=EC
-直=UH
-直=HU
+直=UQ
+直=QU
 茁=CI
 茁=IC
 茄=CJ
@@ -2336,8 +2337,8 @@
 周=KX
 昏=UR
 昏=RU
-鱼=DH
-鱼=HD
+鱼=DT
+鱼=TD
 兔=MN
 兔=NM
 狐=QG
@@ -2551,8 +2552,8 @@
 肃=NV
 录=ZU
 录=UZ
-隶=VN
-隶=NV
+隶=ZU
+隶=UZ
 帚=ZJ
 帚=JZ
 屉=UU
@@ -3079,8 +3080,8 @@
 皇=WB
 泉=BU
 泉=UB
-鬼=BE
-鬼=EB
+鬼=BS
+鬼=SB
 侵=RY
 侵=YR
 禹=PN
@@ -4378,8 +4379,8 @@
 梭=WM
 救=QW
 救=WQ
-曹=HR
-曹=RH
+曹=QR
+曹=RQ
 副=KD
 副=DK
 票=XU

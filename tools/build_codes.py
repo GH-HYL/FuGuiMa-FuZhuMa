@@ -535,14 +535,19 @@ def build_hints(order, table, blocks_map, source):
         head = m.group(1) if m else tok
         par = (m.group(2) or "").replace("≈", "").strip() if m else ""
         for cand in (head, par):
-            if cand and (cand in rad_name or cand in pp_name or cand in base_set):
-                return rad_name.get(cand) or pp_name.get(cand) or cand
+            if not cand:
+                continue
+            if cand in base_set:
+                return cand
+            if cand in rad_name or cand in pp_name:
+                return rad_name.get(cand) or pp_name.get(cand)
         if head in name_set:
             return head
         return head[:1]
 
     def split_toks(d):
         d = re.sub(r"（另收[^）]*）", "", d)
+        d = re.sub(r"（[^）]*[+＋][^）]*）", "", d)
         return [t.strip() for t in re.split(r"[+＋、]", d) if t.strip()]
 
     def base_disp(d):
