@@ -857,8 +857,8 @@
 网=IX
 肉=UN
 肉=NU
-年=RG
-年=GR
+年=RU
+年=UR
 朱=PW
 朱=WP
 先=NE
@@ -6035,7 +6035,8 @@
 摔=LU
 撇=UW
 撇=WU
-聚=Q
+聚=QH
+聚=HQ
 慕=MX
 慕=XM
 暮=MR
