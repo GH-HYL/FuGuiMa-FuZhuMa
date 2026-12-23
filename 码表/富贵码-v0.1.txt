@@ -2587,8 +2587,8 @@
 绎=US
 经=SG
 经=GS
-贯=MB
-贯=BM
+贯=TB
+贯=BT
 契=FD
 契=DF
 贰=YB
@@ -6868,7 +6868,8 @@
 夬=VD
 夬=DV
 爿=J
-毋=M
+毋=MP
+毋=PM
 邗=GE
 邗=EG
 邛=GE
@@ -12729,7 +12730,8 @@
 殳=YJ
 𠙶=UL
 𠙶=LU
-毌=M
+毌=MU
+毌=UM
 邘=YE
 邘=EY
 戋=GH
