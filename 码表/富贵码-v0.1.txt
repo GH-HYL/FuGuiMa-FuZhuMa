@@ -2821,8 +2821,8 @@
 柬=NH
 咸=WK
 咸=KW
-威=XN
-威=NX
+威=WN
+威=NW
 歪=BV
 歪=VB
 研=UK
@@ -6038,8 +6038,8 @@
 摹=UM
 蔓=CM
 蔓=MC
-蔑=CN
-蔑=NC
+蔑=CW
+蔑=WC
 蔡=CJ
 蔡=JC
 蔗=CU
@@ -12312,8 +12312,8 @@
 黏=VU
 簌=VQ
 簌=QV
-篾=VN
-篾=NV
+篾=VW
+篾=WV
 篼=VD
 篼=DV
 簖=VD
@@ -13541,8 +13541,8 @@
 洓=UU
 洿=UK
 洿=KU
-㳚=UN
-㳚=NU
+㳚=UW
+㳚=WU
 泚=UC
 泚=CU
 浈=UV
