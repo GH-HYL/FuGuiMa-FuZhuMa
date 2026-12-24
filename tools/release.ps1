@@ -390,28 +390,36 @@ function New-FgPackages {
     }
 }
 
+function Get-FgGroupLabel {
+    # 精简组名：多方案组「小鹤组(8方案)」，单方案组就是组简称（全拼等）
+    param([object]$Group)
+    if ($Group.Members.Count -gt 1) { return ("{0}组({1}方案)" -f $Group.Short.Trim(), $Group.Members.Count) }
+    return $Group.Short.Trim()
+}
+
+function Get-FgGroupBrief {
+    $labels = @()
+    foreach ($g in @(Get-FuguiSchemeGroups)) { $labels += (Get-FgGroupLabel $g) }
+    return ($labels -join '·')
+}
+
 function Show-FgPackageResult {
     param([object[]]$Packages)
-    Write-Host ''
-    foreach ($p in $Packages) {
-        $what = $p.Group.Name + '（' + (Format-FgGroupMembers $p.Group) + '）'
-        Write-Host ("  {0}  {1:N1} KB，{2} 个文件  —— {3}" -f (Get-FgRel $p.ZipPath), ($p.Size / 1024), $p.FileCount, $what)
-    }
     $total = ($Packages | Measure-Object -Property Size -Sum).Sum
-    Write-Host ("  合计 {0} 个包，{1:N1} KB" -f $Packages.Count, ($total / 1024))
+    $parts = @()
+    foreach ($p in $Packages) {
+        $parts += ("{0} {1:N0} KB" -f (Get-FgGroupLabel $p.Group), ($p.Size / 1024))
+    }
+    Write-Host ("  {0} 个包，合计 {1:N1} KB（release/）：{2}" -f $Packages.Count, ($total / 1024), ($parts -join ' · '))
 }
 
 function Get-FgPlanLines {
+    # 确认清单只留必要信息：一行把 9 组列全，不逐包刷文件名/适用/空白标记
     param([string]$Version, [string]$Suffix, [string[]]$HeadLines)
     $groups = @(Get-FuguiSchemeGroups)
     $lines = @()
     foreach ($h in $HeadLines) { $lines += $h }
-    foreach ($g in $groups) {
-        $s = $g.Scheme
-        $lines += ("  {0}    {1}（zh→{2} ch→{3} sh→{4}）" -f (Get-FgZipName -Version $Version -Suffix $Suffix -Group $g), $g.Name, $s.Zh, $s.Ch, $s.Sh)
-        $lines += ("      适用：{0}" -f (Format-FgGroupMembers $g))
-        $lines += ("      空白标记文件（无后缀）：{0}" -f (Get-FgGroupMarkerName $g))
-    }
+    $lines += ("  压缩包 {0} 个（FuGuiMa-v{1}{2}-<组>.zip，按使用热度）：{3}" -f $groups.Count, $Version, $Suffix, (Get-FgGroupBrief))
     return $lines
 }
 
@@ -419,16 +427,14 @@ function Show-FgDryRun {
     param([string]$Version)
     $groups = @(Get-FuguiSchemeGroups)
     $lines = Get-FgPlanLines -Version $Version -Suffix $script:FgDevSuffix -HeadLines @(
-        ("将刷新派生码表并生成 {0} 个压缩包（按声母分组分开压缩，不合成一个大包、不出文档包；文件名不带时间戳）：" -f $groups.Count),
+        ("将刷新派生码表并生成 {0} 个压缩包（按声母分组分开压缩，不合成大包、不出文档包；文件名不带时间戳）：" -f $groups.Count),
         ("  派生码表：派生码表\（{0} 个声母组，每组一张表，源：码表\富贵码-v{1}.txt）" -f $groups.Count, $Version)
     )
     Write-Host ''
     Write-Host '[演一遍] 只演不练，没有写任何文件、没有碰仓库：'
     foreach ($l in $lines) { Write-Host $l }
-    Write-Host '  每个方案包（文件直接在压缩包根目录，无顶层文件夹）：'
-    Write-Host '    aux_code/fuguima-<组key>.txt、拆解提示/富贵码-拆解提示-三列-<组简称>.txt、码表/富贵码-v<版本>-<方案名或 多方案名-通用>.txt、文档/基本块对照表-<组简称>.md、说明.txt、空白标记文件（0 字节、无后缀；多方案组如 小鹤-自然码-…-自然龙-通用，单方案组如 全拼）'
-    Write-Host '  不包含：README、使用说明、一列拆解提示、争议字清单与 tools\ 下的脚本（都留在仓库，不随包复制）'
-    Write-Host '  未执行：刷新 派生码表\、清空 release/、压缩 zip、打 tag、推送、建 Release。'
+    Write-Host '  每包内容（直接放根目录，无顶层文件夹）：aux_code、拆解提示三列、码表、基本块对照表、说明.txt、空白标记文件；不含 README 与 tools/ 脚本'
+    Write-Host '  本次未执行：刷新 派生码表\、清空 release/、压缩 zip、打 tag、推送、建 Release。'
 }
 
 # ---- git / 远端 / 令牌 / HTTP ------------------------------------------------
@@ -602,7 +608,7 @@ function Publish-FgGitee {
     $api = "https://gitee.com/api/v5/repos/{0}/{1}" -f $Remote.Owner, $Remote.Repo
     $esc = [Uri]::EscapeDataString($Token)
 
-    Write-Host ("[Gitee] 建 {0} 的 Release ..." -f $tag)
+    Write-Host ("[Gitee] 发布 Release {0} ..." -f $tag)
     $branch = (Invoke-FgGit @('rev-parse', '--abbrev-ref', 'HEAD')).Out.Trim()
     if (-not $branch -or $branch -eq 'HEAD') { $branch = 'main' }
     $form = @(
@@ -622,12 +628,12 @@ function Publish-FgGitee {
         $exist = ConvertFrom-FgJson $existResp.Text
         if ($exist -and $exist.id) {
             $rid = $exist.id
-            Write-Host ("[Gitee] {0} 的 Release 已存在（id={1}），沿用" -f $tag, $rid)
+            $state = '已存在，沿用'
         } else {
             throw ("Gitee 建 Release 失败，HTTP {0}：{1}" -f $r.Code, (Get-FgBrief $r.Text))
         }
     } else {
-        Write-Host ("[Gitee] 已建，id={0}" -f $rid)
+        $state = '已建'
     }
 
     $chk = Invoke-FgHttp -Method 'GET' -Url ("$api/releases/{0}?access_token={1}" -f $rid, $esc)
@@ -637,10 +643,11 @@ function Publish-FgGitee {
         foreach ($a in @($chkData.assets)) { $existing[[string]$a.name] = $true }
     }
 
+    $uploaded = 0; $skipped = 0
     foreach ($zipPath in $ZipPaths) {
         $fileName = Split-Path -Leaf $zipPath
         if ($existing.ContainsKey($fileName)) {
-            Write-Host ("[Gitee] 附件 {0} 已存在，跳过上传" -f $fileName)
+            $skipped++
             continue
         }
         $fileBytes = [IO.File]::ReadAllBytes($zipPath)
@@ -654,14 +661,14 @@ function Publish-FgGitee {
         $ms.Write($sufBytes, 0, $sufBytes.Length)
         $mp = $ms.ToArray()
         $ms.Dispose()
-        Write-Host ("[Gitee] 上传 {0}（{1:N1} KB）..." -f $fileName, ($fileBytes.Length / 1024))
         $up = Invoke-FgHttp -Method 'POST' -Url ("$api/releases/{0}/attach_files" -f $rid) -Body $mp -ContentType ("multipart/form-data; boundary=" + $boundary)
         if ($up.Code -ne 200 -and $up.Code -ne 201) {
             throw ("上传 {0} 到 Gitee 失败，HTTP {1}：{2}" -f $fileName, $up.Code, (Get-FgBrief $up.Text))
         }
-        Write-Host ("[Gitee] 已上传 {0}" -f $fileName)
+        $uploaded++
         $existing[$fileName] = $true
     }
+    Write-Host ("[Gitee] Release {0} {1}（id={2}）；附件 {3} 个：新传 {4}、跳过 {5}" -f $tag, $state, $rid, $ZipPaths.Count, $uploaded, $skipped)
 }
 
 function Publish-FgGithub {
@@ -671,7 +678,7 @@ function Publish-FgGithub {
     $accept = 'application/vnd.github+json'
     $headers = @{ Authorization = ('token ' + $Token); 'X-GitHub-Api-Version' = '2022-11-28' }
 
-    Write-Host ("[GitHub] 建 {0} 的 Release ..." -f $tag)
+    Write-Host ("[GitHub] 发布 Release {0} ..." -f $tag)
     $payload = @{ tag_name = $tag; name = $tag; body = $Notes } | ConvertTo-Json -Depth 5
     $payloadBytes = [Text.Encoding]::UTF8.GetBytes($payload)
     $r = Invoke-FgHttp -Method 'POST' -Url "$api/releases" -Body $payloadBytes -ContentType 'application/json; charset=UTF-8' -Accept $accept -Headers $headers
@@ -683,12 +690,14 @@ function Publish-FgGithub {
         $exist = ConvertFrom-FgJson $existResp.Text
         if ($existResp.Code -eq 200 -and $exist -and $exist.id) {
             $rid = $exist.id
-            Write-Host ("[GitHub] {0} 的 Release 已存在（id={1}），沿用" -f $tag, $rid)
+            $state = '已存在，沿用'
+            $relUrl = $exist.html_url
         } else {
             throw ("GitHub 建 Release 失败，HTTP {0}：{1}`n      已经发过同一个 tag 的话，先在网页删掉那个 Release 再重跑。" -f $r.Code, (Get-FgBrief $r.Text))
         }
     } else {
-        Write-Host ("[GitHub] 已建，id={0} {1}" -f $rid, $data.html_url)
+        $state = '已建'
+        $relUrl = $data.html_url
     }
 
     $listResp = Invoke-FgHttp -Method 'GET' -Url ("$api/releases/{0}/assets" -f $rid) -Accept $accept -Headers $headers
@@ -696,22 +705,25 @@ function Publish-FgGithub {
     $assets = ConvertFrom-FgJson $listResp.Text
     if ($assets) { foreach ($a in @($assets)) { $existing[[string]$a.name] = $true } }
 
+    $uploaded = 0; $skipped = 0
     foreach ($zipPath in $ZipPaths) {
         $fileName = Split-Path -Leaf $zipPath
         if ($existing.ContainsKey($fileName)) {
-            Write-Host ("[GitHub] 附件 {0} 已存在，跳过上传" -f $fileName)
+            $skipped++
             continue
         }
         $fileBytes = [IO.File]::ReadAllBytes($zipPath)
-        Write-Host ("[GitHub] 上传 {0}（{1:N1} KB）..." -f $fileName, ($fileBytes.Length / 1024))
         $upUrl = "https://uploads.github.com/repos/{0}/{1}/releases/{2}/assets?name={3}" -f $Remote.Owner, $Remote.Repo, $rid, [Uri]::EscapeDataString($fileName)
         $up = Invoke-FgHttp -Method 'POST' -Url $upUrl -Body $fileBytes -ContentType 'application/octet-stream' -Accept $accept -Headers $headers
         if ($up.Code -ne 200 -and $up.Code -ne 201) {
             throw ("上传 {0} 到 GitHub 失败，HTTP {1}：{2}" -f $fileName, $up.Code, (Get-FgBrief $up.Text))
         }
-        Write-Host ("[GitHub] 已上传 {0}" -f $fileName)
+        $uploaded++
         $existing[$fileName] = $true
     }
+    $urlPart = ''
+    if ($relUrl) { $urlPart = ' → ' + $relUrl }
+    Write-Host ("[GitHub] Release {0} {1}（id={2}）；附件 {3} 个：新传 {4}、跳过 {5}{6}" -f $tag, $state, $rid, $ZipPaths.Count, $uploaded, $skipped, $urlPart)
 }
 
 function New-FgReleaseNotes {
@@ -790,19 +802,16 @@ function Invoke-FgMain {
         if ($mode -eq '2') {
             $stamp = Get-Date -Format $script:FgTsFmt
             $plan = Get-FgPlanLines -Version $version -Suffix $script:FgDevSuffix -HeadLines @(
-                ("将刷新派生码表并生成快照包（release/ 里的旧产物会先清空）："),
-                ("  派生码表：派生码表\（{0} 个声母组，重新转化生成；同键位方案合并）" -f $groups.Count),
-                "  压缩包（按常见使用热度排序，分开压缩）："
+                "将刷新派生码表并生成快照包（release/ 里的旧产物会先清空）：",
+                ("  派生码表：{0} 个声母组（同键位合并）" -f $groups.Count),
+                "  说明：不提交、不打 tag、不推送"
             )
-            $plan += "  说明：不提交、不打 tag、不推送"
             if (-not (Confirm-FgPlan -Lines $plan)) { Write-Host '已取消，什么都没改。'; return }
             $refreshed = @(Refresh-FgDerived -BasePath $verInfo.Path)
             Write-Host ("[刷新] 派生码表：{0} 个声母组 → {1}" -f $refreshed.Count, (Get-FgRel $script:FuguiDerivedDir))
             $res = @(New-FgPackages -Version $version -BasePath $verInfo.Path -RequiredFiles $required -Stamp $stamp)
-            Write-Host ''
-            Write-Host '[完成] 快照包（release/）：'
+            Write-Host '[完成] 快照包（未提交、未打 tag、未推送）：'
             Show-FgPackageResult -Packages $res
-            Write-Host '       没有提交、没有打 tag、没有推送。'
             return
         }
 
@@ -828,10 +837,8 @@ function Invoke-FgMain {
         $stamp = Get-Date -Format $script:FgTsFmt
         $plan = Get-FgPlanLines -Version $version -Suffix '' -HeadLines @(
             ("将发布 {0}（tag {0}）到 Gitee（默认/先发）+ GitHub：" -f $tag),
-            ("  派生码表：重新转化生成 派生码表\（{0} 个声母组；同键位方案合并）" -f $groups.Count),
-            "  压缩包（按常见使用热度排序，分开压缩，逐个上传）："
+            ("  派生码表：重新转化刷新 {0} 个声母组；步骤：打 tag → 打包 → 推 tag → 两边建 Release 传 zip" -f $groups.Count)
         )
-        $plan += ("  步骤：打 tag {0} → 刷新并打包 → 推 tag 到 gitee、github → 两边建 Release 上传全部 zip" -f $tag)
         $plan += ("  远端：gitee {0} / github {1}" -f $remotes.Gitee.Url, $remotes.Github.Url)
         if (-not (Confirm-FgPlan -Lines $plan)) { Write-Host '已取消，什么都没改。'; return }
 
@@ -881,13 +888,12 @@ function Invoke-FgPublishExisting {
     if (-not $lt.Out) { throw ("本地没有 tag {0}；先走 3) 定版并发布" -f $tag) }
     $remotes = Get-FgRemotes
     $auth = Assert-FgAuthAndRemotes -Remotes $remotes
+    $total = (@($zipSet) | ForEach-Object { (Get-Item -LiteralPath $_).Length } | Measure-Object -Sum).Sum
     $plan = @(
-        ("将把已有 tag {0} 与 {1} 个正式包推到 Gitee（默认/先发）+ GitHub 并建 Release：" -f $tag, $zipSet.Count),
-        ("  远端：gitee {0} / github {1}" -f $remotes.Gitee.Url, $remotes.Github.Url),
-        "  本次包："
+        ("将把已有 tag {0} 与 {1} 个正式包（{2:N1} KB）推到 Gitee（默认/先发）+ GitHub 并建 Release：" -f $tag, $zipSet.Count, ($total / 1024)),
+        ("  包：{0}" -f (Get-FgGroupBrief)),
+        ("  远端：gitee {0} / github {1}；已建 Release 会沿用、同名附件跳过，可重复执行" -f $remotes.Gitee.Url, $remotes.Github.Url)
     )
-    foreach ($z in $zipSet) { $plan += ("    " + (Split-Path -Leaf $z)) }
-    $plan += "  已建好的 Release 会沿用；同名附件会跳过，可重复执行"
     if (-not (Confirm-FgPlan -Lines $plan)) { Write-Host '已取消，什么都没改。'; return }
     $notesLines = @("富贵码 v$version", '', '本版按声母键位分组、分开压缩（同键位方案共用一包）：', '')
     foreach ($z in $zipSet) { $notesLines += ("- " + (Split-Path -Leaf $z)) }
