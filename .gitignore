@@ -1,2 +1,4 @@
 tools/data/ids.txt
 release/
+__pycache__/
+*.pyc
