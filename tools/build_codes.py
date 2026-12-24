@@ -42,6 +42,8 @@ OUT_HINTS_FULL = HINTS_DIR / "富贵码-拆解提示-三列.txt"
 OUT_HINTS_1COL = HINTS_DIR / "富贵码-拆解提示-一列.txt"
 # 常见整取块排除清单（每行一个字；列在清单里的字不再自动作为一级整取块，改按 IDS 继续拆）
 NO_BLOCK_COMMON_TXT = DATA / "常见整取排除.txt"
+# 生僻字标音表（字<TAB>拼音<TAB>备注；只给生僻块在提示第三列紧贴标注带调拼音）
+PINYIN_TSV = DATA / "生僻字标音.tsv"
 # ---------------------------------------------------------------- 人工配置
 
 # 块键多音并行（R10；两读都常见才两收）。基础表 块键 列只写首选，这里补备选。
@@ -585,11 +587,24 @@ def build_hints(order, table, blocks_map, source):
     base_set = set(base_rows)
     name_set = set(rad_name.values()) | set(pp_name.values()) | base_set
 
+    hint_pinyin = {}
+    if PINYIN_TSV.exists():
+        for line in PINYIN_TSV.read_text(encoding="utf-8").splitlines()[1:]:
+            if not line.strip():
+                continue
+            parts = line.split("\t")
+            if len(parts) >= 2 and parts[0].strip() and parts[1].strip():
+                hint_pinyin[parts[0].strip()] = parts[1].strip()
+
+    def hint_name(name):
+        """给生僻块名拼上带调拼音（紧跟块名，无空格）；读音来自 tools/data/生僻字标音.tsv。"""
+        return name + hint_pinyin.get(name, "")
+
     def disp_block(c):
         # 基础表与偏旁表冲突的三字（已/巳/士）：第三列按基础表名称（R7）
         if c in ("已", "巳", "士"):
             return c
-        return rad_name.get(c) or pp_name.get(c) or c
+        return hint_name(rad_name.get(c) or pp_name.get(c) or c)
 
     def safe_glyph(g):
         """组件原字形：非 BMP（扩展区）字形通常显示不了 → 留一个空格占位，不取近似。"""
@@ -646,12 +661,12 @@ def build_hints(order, table, blocks_map, source):
             if not cand:
                 continue
             if cand in base_set:
-                return cand
+                return hint_name(cand)
             if cand in rad_name or cand in pp_name:
-                return rad_name.get(cand) or pp_name.get(cand)
+                return hint_name(rad_name.get(cand) or pp_name.get(cand))
         if head in name_set:
-            return head
-        return head[:1]
+            return hint_name(head)
+        return hint_name(head[:1])
 
     def split_toks(d):
         d = re.sub(r"（另收[^）]*）", "", d)
@@ -677,11 +692,11 @@ def build_hints(order, table, blocks_map, source):
     lines = [
         "# 富贵码 · 拆解提示（供 Rime 超级注释 / super_replacer 的 chaifen 规则使用）",
         "# 格式：字<TAB>组件 键位 咱们的汉字（三列，空格分开；键位=首选码）",
-        "# 第 1 列 组件：拆出来的两块原字形（扌/龰/⺍/亻/⺈…；显示不了的扩展区字形留空格）；第 2 列 键位：富贵码两码；第 3 列 咱们的汉字：富贵码对应的正经名称字（扌→手、龰→足、⺍→点、亻→人、丷→点；笔画显示 横/竖/撇/点/捺/折/勾/乙）",
+        "# 第 1 列 组件：拆出来的两块原字形（扌/龰/⺍/亻/⺈…；显示不了的扩展区字形留空格）；第 2 列 键位：富贵码两码；第 3 列 咱们的汉字：富贵码对应的正经名称字（扌→手、龰→足、⺍→点、亻→人、丷→点；笔画显示 横/竖/撇/点/捺/折/勾/乙）；生僻块在块名后紧贴带声调拼音（如 佥qiān、隹zhuī），中间无空格",
     ]
     one_lines = [
         "# 富贵码 · 拆解提示（Rime super_replacer 用；只保留第三列：咱们的汉字名称）",
-        "# 格式：字<TAB>名称字（如 打→手丁、是→日足）；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
+        "# 格式：字<TAB>名称字（如 打→手丁、是→日足；生僻块后紧贴带调拼音，如 剑→佥qiān刀）；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
     ]
     n = 0
     for ch in order:

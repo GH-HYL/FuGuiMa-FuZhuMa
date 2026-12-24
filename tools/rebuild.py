@@ -10,10 +10,11 @@
 
 顺序固定，任何一步失败立即停（不拿有错的产物继续）：
 1. validate_sources.py --sources-only
-2. tools/build_codes.py
-3. tools/build_block_table.py
-4. validate_sources.py（源表+派生全量）
-5. 与 git baseline（默认 HEAD）比较码表/三列提示差异并打印
+2. tools/sync_pinyin_table.py
+3. tools/build_codes.py
+4. tools/build_block_table.py
+5. validate_sources.py（源表+派生全量）
+6. 与 git baseline（默认 HEAD）比较码表/三列提示差异并打印
 """
 from __future__ import annotations
 
@@ -97,12 +98,14 @@ def main(argv=None):
     old_hint = load_hints_from_text(old_hint_raw) if old_hint_raw else None
 
     # 2) 重建
+    run_step("同步生僻字标音表", [PY, str(L.ROOT / "tools" / "sync_pinyin_table.py")])
     run_step("生成码表与拆解提示", [PY, str(L.ROOT / "tools" / "build_codes.py")])
     run_step("重建基本块对照表", [PY, str(L.ROOT / "tools" / "build_block_table.py")])
 
     outputs = [L.CODE_TABLE, L.DISPUTE_MD, L.HINTS_FULL, L.HINTS_1COL, L.ROOT / "docs" / "基本块对照表.md"]
     if args.check_determinism:
         before = {p: L.sha256_path(p) for p in outputs if p.exists()}
+        run_step("确定性复跑 sync_pinyin_table.py", [PY, str(L.ROOT / "tools" / "sync_pinyin_table.py")])
         run_step("确定性复跑 build_codes.py", [PY, str(L.ROOT / "tools" / "build_codes.py")])
         run_step("确定性复跑 build_block_table.py", [PY, str(L.ROOT / "tools" / "build_block_table.py")])
         after = {p: L.sha256_path(p) for p in outputs if p.exists()}

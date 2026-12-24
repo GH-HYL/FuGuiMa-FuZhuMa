@@ -22,6 +22,7 @@ RAD_TSV = ROOT / "docs" / "06-偏旁命名" / "偏旁命名表.tsv"
 PP_TSV = ROOT / "docs" / "06-偏旁命名" / "偏僻部件表.tsv"
 DATA_8105 = DATA / "8105.tsv"
 NO_BLOCK_COMMON_TXT = DATA / "常见整取排除.txt"
+PINYIN_TSV = DATA / "生僻字标音.tsv"
 
 CODE_TABLE = ROOT / "码表" / "富贵码-v0.1.txt"
 DISPUTE_MD = ROOT / "码表" / "争议字清单-v0.1.md"
