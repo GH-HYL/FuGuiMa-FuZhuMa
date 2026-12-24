@@ -129,6 +129,8 @@
 富贵码/
 ├── README.md                 # 本文件：项目说明、设计方向、对比与取舍
 ├── 码表/                     # 派生产物：富贵码-v0.1.txt、争议字清单
+├── 派生码表/                 # 各双拼/全拼键位变体（convert_scheme.ps1 生成，不入库）
+├── release/                  # 打包产物 zip（release.ps1 生成，不入库）
 ├── docs/
 │   ├── 01-设计理念/          # 第一眼原则、键位、容错、规则卡
 │   ├── 02-设计流程/          # 总览、生成码表、评测、挂接、调整规矩
@@ -144,6 +146,8 @@
     ├── rebuild.py            # 重建码表/提示 + 确定性校验 + 评测
     ├── validate_sources.py   # 源表校验
     ├── export_chaifen.py     # 导出/同步 Rime 拆解提示
+    ├── convert_scheme.ps1    # 工程辅助脚本：把码表转成各双拼/全拼键位（写到 派生码表/）
+    ├── release.ps1           # 打包发布（交互菜单：演练 / 只打包 / 定版并发布 / 只发布）
     ├── changes/              # 各批次变更单
     ├── data/                 # 8105 字表、IDS、常见整取排除等
     └── chaifen/              # 拆解提示（一列/三列）
@@ -188,6 +192,50 @@ python tools/rebuild.py --check-determinism --eval --diff-out /tmp/rebuild.txt
 # 同步第三列拆解提示到 Rime 并部署
 python tools/export_chaifen.py --sync-rime --deploy
 ```
+
+### 键位转换与打包发布（PowerShell）
+
+富贵码的码字母来自「块名称的声母 + 零声母首字母」，所以换双拼/全拼方案时只换键位字母；
+拆字、取码、行列顺序与优先级不变。目标方案共 16 个（小鹤基准 + 万象 PRO 的 15 个内置方案）：
+
+- 小鹤双拼（基准，zh→V ch→I sh→U）：原表就是它；派生表里也会有 `富贵码-v0.1-小鹤.txt` 这份同键位副本。
+- 会改字母的 8 个：全拼（zh→Z ch→C sh→S）、智能ABC（A/E/V）、紫光（U/A/I）、
+  拼音加加（V/U/I）、大牛（O/I/U）、首道（V/I/E）、乱序17（另改 c/k/p/r/s/z 与零声母）、
+  汉心龙（全部声母换键）。
+- 与小鹤同键位（字母不用改，只生成同键位副本）的 7 个：自然码、微软、搜狗、国标、蓝天、万象双拼、自然龙。
+- 另有「自定义键位」入口，可手动输入 zh/ch/sh 三个键。
+- 按声母键位归成 **9 个声母组**（同键位方案共用一张表/一个包）：小鹤组（基准）、全拼、智能ABC、紫光、拼音加加、大牛、首道、乱序17、汉心龙。
+
+```powershell
+# 工程辅助脚本：生成/刷新 派生码表/（可只转一个声母组，也可一次刷新全部）
+pwsh -File tools/convert_scheme.ps1              # 交互菜单：选声母组 / 0 自定义 / a 全部刷新
+pwsh -File tools/convert_scheme.ps1 -All         # 非交互刷新全部声母组到 派生码表/
+pwsh -File tools/convert_scheme.ps1 -List        # 列出声母组与键位
+
+# 打包发布：不带参数，按屏幕上的 1/2/3/4 选（不会一运行就发布）
+pwsh -File tools/release.ps1
+#   1 演练 / 2 只打包（release/ 出 -dev 快照包）/ 3 定版并发布（Gitee 默认 + GitHub）
+#   / 4 只发布（续跑）
+```
+
+- `派生码表/` 统一存放各声母组的码表并**入库追踪**（多方案共用的小鹤组带 `-通用` 后缀，单方案组就是方案名：`富贵码-v0.1-小鹤-自然码-微软-搜狗-国标-蓝天-万象-自然龙-通用.txt`、`富贵码-v0.1-全拼.txt`、`富贵码-v0.1-智能ABC.txt`…）；
+  `release.ps1` 打包前会重新调用转换刷新它。
+- 打包**按声母分组分开压缩，不合成一个大包**；同键位方案共用一个包，按常见使用热度排序，
+  文件名不带时间戳，直接列出包内方案拼音（小鹤最前、自然码其次）：
+  `FuGuiMa-v0.1-XiaoHe-ZiRanMa-WeiRuan-SouGou-GuoBiao-LanTian-WanXiang-ZiRanLong.zip`、
+  `FuGuiMa-v0.1-QuanPin.zip`、`FuGuiMa-v0.1-ZhiNengABC.zip`、`FuGuiMa-v0.1-ZiGuang.zip`、
+  `FuGuiMa-v0.1-PinYinJiaJia.zip`、`FuGuiMa-v0.1-DaNiu.zip`、`FuGuiMa-v0.1-ShouDao.zip`、
+  `FuGuiMa-v0.1-LuanXu17.zip`、`FuGuiMa-v0.1-HanXinLong.zip`；开发快照在版本号后多一段 `-dev`。
+  只出这些方案包，不单独出文档压缩包。
+- 压缩包内容**直接位于根目录**（无顶层文件夹）。每个方案包只带本组的：
+  `aux_code/fuguima-<组key>.txt`（小写纯数据 `字=码`，对齐 `rime-lua-aux-code` 插件与手心类导入）、
+  `拆解提示/富贵码-拆解提示-三列-<组简称>.txt`、
+  `码表/富贵码-v0.1-<方案名或 多方案名-通用>.txt`（与 `派生码表/` 同名）、
+  `文档/基本块对照表-<组简称>.md`、`说明.txt`，以及一个 0 字节无后缀的空白标记文件
+  （多方案共用才带 `-通用`，如 `小鹤-自然码-…-通用`；单方案组就叫 `全拼`、`智能ABC` 等）。
+- README、使用说明、一列拆解提示、争议字清单与转换/发布脚本都留在仓库，不随包复制。
+- 定版发布推 `gitee` 与 `github` 两个远端（`remote.pushDefault` 已指向 `gitee`），
+  需要 `GITEE_TOKEN` / `GITHUB_TOKEN`（环境变量或 `~/.git-credentials`）。
 
 Rime 侧当前配置：
 
