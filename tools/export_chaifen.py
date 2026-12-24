@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""富贵码 · 拆解提示导出/同步（三列归档 → 一列给 Rime）
+"""富贵码 · 拆解提示导出/同步（三列归档 → 第三列名称为一列给 Rime）
 
 用法：
     python tools/export_chaifen.py                      # 只核对：三列 → 一列 → Rime（不改文件）
@@ -10,7 +10,7 @@
 
 说明：
 - 三列完整版（字<TAB>组件 键位 名称）只作工具区归档：tools/chaifen/富贵码-拆解提示-三列.txt
-- 一列版（字<TAB>组件）给 Rime：tools/chaifen/富贵码-拆解提示-一列.txt
+- 一列版（字<TAB>名称字，即三列的第 3 列）给 Rime：tools/chaifen/富贵码-拆解提示-一列.txt
 - Rime 的 lua/data/chaifen.txt 只能由本脚本从一列版复制，不手改。
 """
 from __future__ import annotations
@@ -27,8 +27,8 @@ HINT_RE = re.compile(r"^(.*) ([A-Z]{1,2}) (\S+)$")
 DEFAULT_DEPLOYER = Path(r"C:\Program Files\Rime\weasel-0.18.0\WeaselDeployer.exe")
 
 HEADER_1COL = [
-    "# 富贵码 · 拆解提示（Rime super_replacer 用；只保留第一列组件）",
-    "# 格式：字<TAB>拆出来的两块原字形；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
+    "# 富贵码 · 拆解提示（Rime super_replacer 用；只保留第三列：咱们的汉字名称）",
+    "# 格式：字<TAB>名称字（如 打→手丁、是→日足）；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
 ]
 
 
@@ -48,14 +48,14 @@ def read_hint_pairs(path: Path):
 
 
 def derive_onecol_from_full():
-    """从三列归档推导一列：拆出来的第 1 列；空白组件保留一个空格占位。"""
+    """从三列归档推导一列：取第 3 列咱们的汉字名称。"""
     expected = []
     for ch, full_val in read_hint_pairs(L.HINTS_FULL):
         m = HINT_RE.match(full_val)
         if not m:
             raise ValueError(f"三列提示 {ch} 格式无法解析：{full_val!r}")
-        raw = m.group(1)
-        expected.append((ch, raw if raw.strip() else " "))
+        disp = m.group(3)
+        expected.append((ch, disp if disp.strip() else " "))
     return expected
 
 
@@ -112,7 +112,7 @@ def main(argv=None):
             return 1
         order_diff, diffs = compare_pairs(expected, actual)
         if order_diff or diffs:
-            print(f"[错误] 一列提示与三列第 1 列不一致：缺/多/顺序 {len(order_diff)}，值不同 {len(diffs)}")
+            print(f"[错误] 一列提示与三列第 3 列不一致：缺/多/顺序 {len(order_diff)}，值不同 {len(diffs)}")
             for item in diffs[:8]:
                 print("   ", item)
             print("如需按三列重建：python tools/export_chaifen.py --write-onecol")
@@ -153,7 +153,7 @@ def main(argv=None):
         if order_diff or diffs:
             print("[错误] 写后核对失败，请检查 Rime 文件")
             return 1
-        print(f"已同步 Rime 拆解提示：{rime_path}（{len(want)} 条，仅第一列）")
+        print(f"已同步 Rime 拆解提示：{rime_path}（{len(want)} 条，仅第三列名称字）")
         print("提醒：Rime 仓库的 lua/data/chaifen.txt 需另行 git commit。")
 
     if args.deploy:

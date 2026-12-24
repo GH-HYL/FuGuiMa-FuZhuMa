@@ -213,6 +213,14 @@ def validate(sources_only: bool = False, check_rime: bool = False):
         for ch in getattr(B, "OVERRIDE_GLYPH", {}):
             if ch not in level:
                 err(f"OVERRIDE_GLYPH 的 {ch} 不在 8105")
+        for ch, parts in getattr(B, "COMPONENT_EXPAND", {}).items():
+            if ch in base_keys:
+                err(f"COMPONENT_EXPAND 的 {ch} 仍在基础表")
+            if not parts:
+                err(f"COMPONENT_EXPAND[{ch}] 为空")
+            for p in parts:
+                if p not in level:
+                    err(f"COMPONENT_EXPAND[{ch}] 部件 {p} 不在 8105")
     except Exception as e:
         err(f"生成器配置检查失败（导入 build_codes）：{e}")
 
@@ -289,16 +297,16 @@ def validate(sources_only: bool = False, check_rime: bool = False):
                 err(f"一列提示:{lineno} 行首不是单字：{line!r}")
                 continue
             if not val.strip() and val != " ":
-                err(f"一列提示:{lineno} {ch} 组件为空（应至少保留一个空格占位）")
+                err(f"一列提示:{lineno} {ch} 名称为空（应至少保留一个空格占位）")
             one[ch] = val
             one_order.append(ch)
         if one_order != order:
             err("一列提示缺字/多字/顺序与 8105 不一致")
         for ch, val in one.items():
             if ch in full:
-                raw = full[ch][0]
-                if val != raw and not (not val.strip() and not raw.strip()):
-                    err(f"一列提示 {ch} 与三列第 1 列不一致：{val!r} vs {raw!r}")
+                disp = full[ch][2]
+                if val != disp and not (not val.strip() and not disp.strip()):
+                    err(f"一列提示 {ch} 与三列第 3 列不一致：{val!r} vs {disp!r}")
         if check_rime:
             rp = L.rime_chaifen()
             if not rp.exists():

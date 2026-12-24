@@ -7,7 +7,7 @@
     python tools/build_codes.py
 
 输入：
-    docs/07-基础拆解字/基础拆解字表.tsv   （338 条：块键 + 自身两码 + 反序 + 备注里的混搭码）
+    docs/07-基础拆解字/基础拆解字表.tsv   （327 条：块键 + 自身两码 + 反序 + 备注里的混搭码）
     docs/06-偏旁命名/偏旁命名表.tsv        （偏旁 → 键）
     docs/06-偏旁命名/偏僻部件表.tsv        （偏僻部件 → 键）
     tools/data/8105.tsv                   （等级 \t 字）
@@ -92,7 +92,18 @@ IDS_SUBTREE = {
 
 # 偏旁表里的「字典行」但不当整块用：不是常用字、不能整认 → 仍按 IDS 往下拆（2026-12-23 定）
 # 殳 = 几 J + 又 Y：殷=㐆(Y)+几+又=YY，般=舟(V)+几+又=VY，投=扌(U)+几+又=UY …
-NO_BLOCK_RAD = {"殳"}
+# 耒：第 60 批移出基础表，自身仍 丰+八，但作块时按 COMPONENT_EXPAND 取 丰/木，不再整块 L。
+NO_BLOCK_RAD = {"殳", "耒"}
+
+# 第 60 批：移出基础表、作块时按指定两块展开的部件（自身拆法另走 OVERRIDES / IDS）
+# 耒：作块开头取 丰、结尾取 木（自身 丰+八）；凫/枭/袅：IDS ④ 占位符丢了鸟，按 鸟+X 展开
+COMPONENT_EXPAND = {
+    "耒": ["丰", "木"],
+    "敖": ["丰", "文"],
+    "凫": ["鸟", "几"],
+    "枭": ["鸟", "木"],
+    "袅": ["鸟", "衣"],
+}
 
 # 重码族判断码 / 第二编码（规则卡 R9：发现重码可补第二编码，原码不废、不新增拆解规则）
 # 也可写块别名/多音键（R10）之外的补充；生成时自动并入及其反序
@@ -130,6 +141,11 @@ OVERRIDES = {
     "甩": ["YG"],  # 2026-12-23 定（第 7 批）：月 Y + 折（2026-12-24 第59批：竖弯钩 乚→勾 G 改 YG）
     "养": ["BU"],  # 2026-12-23 定（第 16 批）：八(丷)+竖 U（用户定：养的最后一笔是竖；第 17 批尾块避单笔画规则例外）
     "聿": ["ZF"],  # 2026-12-23 第35批：聿 入偏僻基本块；自身拆 左(彐)+丰 ZF（不按折+竖）
+    "耒": ["FB"],  # 2026-12-24 第60批：移出基础表；自身仍 丰+八 FB（作块时按 COMPONENT_EXPAND 开头丰/结尾木）
+    "敖": ["FW"],  # 2026-12-24 第60批：移出基础表；自身 丰+文 FW（作块时开头丰/结尾文，见 COMPONENT_EXPAND）
+    "凫": ["NJ"],  # 2026-12-24 第60批：移出基础表；自身 鸟+几（IDS ④ 丢鸟，人工补）
+    "枭": ["NM"],  # 2026-12-24 第60批：移出基础表；自身 鸟+木（IDS ④ 丢鸟，人工补）
+    "袅": ["NY"],  # 2026-12-24 第60批：移出基础表；自身 鸟+衣（IDS ④ 丢鸟，人工补）
 }
 
 # 单笔画块（尾块修剪用）：多块取首+尾时，尾块若是单笔画、且前面还有成字/偏旁块，则尾块改取最近的那个块
@@ -182,6 +198,11 @@ OVERRIDE_NOTES = {
     "甩": "已定（2026-12-23 第 7 批；2026-12-24 第59批改）：月 `Y` + 勾 `G`（竖弯钩）`YG`/`GY`（旧 `YV` 作废）",
     "养": "已定（2026-12-23 第 16 批）：八(丷) `B` + 竖 `U` `BU`/`UB`（用户定：养 最后一笔是竖；第 17 批尾块避单笔画规则例外，不取 夫）",
     "聿": "已定（2026-12-23 第35批）：偏僻基本块 Y；自身拆 左(彐)+丰 `ZF`/`FZ`（不拆 折+竖）",
+    "耒": "已定（2026-12-24 第60批）：移出基础表；自身仍 丰+八 `FB`/`BF`；作块开头取丰、结尾取木（见 COMPONENT_EXPAND）",
+    "敖": "已定（2026-12-24 第60批）：移出基础表；自身 丰+文 `FW`/`WF`；作块开头取丰、结尾取文（见 COMPONENT_EXPAND）",
+    "凫": "已定（2026-12-24 第60批）：移出基础表；拆 鸟+几 `NJ`/`JN`（IDS ④ 占位符丢了鸟）",
+    "枭": "已定（2026-12-24 第60批）：移出基础表；拆 鸟+木 `NM`/`MN`（IDS ④ 占位符丢了鸟）",
+    "袅": "已定（2026-12-24 第60批）：移出基础表；拆 鸟+衣 `NY`/`YN`（IDS ④ 占位符丢了鸟）",
 }
 
 # 候选部件建议（只写进争议清单，生成器不启用）
@@ -377,6 +398,11 @@ class Coder:
     def resolve(self, comp, depth, unknown, trail):
         """把一个 IDS 组件解析成 0..n 个可认块 [(char, keys, kind)]"""
         comp = IDS_ALIAS.get(comp, comp)
+        if comp in COMPONENT_EXPAND:
+            out = []
+            for x in COMPONENT_EXPAND[comp]:
+                out += self.resolve(x, depth + 1, unknown, trail + comp)
+            return out
         if comp in self.base_keys:
             return [(comp, self.base_keys[comp], "base")]
         if comp in self.rad_keys and comp not in NO_BLOCK_RAD:
@@ -471,6 +497,11 @@ OVERRIDE_DISP = {
     "甩": "月勾",
     "养": "八竖",
     "聿": "左丰",
+    "耒": "丰八",
+    "敖": "丰文",
+    "凫": "鸟几",
+    "枭": "鸟木",
+    "袅": "鸟衣",
 }
 
 # 人工覆盖字第 1 列的组件原字形（对照 OVERRIDE_DISP；非 BMP 字形由 safe_glyph 留空格）
@@ -494,6 +525,11 @@ OVERRIDE_GLYPH = {
     "甩": "月乚",
     "养": "丷丨",
     "聿": "彐丰",
+    "耒": "丰八",
+    "敖": "丰文",
+    "凫": "鸟几",
+    "枭": "鸟木",
+    "袅": "鸟衣",
 }
 
 STROKE_GLYPH = {"横": "一", "竖": "丨", "撇": "丿", "点": "丶", "捺": "㇏", "折": "乛", "勾": "乚", "乙": "乙", "提": "㇀"}
@@ -612,8 +648,8 @@ def build_hints(order, table, blocks_map, source):
         "# 第 1 列 组件：拆出来的两块原字形（扌/龰/⺍/亻/⺈…；显示不了的扩展区字形留空格）；第 2 列 键位：富贵码两码；第 3 列 咱们的汉字：富贵码对应的正经名称字（扌→手、龰→足、⺍→学、亻→人、丷→八；笔画显示 横/竖/撇/点/捺/折/勾/乙）",
     ]
     one_lines = [
-        "# 富贵码 · 拆解提示（Rime super_replacer 用；只保留第一列组件）",
-        "# 格式：字<TAB>拆出来的两块原字形；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
+        "# 富贵码 · 拆解提示（Rime super_replacer 用；只保留第三列：咱们的汉字名称）",
+        "# 格式：字<TAB>名称字（如 打→手丁、是→日足）；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
     ]
     n = 0
     for ch in order:
@@ -637,7 +673,7 @@ def build_hints(order, table, blocks_map, source):
         else:
             raw = disp = ch
         lines.append(f"{ch}\t{raw} {code} {disp}")
-        one_lines.append(f"{ch}\t{raw if raw.strip() else ' '}")
+        one_lines.append(f"{ch}\t{disp if disp.strip() else ' '}")
         n += 1
     OUT_HINTS_FULL.parent.mkdir(parents=True, exist_ok=True)
     OUT_HINTS_FULL.write_text("\n".join(lines) + "\n", encoding="utf-8")

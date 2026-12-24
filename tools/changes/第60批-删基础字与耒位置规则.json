@@ -1,0 +1,18 @@
+{
+  "batch": "60",
+  "title": "删11个不常见整字基础块，耒作块改首丰尾木；拆解提示改用第三列",
+  "reason": "用户 2026-12-24 裁决：匡/敖/圭/甬/丕/凫/枭/袅/戍/戌/耒 移出基础表，分别按王、开头丰结尾文、土、用、不（尾笔成笔画时回退）、鸟几、鸟木、鸟衣、戊、戊、首丰尾木处理；耒自身仍拆丰+八。另用户改定 Rime 拆解提示显示第三列（咱们的汉字）。",
+  "operations": [
+    {"op": "base_remove", "char": "匡"},
+    {"op": "base_remove", "char": "敖"},
+    {"op": "base_remove", "char": "圭"},
+    {"op": "base_remove", "char": "甬"},
+    {"op": "base_remove", "char": "丕"},
+    {"op": "base_remove", "char": "凫"},
+    {"op": "base_remove", "char": "枭"},
+    {"op": "base_remove", "char": "袅"},
+    {"op": "base_remove", "char": "戍"},
+    {"op": "base_remove", "char": "戌"},
+    {"op": "base_remove", "char": "耒"}
+  ]
+}
