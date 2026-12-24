@@ -735,9 +735,8 @@ def build_hints(order, table, blocks_map, source):
             raw = (OVERRIDE_GLYPH.get(ch) or disp)
             raw = safe_glyph(raw)
         elif src == "single":
-            d = single_rows[ch]["拆法"]
-            disp = base_disp(d)
-            raw = base_glyph(d)
+            # 单码字（第68批口径，用户补充）：拆解提示第一列（组件）与第三列（名称）都显示字本身
+            raw = disp = ch
         elif src == "base":
             row = base_rows[ch]
             disp = base_disp(row["自身拆法"])
