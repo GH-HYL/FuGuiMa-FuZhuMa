@@ -1,0 +1,260 @@
+# -*- coding: utf-8 -*-
+"""富贵码 · 字块变更单执行器（唯一允许改源表/排除清单的入口）
+
+用法：
+    python tools/apply_change.py tools/changes/第58批-示例.json --dry-run
+    python tools/apply_change.py tools/changes/第58批-示例.json
+
+变更单（JSON）格式：
+{
+  "batch": "58",
+  "title": "一句话说明这批改什么",
+  "reason": "依据（规则卡条款 / 用户裁决原话与日期）",
+  "operations": [
+    {"op": "base_update", "char": "乙", "fields": {"块键": "Y", "自身两码": "Y", "自身反序": "—"}},
+    {"op": "base_remove", "char": "某个基础字"},
+    {"op": "base_add", "row": {"基础字": "…", "全拼": "…", "块键": "…", "类别": "整字单位", "自身拆法": "…", "自身两码": "…", "自身反序": "…", "状态": "✅ 已定", "备注": "…"}},
+    {"op": "rad_update", "match": {"偏旁": "丶", "名称": "捺"}, "fields": {"名称": "点", "小鹤键": "D", "备注": "…"}},
+    {"op": "rad_add", "row": {…9 列…}},
+    {"op": "rad_remove", "match": {"偏旁": "乚", "名称": "折"}},
+    {"op": "pp_update", "match": {"部件": "某"}, "fields": {…}},
+    {"op": "pp_add", "row": {…9 列…}},
+    {"op": "pp_remove", "match": {"部件": "某"}},
+    {"op": "common_exclude_add", "char": "奈"},
+    {"op": "common_exclude_remove", "char": "奈"}
+  ]
+}
+
+行为：
+- 逐个操作在内存中执行；任何一步失败（匹配 0 行 / 匹配多行 / 新增重复 / 字段非法）整张变更单不落盘。
+- 全部改成后先写临时结果，再跑 validate_sources.py --sources-only；校验不过自动回滚全部文件。
+- 只负责真源表；改完必须自行运行 `python tools/rebuild.py` 生成派生文件并看差异。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import fugui_lib as L
+import validate_sources
+
+
+# 表规格：label, 路径, 列, 主键列, op 前缀
+SPECS = {
+    "base": ("基础表", L.BASE_TSV, L.BASE_COLS, "基础字"),
+    "rad": ("偏旁表", L.RAD_TSV, L.RAD_COLS, None),
+    "pp": ("偏僻表", L.PP_TSV, L.PP_COLS, None),
+}
+
+
+def _match_rows(rows, match: dict, label: str):
+    if not isinstance(match, dict) or not match:
+        raise ValueError(f"{label} 操作缺少非空 match 对象")
+    hits = []
+    for i, row in enumerate(rows):
+        if all(row.get(k) == str(v) for k, v in match.items()):
+            hits.append(i)
+    if len(hits) != 1:
+        raise ValueError(f"{label} match={match} 匹配到 {len(hits)} 行（必须恰好 1 行）")
+    return hits[0]
+
+
+def _full_row(row: dict, cols, label: str) -> dict:
+    if not isinstance(row, dict):
+        raise ValueError(f"{label} 的 row 必须是对象")
+    unknown = set(row) - set(cols)
+    if unknown:
+        raise ValueError(f"{label} 的 row 有未知列：{sorted(unknown)}")
+    missing = set(cols[:-1]) - set(row)
+    if missing:
+        raise ValueError(f"{label} 的 row 缺少列：{sorted(missing)}")
+    out = {c: str(row.get(c, "")) for c in cols}
+    return out
+
+
+def _apply_ops(doc, tables, exclude_lines, exclude_newline):
+    """在内存里执行全部操作。tables: label -> (header, rows)；返回操作摘要列表。"""
+    ops = doc.get("operations")
+    if not isinstance(ops, list) or not ops:
+        raise ValueError("变更单 operations 必须是非空数组")
+    log = []
+    for n, op in enumerate(ops, 1):
+        kind = op.get("op")
+        if kind not in (
+            "base_add", "base_update", "base_remove",
+            "rad_add", "rad_update", "rad_remove",
+            "pp_add", "pp_update", "pp_remove",
+            "common_exclude_add", "common_exclude_remove",
+        ):
+            raise ValueError(f"第 {n} 个操作 op 不支持：{kind!r}")
+
+        if kind.startswith("common_exclude_"):
+            ch = op.get("char")
+            if not isinstance(ch, str) or len(ch) != 1:
+                raise ValueError(f"第 {n} 个操作 char 必须是单个汉字")
+            exists = ch in [x.strip() for x in exclude_lines if x.strip() and not x.strip().startswith("#")]
+            if kind == "common_exclude_add":
+                if exists:
+                    raise ValueError(f"第 {n} 个操作：{ch} 已在常见整取排除清单")
+                exclude_lines.append(ch)
+                log.append(f"常见整取排除 + {ch}")
+            else:
+                if not exists:
+                    raise ValueError(f"第 {n} 个操作：{ch} 不在常见整取排除清单")
+                exclude_lines[:] = [x for x in exclude_lines if x.strip() != ch]
+                log.append(f"常见整取排除 - {ch}")
+            continue
+
+        prefix, action = kind.split("_", 1)
+        label, path, cols, key_col = SPECS[prefix]
+        header, rows = tables[label]
+        if header != cols:
+            raise ValueError(f"{label}表头不符，拒绝修改")
+
+        if action == "add":
+            row = _full_row(op.get("row"), cols, kind)
+            ident = row.get(key_col) if key_col else row
+            if key_col:
+                if any(r.get(key_col) == row[key_col] for r in rows):
+                    raise ValueError(f"{kind}：{key_col}={row[key_col]!r} 已存在")
+            else:
+                # 偏旁/偏僻表用整行前两列做重复检查
+                k = (row[cols[0]], row[cols[1]])
+                if any((r[cols[0]], r[cols[1]]) == k for r in rows):
+                    raise ValueError(f"{kind}：{cols[0]}+{cols[1]}={k} 已存在")
+            rows.append(row)
+            log.append(f"{label} + {row[cols[0]]}/{row[cols[1]]}（{row.get('小鹤键') or row.get('块键')}）")
+            continue
+
+        if action == "update":
+            fields = op.get("fields")
+            if not isinstance(fields, dict) or not fields:
+                raise ValueError(f"{kind} 缺少非空 fields")
+            bad = set(fields) & ({key_col} if key_col else set())
+            if bad:
+                raise ValueError(f"{kind} 不允许改主键列：{sorted(bad)}")
+            unknown = set(fields) - set(cols)
+            if unknown:
+                raise ValueError(f"{kind} 的 fields 有未知列：{sorted(unknown)}")
+            if key_col:
+                ch = op.get("char")
+                if not isinstance(ch, str) or len(ch) != 1:
+                    raise ValueError(f"{kind} 的 char 必须是单个汉字")
+                hits = [i for i, r in enumerate(rows) if r.get(key_col) == ch]
+                if len(hits) != 1:
+                    raise ValueError(f"{kind}：{key_col}={ch!r} 匹配到 {len(hits)} 行（必须恰好 1 行）")
+                idx = hits[0]
+            else:
+                idx = _match_rows(rows, op.get("match"), kind)
+            old = dict(rows[idx])
+            for k, v in fields.items():
+                if isinstance(v, (list, dict, type(None))):
+                    raise ValueError(f"{kind} 字段 {k} 的值必须是字符串/数字")
+                rows[idx][k] = str(v)
+            if rows[idx] == old:
+                raise ValueError(f"{kind}：字段值没有变化")
+            changed = "、".join(f"{k}:{old[k]}→{rows[idx][k]}" for k in fields)
+            log.append(f"{label} ~ {rows[idx][cols[0]]}/{rows[idx][cols[1]]}：{changed}")
+            continue
+
+        if action == "remove":
+            if key_col:
+                ch = op.get("char")
+                if not isinstance(ch, str) or len(ch) != 1:
+                    raise ValueError(f"{kind} 的 char 必须是单个汉字")
+                hits = [i for i, r in enumerate(rows) if r.get(key_col) == ch]
+                if len(hits) != 1:
+                    raise ValueError(f"{kind}：{key_col}={ch!r} 匹配到 {len(hits)} 行（必须恰好 1 行）")
+                idx = hits[0]
+            else:
+                idx = _match_rows(rows, op.get("match"), kind)
+            removed = rows.pop(idx)
+            log.append(f"{label} - {removed[cols[0]]}/{removed[cols[1]]}")
+            continue
+
+    return log
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="富贵码字块变更单执行器")
+    ap.add_argument("ticket", help="变更单 JSON 路径")
+    ap.add_argument("--dry-run", action="store_true", help="只演练并打印，不写文件")
+    args = ap.parse_args(argv)
+
+    ticket_path = Path(args.ticket)
+    try:
+        doc = json.loads(ticket_path.read_text(encoding="utf-8"))
+    except Exception as e:
+        print(f"[错误] 读取变更单失败：{e}")
+        return 1
+    for k in ("batch", "title", "reason", "operations"):
+        if not doc.get(k):
+            print(f"[错误] 变更单缺少字段：{k}")
+            return 1
+
+    # 读入源表（内存副本）
+    tables = {}
+    newline = {}
+    try:
+        for label, path, cols, _ in SPECS.values():
+            header, rows = L.read_tsv(path)
+            tables[label] = (header, rows)
+            newline[label] = L.detect_newline(path)
+        exclude_text = L.NO_BLOCK_COMMON_TXT.read_text(encoding="utf-8")
+        exclude_newline = L.detect_newline(L.NO_BLOCK_COMMON_TXT)
+        exclude_lines = exclude_text.splitlines()
+    except Exception as e:
+        print(f"[错误] 读源表失败：{e}")
+        return 1
+
+    try:
+        log = _apply_ops(doc, tables, exclude_lines, exclude_newline)
+    except Exception as e:
+        print(f"[错误] 变更单执行失败，未写任何文件：{e}")
+        return 1
+
+    print(f"变更单 第{str(doc['batch']).strip()}批 · {doc['title']}")
+    print(f"依据：{doc['reason']}")
+    for line in log:
+        print("  ·", line)
+    if args.dry_run:
+        print("dry-run：未写入任何文件。")
+        return 0
+
+    # 渲染全部新内容
+    pending: list[tuple[Path, bytes]] = []
+    for label, path, cols, _ in SPECS.values():
+        header, rows = tables[label]
+        data = L.format_tsv(header, rows, newline[label]).encode("utf-8")
+        if data != path.read_bytes():
+            pending.append((path, data))
+    ex_data = (exclude_newline.join(exclude_lines) + exclude_newline).encode("utf-8")
+    if ex_data != L.NO_BLOCK_COMMON_TXT.read_bytes():
+        pending.append((L.NO_BLOCK_COMMON_TXT, ex_data))
+
+    originals = {p: p.read_bytes() for p, _ in pending}
+    try:
+        for p, data in pending:
+            L.atomic_write_bytes(p, data)
+        errors, warnings = validate_sources.validate(sources_only=True)
+        for w in warnings:
+            print(f"[警告] {w}")
+        if errors:
+            for e in errors:
+                print(f"[错误] {e}")
+            raise RuntimeError(f"源表校验未通过（{len(errors)} 个错误），已回滚")
+    except Exception as e:
+        for p, data in originals.items():
+            L.atomic_write_bytes(p, data)
+        print(f"[错误] {e}；所有文件已恢复原状。")
+        return 1
+
+    print(f"已写入 {len(pending)} 个源文件，源表校验通过。")
+    print("下一步：python tools/rebuild.py（重建码表/提示并看差异）")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

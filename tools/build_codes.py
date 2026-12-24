@@ -7,7 +7,7 @@
     python tools/build_codes.py
 
 输入：
-    docs/07-基础拆解字/基础拆解字表.tsv   （325 条：块键 + 自身两码 + 反序 + 备注里的混搭码）
+    docs/07-基础拆解字/基础拆解字表.tsv   （338 条：块键 + 自身两码 + 反序 + 备注里的混搭码）
     docs/06-偏旁命名/偏旁命名表.tsv        （偏旁 → 键）
     docs/06-偏旁命名/偏僻部件表.tsv        （偏僻部件 → 键）
     tools/data/8105.tsv                   （等级 \t 字）
@@ -16,6 +16,8 @@
 输出：
     码表/富贵码-v0.1.txt
     码表/争议字清单-v0.1.md
+    tools/chaifen/富贵码-拆解提示-三列.txt
+    tools/chaifen/富贵码-拆解提示-一列.txt
 """
 import csv
 import collections
@@ -35,7 +37,11 @@ IDS_URL = "https://cdn.jsdelivr.net/gh/cjkvi/cjkvi-ids@master/ids.txt"
 OUT_DIR = ROOT / "码表"
 OUT_TABLE = OUT_DIR / "富贵码-v0.1.txt"
 OUT_REPORT = OUT_DIR / "争议字清单-v0.1.md"
-OUT_HINTS = OUT_DIR / "富贵码-拆解提示.txt"
+HINTS_DIR = ROOT / "tools" / "chaifen"
+OUT_HINTS_FULL = HINTS_DIR / "富贵码-拆解提示-三列.txt"
+OUT_HINTS_1COL = HINTS_DIR / "富贵码-拆解提示-一列.txt"
+# 常见整取块排除清单（每行一个字；列在清单里的字不再自动作为一级整取块，改按 IDS 继续拆）
+NO_BLOCK_COMMON_TXT = DATA / "常见整取排除.txt"
 # ---------------------------------------------------------------- 人工配置
 
 # 块键多音并行（R10；两读都常见才两收）。基础表 块键 列只写首选，这里补备选。
@@ -331,13 +337,29 @@ def flatten(tree):
     return out
 
 
+def load_no_block_common():
+    """常见整取排除清单：每行一个字；空行/# 注释忽略。"""
+    if not NO_BLOCK_COMMON_TXT.exists():
+        return set()
+    out = set()
+    for i, line in enumerate(NO_BLOCK_COMMON_TXT.read_text(encoding="utf-8").splitlines(), 1):
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        if len(s) != 1:
+            raise SystemExit(f"{NO_BLOCK_COMMON_TXT} 第 {i} 行应为单个汉字：{s!r}")
+        out.add(s)
+    return out
+
+
 class Coder:
-    def __init__(self, forms, base_keys, rad_keys, pp_keys, lv1):
+    def __init__(self, forms, base_keys, rad_keys, pp_keys, lv1, no_block_common=None):
         self.forms = forms
         self.base_keys = base_keys
         self.rad_keys = rad_keys
         self.pp_keys = pp_keys
         self.lv1 = lv1
+        self.no_block_common = no_block_common or set()
         self._py = {}
 
     def py_key(self, ch):
@@ -361,7 +383,7 @@ class Coder:
             return [(comp, self.rad_keys[comp], "rad")]
         if comp in self.pp_keys:
             return [(comp, self.pp_keys[comp], "pp")]
-        if comp in self.lv1:
+        if comp in self.lv1 and comp not in self.no_block_common:
             k = self.py_key(comp)
             if k != "?":
                 return [(comp, [k], "common")]
@@ -589,6 +611,10 @@ def build_hints(order, table, blocks_map, source):
         "# 格式：字<TAB>组件 键位 咱们的汉字（三列，空格分开；键位=首选码）",
         "# 第 1 列 组件：拆出来的两块原字形（扌/龰/⺍/亻/⺈…；显示不了的扩展区字形留空格）；第 2 列 键位：富贵码两码；第 3 列 咱们的汉字：富贵码对应的正经名称字（扌→手、龰→足、⺍→学、亻→人、丷→八；笔画显示 横/竖/撇/捺/折/点）",
     ]
+    one_lines = [
+        "# 富贵码 · 拆解提示（Rime super_replacer 用；只保留第一列组件）",
+        "# 格式：字<TAB>拆出来的两块原字形；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
+    ]
     n = 0
     for ch in order:
         codes = table.get(ch)
@@ -611,8 +637,11 @@ def build_hints(order, table, blocks_map, source):
         else:
             raw = disp = ch
         lines.append(f"{ch}\t{raw} {code} {disp}")
+        one_lines.append(f"{ch}\t{raw if raw.strip() else ' '}")
         n += 1
-    OUT_HINTS.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    OUT_HINTS_FULL.parent.mkdir(parents=True, exist_ok=True)
+    OUT_HINTS_FULL.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    OUT_HINTS_1COL.write_text("\n".join(one_lines) + "\n", encoding="utf-8")
     return n
 
 
@@ -624,7 +653,7 @@ def main():
     forms = load_ids()
     base_keys, base_self, base_notes, rad_keys, pp_keys = load_tables()
     lv1 = {c for c in order if level[c] == 1}
-    coder = Coder(forms, base_keys, rad_keys, pp_keys, lv1)
+    coder = Coder(forms, base_keys, rad_keys, pp_keys, lv1, load_no_block_common())
 
     table = {}      # char -> [codes]
     source = {}     # char -> base / ids / override / atom
@@ -811,7 +840,8 @@ def main():
     if errs:
         print("校验异常：", errs[:10])
     n_hints = build_hints(order, table, blocks_map, source)
-    print("已写出：", OUT_TABLE.relative_to(ROOT), OUT_REPORT.relative_to(ROOT), OUT_HINTS.relative_to(ROOT), f"（{n_hints} 条提示）")
+    print("已写出：", OUT_TABLE.relative_to(ROOT), OUT_REPORT.relative_to(ROOT),
+          OUT_HINTS_FULL.relative_to(ROOT), OUT_HINTS_1COL.relative_to(ROOT), f"（{n_hints} 条提示）")
 
 
 if __name__ == "__main__":
