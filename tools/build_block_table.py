@@ -108,7 +108,7 @@ def compute_usage():
             if not blocks:
                 continue
             blocks = B.trim_stroke_tail(blocks)
-            gl = [blocks[0][0]] + ([blocks[-1][0]] if len(blocks) > 1 else [])
+            gl = [b[0] for b in blocks]      # 连中间块一起算（中间块也真当块用，如 唐=广+肀+口 的 肀）
         for g in gl:
             if g.strip():
                 use[g] += 1

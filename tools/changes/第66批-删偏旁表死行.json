@@ -1,0 +1,271 @@
+{
+ "batch": "66",
+ "title": "第66批：删偏旁表 44 条死行（8105 拆字里从未当块用过；码表零变化）",
+ "reason": "用户 2026-12-25：指偏旁命名表.tsv / 基础拆解字表.tsv 里没用的条目就删了。偏旁表 44 条行在 8105 字实际拆字结果（含中间块）里一次都没用到（死条目），删掉；删后码表/拆解提示零变化。注：肀 虽不出现在首尾提示里，但 唐/庸 中间块用到它（广+肀+口/月），算在用、保留。基础表 10 条未用行不动（是自己字的码来源，删了会改码/无码，记入 05-待定）。",
+ "operations": [
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "飞"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "殳"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "耒"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "鬥"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "麻"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "𠘨"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "艸"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "尣"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "門"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "辵"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "⺕"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "已"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "飛"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "馬"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "韋"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "⺜"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "貝"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "見"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "牜"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "長"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "⺝"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "風"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "⺗"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "龍"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "鳥"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "襾"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "頁"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "𥫗"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "齊"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "⺶"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "𦍌"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "⺻"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "糹"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "麥"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "鹵"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "⻏"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "龜"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "齒"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "黽"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "⻖"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "魚"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "飠"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "㇈"
+   }
+  },
+  {
+   "op": "rad_remove",
+   "match": {
+    "偏旁": "⺩"
+   }
+  }
+ ]
+}
