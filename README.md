@@ -160,6 +160,7 @@
     ├── export_chaifen.py     # 导出/同步 Rime 拆解提示
     ├── convert_scheme.ps1    # 工程辅助脚本：把码表转成各双拼/全拼键位（写到 派生码表/）；-Check 只读校验派生表是否过期
     ├── query_blocks.py       # 只读查询：按拆解提示里实际用块查（--has 扌 / --list / --char 势）
+    ├── report_stats.py       # 只读报表：统计公式/当前值 + 扫描现行 md 列出需更新的旧数据位置
     ├── release.ps1           # 打包发布（交互菜单：演练 / 只打包 / 定版并发布 / 只发布）
     ├── changes/              # 各批次变更单
     ├── data/                 # 8105 字表、IDS、常见整取排除等
@@ -180,16 +181,17 @@
 
 ## 维护流程
 
-字块调整固定八步（详见[字块调整规矩](docs/02-设计流程/08-字块调整规矩.md)）：
+字块调整固定九步（详见[字块调整规矩](docs/02-设计流程/08-字块调整规矩.md)）：
 
 1. 写变更单到 `tools/changes/`
-2. `apply_change.py --dry-run` 预演
+2. `apply_change.py --dry-run` 预演（含影响预览）
 3. `apply_change.py` 应用源表修改
-4. `rebuild.py --check-determinism --eval --diff-out ...` 重建并看差异
-5. **刷新派生码表**：`convert_scheme.ps1 -All`（码表改后必跑，重生成 `派生码表/` 全部 9 个声母组）
-6. 确认差异符合预期后更新文档
-7. 富贵码仓库 `git commit`
-8. 同步 Rime（两样都要）：① 拆解提示 `python tools/export_chaifen.py --sync-rime --deploy`；② 码表辅码快照——把 `码表/富贵码-v0.1.txt` 复制为 `%APPDATA%/Rime/scripts/fugui_aux.txt`，在 Rime 目录运行 `python scripts/apply_fugui_aux.py` 重写 8 本词库辅码，再部署；最后提交 Rime 仓库并 `git push` 到远端
+4. `rebuild.py --check-determinism --eval --diff-out ...` 重建并看差异（码表与拆解提示两份 diff 都看）
+5. **刷新派生码表**：`convert_scheme.ps1 -All`（码表改后必跑，重生成 `派生码表/` 全部 9 个声母组；`-Check` 校验一致）
+6. **跑统计报表更新文档数值**：`python tools/report_stats.py`，按报表给出的位置与「现值→应值」改现行 md（README 优先），重跑至「需更新 0 处」再提交
+7. 同步 Rime（两样都要）：① 拆解提示 `python tools/export_chaifen.py --sync-rime --deploy`；② 码表辅码快照——把 `码表/富贵码-v0.1.txt` 复制为 `%APPDATA%/Rime/scripts/fugui_aux.txt`，在 Rime 目录运行 `python scripts/apply_fugui_aux.py` 重写 8 本词库辅码，再部署
+8. Rime 仓库提交（`git commit`）并推送到远端（`git push origin main`，status 不显示 ahead 才算完）
+9. 日常试打，问题记 `docs/02-设计流程/试打记录.md`
 
 ### 常用命令
 
@@ -211,6 +213,9 @@ python tools/rebuild.py --check-determinism --eval --diff-out "$TEMP/rebuild.txt
 # 查拆字里实际用到的块（只读）
 python tools/query_blocks.py --has 扌
 python tools/query_blocks.py --char 势
+
+# 改完码表：统计报表 → 按「需更新位置」更新文档数字（只读，不改文件）
+python tools/report_stats.py
 
 # 同步第三列拆解提示到 Rime 并部署
 python tools/export_chaifen.py --sync-rime --deploy
