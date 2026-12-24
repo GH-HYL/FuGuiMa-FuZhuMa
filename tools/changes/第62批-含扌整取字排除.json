@@ -1,0 +1,16 @@
+{
+  "batch": "62",
+  "title": "含扌整取字（执折拉择拍把拔扣捕）全部取消整取，作部件按 扌+右部 拆",
+  "reason": "用户 2026-12-24 裁决原话：「全删，他们都不配做基础块了，以后拆字 如果这些块作为拆字开头全走提手 如果他们是结尾 就用其他的基础块 比如啦 就用立 口立 不再是口拉」。口径：扌 保留为提手旁本块（扌→手 U）；执/折/拉/择/拍/把/拔/扣/捕 这 9 个含扌的一级整取字一律列入常见整取排除，作块时按 IDS 继续拆成 扌+右部（执=扌+丸、折=扌+斤…），超两块取首尾（势=扌+力 UL、啦=口+立 KL 不再口拉）。",
+  "operations": [
+    {"op": "common_exclude_add", "char": "执"},
+    {"op": "common_exclude_add", "char": "折"},
+    {"op": "common_exclude_add", "char": "拉"},
+    {"op": "common_exclude_add", "char": "择"},
+    {"op": "common_exclude_add", "char": "拍"},
+    {"op": "common_exclude_add", "char": "把"},
+    {"op": "common_exclude_add", "char": "拔"},
+    {"op": "common_exclude_add", "char": "扣"},
+    {"op": "common_exclude_add", "char": "捕"}
+  ]
+}
