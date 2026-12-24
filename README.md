@@ -199,6 +199,12 @@ Rime 侧当前配置：
 
 ---
 
+## 关联
+
+- [文档总索引](docs/README.md) · [更新记录归档](docs/99-更新记录/README.md) · [拆字规则卡](docs/01-设计理念/09-拆字规则卡.md) · [码表](码表/富贵码-v0.1.txt)
+
+---
+
 ## 参考来源
 
 - 小鹤鹤形规则：<https://www.kancloud.cn/yphy/xhyx/2092633>、<https://www.docin.com/touch_new/preview_new.do?id=2161824940>
