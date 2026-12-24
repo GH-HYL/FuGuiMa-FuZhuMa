@@ -28,6 +28,9 @@
       只列出内置方案与键位。
   pwsh -File tools/convert_scheme.ps1 -All
       非交互刷新 派生码表\ 里全部内置方案（打包发布也走这一步）。
+  pwsh -File tools/convert_scheme.ps1 -Check
+      只读校验：用当前基准码表重算各声母组预期内容，与 派生码表\ 现文件比对；
+      一致 exit 0，有缺失/不一致/多余文件则逐组列出并 exit 1（不写文件）。
   pwsh -File tools/convert_scheme.ps1 -Target 全拼
       只转一个方案，默认写到 派生码表\富贵码-v<版本>-全拼.txt（多方案组才带 -通用，如 …-自然龙-通用.txt）。
   pwsh -File tools/convert_scheme.ps1 -Target 智能ABC -OutputPath D:\out\fugui-abc.txt -Force
@@ -47,7 +50,8 @@ param(
     [switch]$Force,
     [switch]$Quiet,
     [switch]$List,
-    [switch]$All
+    [switch]$All,
+    [switch]$Check
 )
 
 # ---- 路径 --------------------------------------------------------------------
@@ -861,6 +865,61 @@ function Invoke-FuguiInteractiveConvert {
     Write-Host ("       码表 {0} 行；改动 {1} 行 / {2} 个字母。原表未改。" -f $res.DataLines, $res.ChangedLines, $res.ChangedLetters)
 }
 
+function Test-FuguiDerivedAll {
+    # 只读校验 派生码表\ 是否与当前基准码表同步：逐组重算预期文本与磁盘文件比对。
+    # 返回问题条数（缺失/不一致/多余各算 1）；不写任何文件。
+    param([string]$SourcePath = '')
+    if (-not $SourcePath) { $SourcePath = Get-FuguiBaseTablePath }
+    if (-not (Test-Path -LiteralPath $SourcePath -PathType Leaf)) { throw "找不到源码表：$SourcePath" }
+    $groups = @(Get-FuguiSchemeGroups)
+    $dir = Get-FuguiDerivedDir
+    $baseName = [IO.Path]::GetFileNameWithoutExtension($SourcePath)
+    $expected = @{}
+    $bad = 0
+    if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
+        Write-Host ("[不一致] 派生目录不存在：{0}" -f (Get-FuguiRelPath $dir))
+        return 1
+    }
+    Write-Host ("校验派生码表 → {0}（{1} 个声母组，源：{2}）" -f (Get-FuguiRelPath $dir), $groups.Count, (Get-FuguiRelPath $SourcePath))
+    foreach ($g in $groups) {
+        $out = Get-FuguiDefaultDerivedPath -SourcePath $SourcePath -Group $g
+        $sc = $g.Scheme
+        $res = Convert-FuguiTable -SourcePath $SourcePath -Map $sc.Map -SchemeLabel ($sc.Name + '键位') -SourceLabel (Get-FuguiRelPath $SourcePath) -NoWrite
+        $name = [IO.Path]::GetFileName($out)
+        $expected[$name] = $true
+        $rel = Get-FuguiRelPath $out
+        if (-not (Test-Path -LiteralPath $out -PathType Leaf)) {
+            Write-Host ("  [缺失] {0}（{1}）" -f $rel, $g.Name)
+            $bad++
+            continue
+        }
+        $disk = [System.IO.File]::ReadAllText($out, [System.Text.Encoding]::UTF8)
+        if ($disk -cne $res.Text) {
+            $expLines = $res.Text -split "`r?`n"
+            $disLines = $disk -split "`r?`n"
+            $sample = ''
+            $max = [Math]::Max($expLines.Length, $disLines.Length)
+            for ($i = 0; $i -lt $max; $i++) {
+                $a = if ($i -lt $disLines.Length) { $disLines[$i] } else { '<无>' }
+                $b = if ($i -lt $expLines.Length) { $expLines[$i] } else { '<无>' }
+                if ($a -cne $b) { $sample = ("第 {0} 行：现 {1} / 应 {2}" -f ($i + 1), $a, $b); break }
+            }
+            Write-Host ("  [不一致] {0}（{1}；{2}）" -f $rel, $g.Name, $sample)
+            $bad++
+        } else {
+            Write-Host ("  [一致] {0}（{1} 个数据行）" -f $rel, $res.DataLines)
+        }
+    }
+    $stalePattern = '^' + [regex]::Escape($baseName) + '-.+\.txt$'
+    foreach ($f in @(Get-ChildItem -LiteralPath $dir -File -Filter '*.txt')) {
+        if ($f.Name -match $stalePattern -and -not $expected.ContainsKey($f.Name)) {
+            Write-Host ("  [多余] 派生码表\{0}（当前方案组不再产出此文件）" -f $f.Name)
+            $bad++
+        }
+    }
+    return $bad
+}
+
 function Invoke-FuguiMain {
     Initialize-FuguiConsole
     $groups = @(Get-FuguiSchemeGroups)
@@ -875,6 +934,15 @@ function Invoke-FuguiMain {
     elseif (-not [IO.Path]::IsPathRooted($srcPath)) { $srcPath = Join-Path $script:FuguiRoot $srcPath }
     $srcPath = [IO.Path]::GetFullPath($srcPath)
     if ($srcPath -and -not (Test-Path -LiteralPath $srcPath -PathType Leaf)) { throw "找不到源码表：$srcPath" }
+
+    if ($Check) {
+        $bad = Test-FuguiDerivedAll -SourcePath $srcPath
+        if ($bad -gt 0) {
+            throw ("派生码表校验未通过：{0} 处过期/缺失/多余，请运行 -All 刷新后再提交" -f $bad)
+        }
+        Write-Host ("[通过] 派生码表与基准码表一致（{0} 个声母组）" -f $groups.Count)
+        return
+    }
 
     if ($All) {
         $results = @(Build-FuguiAllDerived -SourcePath $srcPath -Quiet:$Quiet)

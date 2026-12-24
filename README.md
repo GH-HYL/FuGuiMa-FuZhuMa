@@ -149,7 +149,8 @@
     ├── rebuild.py            # 重建码表/提示 + 确定性校验 + 评测
     ├── validate_sources.py   # 源表校验
     ├── export_chaifen.py     # 导出/同步 Rime 拆解提示
-    ├── convert_scheme.ps1    # 工程辅助脚本：把码表转成各双拼/全拼键位（写到 派生码表/）
+    ├── convert_scheme.ps1    # 工程辅助脚本：把码表转成各双拼/全拼键位（写到 派生码表/）；-Check 只读校验派生表是否过期
+    ├── query_blocks.py       # 只读查询：按拆解提示里实际用块查（--has 扌 / --list / --char 势）
     ├── release.ps1           # 打包发布（交互菜单：演练 / 只打包 / 定版并发布 / 只发布）
     ├── changes/              # 各批次变更单
     ├── data/                 # 8105 字表、IDS、常见整取排除等
@@ -196,6 +197,11 @@ python tools/rebuild.py --check-determinism --eval --diff-out "$TEMP/rebuild.txt
 
 # 刷新派生码表（改了码表必跑；用 PowerShell 执行）
 # convert_scheme.ps1 -All
+# convert_scheme.ps1 -Check   # 只读校验派生表是否与基准表一致
+
+# 查拆字里实际用到的块（只读）
+python tools/query_blocks.py --has 扌
+python tools/query_blocks.py --char 势
 
 # 同步第三列拆解提示到 Rime 并部署
 python tools/export_chaifen.py --sync-rime --deploy

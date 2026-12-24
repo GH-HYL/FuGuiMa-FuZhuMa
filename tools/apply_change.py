@@ -177,6 +177,143 @@ def _apply_ops(doc, tables, exclude_lines, exclude_newline):
     return log
 
 
+def _parse_code_table(path: Path):
+    """读现有码表 → (table[字]=[码...], 数据行数)"""
+    table = {}
+    rows = 0
+    if not path.exists():
+        return table, rows
+    for line in path.read_text(encoding="utf-8").splitlines():
+        s = line.strip()
+        if not s or s.startswith("#") or "=" not in s:
+            continue
+        ch, code = s.split("=", 1)
+        table.setdefault(ch, []).append(code)
+        rows += 1
+    return table, rows
+
+
+def _parse_hint_blocks(path: Path):
+    """读三列拆解提示 → blocks[字]=组件串（如 势→执力）"""
+    out = {}
+    if not path.exists():
+        return out
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        ch, rest = line.split("\t", 1)
+        parts = rest.split()
+        if len(parts) >= 3:
+            out[ch] = parts[0]
+        elif len(parts) >= 1:
+            out[ch] = "" if rest.startswith((" ", "\t")) else parts[0]
+    return out
+
+
+def _simulate_table():
+    """按当前源表（apply_change 已在内存改好或尚未写盘时调用的临时副本）重算码表与拆法。"""
+    import build_codes as B
+
+    order, level = B.load_8105()
+    forms = B.load_ids()
+    base_keys, base_self, _, rad_keys, pp_keys = B.load_tables()
+    lv1 = {c for c in order if level[c] == 1}
+    coder = B.Coder(forms, base_keys, rad_keys, pp_keys, lv1, B.load_no_block_common())
+    table = {}
+    blocks = {}
+    for ch in order:
+        if ch in B.OVERRIDES:
+            codes = []
+            for c in B.OVERRIDES[ch]:
+                codes.append(c)
+                if len(c) == 2 and c[::-1] != c and c[::-1] not in codes:
+                    codes.append(c[::-1])
+            for extra in B.EXTRA_CODES.get(ch, []):
+                for c in (extra, extra[::-1] if len(extra) == 2 else None):
+                    if c and c not in codes:
+                        codes.append(c)
+            table[ch] = codes
+            continue
+        if ch in base_self:
+            codes = list(base_self[ch])
+            for extra in B.EXTRA_CODES.get(ch, []):
+                for c in (extra, extra[::-1] if len(extra) == 2 else None):
+                    if c and c not in codes:
+                        codes.append(c)
+            table[ch] = codes
+            continue
+        bl, _unknown, _status = coder.analyse(ch)
+        if bl:
+            bl = B.trim_stroke_tail(bl)
+            codes = B.make_codes(bl)
+            for extra in B.EXTRA_CODES.get(ch, []):
+                for c in (extra, extra[::-1] if len(extra) == 2 else None):
+                    if c and c not in codes:
+                        codes.append(c)
+            table[ch] = codes
+            blocks[ch] = "".join(b[0] for b in bl)
+    return table, blocks
+
+
+def _preview_impact(tables, exclude_lines):
+    """dry-run 影响预览：把改后的三表 / 排除清单写到临时目录，用生成器重算，对比当前码表与拆解提示。
+
+    只读当前仓库文件，不写仓库任何文件；失败只提示，不影响变更单执行。
+    """
+    import tempfile
+
+    try:
+        file_table, old_rows = _parse_code_table(L.CODE_TABLE)
+        import build_codes as B
+        old_sim_table, old_blocks = _simulate_table()
+        old_table = old_sim_table if not file_table else {**old_sim_table, **file_table}
+        if not old_table:
+            print("[警告] 没读到现有码表，跳过影响预览。")
+            return
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            saved = (B.BASE_TSV, B.RAD_TSV, B.PP_TSV, B.NO_BLOCK_COMMON_TXT)
+            try:
+                for label, (path, bconst) in {
+                    "基础表": (L.BASE_TSV, "BASE_TSV"),
+                    "偏旁表": (L.RAD_TSV, "RAD_TSV"),
+                    "偏僻表": (L.PP_TSV, "PP_TSV"),
+                }.items():
+                    header, rows = tables[label]
+                    newline = L.detect_newline(path)
+                    dst = tmp / path.name
+                    dst.write_bytes(L.format_tsv(header, rows, newline).encode("utf-8"))
+                    setattr(B, bconst, dst)
+                ex = tmp / L.NO_BLOCK_COMMON_TXT.name
+                ex.write_text("\n".join(exclude_lines) + "\n", encoding="utf-8")
+                B.NO_BLOCK_COMMON_TXT = ex
+                new_table, new_blocks = _simulate_table()
+            finally:
+                B.BASE_TSV, B.RAD_TSV, B.PP_TSV, B.NO_BLOCK_COMMON_TXT = saved
+        new_rows = sum(len(v) for v in new_table.values())
+        missing = [c for c in old_table if c not in new_table]
+        code_changed = [c for c in new_table if old_table.get(c) != new_table[c]]
+        blocks_changed = [c for c in new_table if c in new_blocks and c in old_blocks and old_blocks[c] != new_blocks[c]]
+        old_single = [c for c, v in old_table.items() if len(v[0]) == 1]
+        new_single = [c for c, v in new_table.items() if v and len(v[0]) == 1]
+        print("--- 影响预览（内存模拟，不落盘）---")
+        print(f"码表数据行：{old_rows} → {new_rows}（{new_rows - old_rows:+d}）")
+        print(f"首选码变化：{len(code_changed)} 字" + ("：" + "、".join(f"{c} {old_table[c][0]}→{new_table[c][0]}" for c in code_changed[:30]) + ("…" if len(code_changed) > 30 else "") if code_changed else ""))
+        extra_blocks = [c for c in blocks_changed if old_table.get(c) != new_table.get(c)]
+        same_code_blocks = [c for c in blocks_changed if old_table.get(c) == new_table.get(c)]
+        print(f"拆法变化：{len(blocks_changed)} 字（码变 {len(extra_blocks)}、码不变但拆法变 {len(same_code_blocks)}"
+              + ("：" + "、".join(f"{c} {old_blocks[c]}→{new_blocks[c]}" for c in same_code_blocks[:20]) if same_code_blocks else "")
+              + "）")
+        print("单码（1 位码）字：", "、".join(old_single) if old_single else "—", " ⇒ ", "、".join(new_single) if new_single else "—")
+        if missing:
+            print(f"[警告] 将有 {len(missing)} 字无码（需补基础表/偏僻表）：" + "、".join(missing[:20]))
+        if not code_changed and not blocks_changed and old_rows == new_rows:
+            print("预览结果：码表与拆解提示均无变化。")
+        print("（验收时码表 diff 与拆解提示 diff 两份都要看）")
+    except Exception as e:  # 预览失败不影响后续流程
+        print(f"[警告] 影响预览失败（不影响变更单本身）：{e}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="富贵码字块变更单执行器")
     ap.add_argument("ticket", help="变更单 JSON 路径")
@@ -220,6 +357,7 @@ def main(argv=None):
     for line in log:
         print("  ·", line)
     if args.dry_run:
+        _preview_impact(tables, exclude_lines)
         print("dry-run：未写入任何文件。")
         return 0
 
