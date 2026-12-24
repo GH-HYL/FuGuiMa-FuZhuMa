@@ -813,6 +813,8 @@ function Invoke-FgMain {
         }
 
         # ---------- 3) 定版并发布 ----------
+        # tag / Release 名统一带 v 前缀（如 v0.1）；$version 本身是 0.1（取自 码表\富贵码-v<版本>.txt，v 是前缀），
+        # 拼接时别再补 v，否则会变成 vv0.1。
         $tag = "v$version"
         $clean = Invoke-FgGit @('status', '--porcelain')
         if ($clean.Out) {
@@ -825,7 +827,7 @@ function Invoke-FgMain {
 
         $stamp = Get-Date -Format $script:FgTsFmt
         $plan = Get-FgPlanLines -Version $version -Suffix '' -HeadLines @(
-            ("将发布 v{0}（tag {0}）到 Gitee（默认/先发）+ GitHub：" -f $tag),
+            ("将发布 {0}（tag {0}）到 Gitee（默认/先发）+ GitHub：" -f $tag),
             ("  派生码表：重新转化生成 派生码表\（{0} 个声母组；同键位方案合并）" -f $groups.Count),
             "  压缩包（按常见使用热度排序，分开压缩，逐个上传）："
         )
