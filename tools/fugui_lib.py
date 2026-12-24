@@ -20,6 +20,7 @@ CHANGES_DIR = ROOT / "tools" / "changes"
 BASE_TSV = ROOT / "docs" / "07-基础拆解字" / "基础拆解字表.tsv"
 RAD_TSV = ROOT / "docs" / "06-偏旁命名" / "偏旁命名表.tsv"
 PP_TSV = ROOT / "docs" / "06-偏旁命名" / "偏僻部件表.tsv"
+SINGLE_TSV = ROOT / "docs" / "08-单码字" / "单码字表.tsv"
 DATA_8105 = DATA / "8105.tsv"
 NO_BLOCK_COMMON_TXT = DATA / "常见整取排除.txt"
 PINYIN_TSV = DATA / "生僻字标音.tsv"
@@ -32,6 +33,7 @@ HINTS_1COL = CHAIFEN_DIR / "富贵码-拆解提示-一列.txt"
 BASE_COLS = ["基础字", "全拼", "块键", "类别", "自身拆法", "自身两码", "自身反序", "状态", "备注"]
 RAD_COLS = ["偏旁", "名称", "全拼", "小鹤键", "首选", "类别", "规范主部首", "状态", "备注"]
 PP_COLS = ["部件", "名称", "全拼", "小鹤键", "方式", "依据（像什么）", "例字", "状态", "备注"]
+SINGLE_COLS = ["字", "等级", "本音", "单码", "拆法", "状态", "备注"]
 
 CODE_RE = re.compile(r"^[A-Z]{1,2}$")
 KEY_RE = re.compile(r"^[A-Z]$")

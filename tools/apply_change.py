@@ -20,6 +20,9 @@
     {"op": "pp_update", "match": {"部件": "某"}, "fields": {…}},
     {"op": "pp_add", "row": {…9 列…}},
     {"op": "pp_remove", "match": {"部件": "某"}},
+    {"op": "single_update", "char": "某", "fields": {"单码": "M", "备注": "…"}},
+    {"op": "single_add", "row": {"字": "…", "等级": "1", "本音": "…", "单码": "…", "拆法": "…", "状态": "✅ 已定", "备注": "…"}},
+    {"op": "single_remove", "char": "某"},
     {"op": "common_exclude_add", "char": "奈"},
     {"op": "common_exclude_remove", "char": "奈"}
   ]
@@ -46,6 +49,7 @@ SPECS = {
     "base": ("基础表", L.BASE_TSV, L.BASE_COLS, "基础字"),
     "rad": ("偏旁表", L.RAD_TSV, L.RAD_COLS, None),
     "pp": ("偏僻表", L.PP_TSV, L.PP_COLS, None),
+    "single": ("单码字表", L.SINGLE_TSV, L.SINGLE_COLS, "字"),
 }
 
 
@@ -86,6 +90,7 @@ def _apply_ops(doc, tables, exclude_lines, exclude_newline):
             "base_add", "base_update", "base_remove",
             "rad_add", "rad_update", "rad_remove",
             "pp_add", "pp_update", "pp_remove",
+            "single_add", "single_update", "single_remove",
             "common_exclude_add", "common_exclude_remove",
         ):
             raise ValueError(f"第 {n} 个操作 op 不支持：{kind!r}")
@@ -125,7 +130,7 @@ def _apply_ops(doc, tables, exclude_lines, exclude_newline):
                 if any((r[cols[0]], r[cols[1]]) == k for r in rows):
                     raise ValueError(f"{kind}：{cols[0]}+{cols[1]}={k} 已存在")
             rows.append(row)
-            log.append(f"{label} + {row[cols[0]]}/{row[cols[1]]}（{row.get('小鹤键') or row.get('块键')}）")
+            log.append(f"{label} + {row[cols[0]]}/{row[cols[1]]}（{row.get('小鹤键') or row.get('块键') or row.get('单码')}）")
             continue
 
         if action == "update":
@@ -217,11 +222,15 @@ def _simulate_table():
     order, level = B.load_8105()
     forms = B.load_ids()
     base_keys, base_self, _, rad_keys, pp_keys = B.load_tables()
+    single_codes, _ = B.load_single()
     lv1 = {c for c in order if level[c] == 1}
     coder = B.Coder(forms, base_keys, rad_keys, pp_keys, lv1, B.load_no_block_common())
     table = {}
     blocks = {}
     for ch in order:
+        if ch in single_codes:
+            table[ch] = [single_codes[ch]]
+            continue
         if ch in B.OVERRIDES:
             codes = []
             for c in B.OVERRIDES[ch]:
@@ -272,12 +281,13 @@ def _preview_impact(tables, exclude_lines):
             return
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
-            saved = (B.BASE_TSV, B.RAD_TSV, B.PP_TSV, B.NO_BLOCK_COMMON_TXT)
+            saved = (B.BASE_TSV, B.RAD_TSV, B.PP_TSV, B.SINGLE_TSV, B.NO_BLOCK_COMMON_TXT)
             try:
                 for label, (path, bconst) in {
                     "基础表": (L.BASE_TSV, "BASE_TSV"),
                     "偏旁表": (L.RAD_TSV, "RAD_TSV"),
                     "偏僻表": (L.PP_TSV, "PP_TSV"),
+                    "单码字表": (L.SINGLE_TSV, "SINGLE_TSV"),
                 }.items():
                     header, rows = tables[label]
                     newline = L.detect_newline(path)
@@ -289,7 +299,7 @@ def _preview_impact(tables, exclude_lines):
                 B.NO_BLOCK_COMMON_TXT = ex
                 new_table, new_blocks = _simulate_table()
             finally:
-                B.BASE_TSV, B.RAD_TSV, B.PP_TSV, B.NO_BLOCK_COMMON_TXT = saved
+                B.BASE_TSV, B.RAD_TSV, B.PP_TSV, B.SINGLE_TSV, B.NO_BLOCK_COMMON_TXT = saved
         new_rows = sum(len(v) for v in new_table.values())
         missing = [c for c in old_table if c not in new_table]
         code_changed = [c for c in new_table if old_table.get(c) != new_table[c]]

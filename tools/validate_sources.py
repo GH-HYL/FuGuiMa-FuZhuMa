@@ -57,12 +57,13 @@ def validate(sources_only: bool = False, check_rime: bool = False):
         err(f"8105.tsv 读取失败：{e}")
         return errors, warnings
 
-    # ---------------- 三张源表 ----------------
+    # ---------------- 四张源表 ----------------
     tables = {}
     for label, path, cols in (
         ("基础表", L.BASE_TSV, L.BASE_COLS),
         ("偏旁表", L.RAD_TSV, L.RAD_COLS),
         ("偏僻表", L.PP_TSV, L.PP_COLS),
+        ("单码字表", L.SINGLE_TSV, L.SINGLE_COLS),
     ):
         try:
             header, rows = L.read_tsv(path)
@@ -71,12 +72,13 @@ def validate(sources_only: bool = False, check_rime: bool = False):
             tables[label] = (header, rows)
         except Exception as e:
             err(f"{label}读取失败：{e}")
-    if len(tables) != 3:
+    if len(tables) != 4:
         return errors, warnings
 
     _, base_rows = tables["基础表"]
     _, rad_rows = tables["偏旁表"]
     _, pp_rows = tables["偏僻表"]
+    _, single_rows = tables["单码字表"]
 
     # 基础表
     base_keys = {}
@@ -144,6 +146,42 @@ def validate(sources_only: bool = False, check_rime: bool = False):
             err(f"{tag} 小鹤键非法：{r['小鹤键']!r}")
         if not r["状态"].startswith("✅"):
             err(f"{tag} 状态未标 ✅：{r['状态']!r}")
+
+    # 单码字表（第68批）：拆自身首位只能是笔画、拆不出字 → 辅助码=自身本音单码（与是否基础块无关）
+    ZH_INITIAL = {"zh": "V", "ch": "I", "sh": "U"}
+    single_codes = {}
+    for i, r in enumerate(single_rows, 2):
+        tag = f"单码字表:{i}({r['字']})"
+        ch = r["字"]
+        if len(ch) != 1:
+            err(f"{tag} 字须为单字")
+            continue
+        if ch in single_codes:
+            err(f"{tag} 字重复")
+        single_codes[ch] = r["单码"]
+        if ch not in level:
+            err(f"{tag} 不在 8105 字表内")
+        elif r["等级"] != str(level[ch]):
+            err(f"{tag} 等级 {r['等级']!r} != 8105 等级 {level[ch]}")
+        py = r["本音"].strip().lower()
+        if not py or not re.fullmatch(r"[a-z]+", py):
+            err(f"{tag} 本音非法：{r['本音']!r}")
+        else:
+            want = ZH_INITIAL.get(py[:2], py[0].upper())
+            if r["单码"] != want:
+                err(f"{tag} 单码 {r['单码']!r} != 本音 {py} 算出的 {want}")
+        if not L.CODE_RE.fullmatch(r["单码"]):
+            err(f"{tag} 单码非法：{r['单码']!r}")
+        if not r["拆法"].strip():
+            err(f"{tag} 拆法为空")
+        if not r["状态"].startswith("✅"):
+            err(f"{tag} 状态未标 ✅：{r['状态']!r}")
+        if ch in base_keys:
+            brow = next(b for b in base_rows if b["基础字"] == ch)
+            if brow["自身两码"] != r["单码"]:
+                err(f"{tag} 在基础表：自身两码 {brow['自身两码']} != 单码 {r['单码']}（单码字的自身两码应为自身本音单码）")
+            if brow["自身反序"] != "—":
+                err(f"{tag} 在基础表：单码字自身反序应为 —，实际 {brow['自身反序']!r}")
 
     # 跨表交集（提示即可：按 R7 基础表优先）
     both = sorted(set(base_keys) & set(rad_keys))
@@ -221,6 +259,12 @@ def validate(sources_only: bool = False, check_rime: bool = False):
             for p in parts:
                 if p not in level:
                     err(f"COMPONENT_EXPAND[{ch}] 部件 {p} 不在 8105")
+        for ch in getattr(B, "OVERRIDES", {}):
+            if ch in single_codes:
+                err(f"OVERRIDES 的 {ch} 已在单码字表（单码字一律走单码表，OVERRIDES 不生效）")
+        for ch in getattr(B, "EXTRA_CODES", {}):
+            if ch in single_codes:
+                err(f"EXTRA_CODES 的 {ch} 已在单码字表（单码字只有本音单码，不收第二码）")
     except Exception as e:
         err(f"生成器配置检查失败（导入 build_codes）：{e}")
 
@@ -244,6 +288,9 @@ def validate(sources_only: bool = False, check_rime: bool = False):
                 err(f"码表 {ch} 非法码：{c!r}")
         if len(set(codes)) != len(codes):
             err(f"码表 {ch} 有重复码：{codes}")
+    for ch, code in single_codes.items():
+        if ch in table and table[ch] != [code]:
+            err(f"码表 {ch} 是单码字应只有本音单码 {code}，实际 {table[ch]}")
 
     # ---------------- 派生：三列 / 一列提示 ----------------
     hint_re = re.compile(r"^(.*) ([A-Z]{1,2}) (\S+)$")
