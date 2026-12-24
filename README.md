@@ -192,7 +192,7 @@ python tools/apply_change.py tools/changes/第62批-含扌整取字排除.json -
 python tools/apply_change.py tools/changes/第62批-含扌整取字排除.json
 
 # 重建码表 / 校验确定性 / 跑阶段 5 评测
-python tools/rebuild.py --check-determinism --eval --diff-out /tmp/rebuild.txt
+python tools/rebuild.py --check-determinism --eval --diff-out "$TEMP/rebuild.txt"
 
 # 刷新派生码表（改了码表必跑；用 PowerShell 执行）
 # convert_scheme.ps1 -All
