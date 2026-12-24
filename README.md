@@ -180,7 +180,7 @@
 5. **刷新派生码表**：`convert_scheme.ps1 -All`（码表改后必跑，重生成 `派生码表/` 全部 9 个声母组）
 6. 确认差异符合预期后更新文档
 7. 富贵码仓库 `git commit`
-8. 同步 Rime（两样都要）：① 拆解提示 `python tools/export_chaifen.py --sync-rime --deploy`；② 码表辅码快照——把 `码表/富贵码-v0.1.txt` 复制为 `%APPDATA%/Rime/scripts/fugui_aux.txt`，在 Rime 目录运行 `python scripts/apply_fugui_aux.py` 重写 8 本词库辅码，再部署；最后提交 Rime 仓库
+8. 同步 Rime（两样都要）：① 拆解提示 `python tools/export_chaifen.py --sync-rime --deploy`；② 码表辅码快照——把 `码表/富贵码-v0.1.txt` 复制为 `%APPDATA%/Rime/scripts/fugui_aux.txt`，在 Rime 目录运行 `python scripts/apply_fugui_aux.py` 重写 8 本词库辅码，再部署；最后提交 Rime 仓库并 `git push` 到远端
 
 ### 常用命令
 
