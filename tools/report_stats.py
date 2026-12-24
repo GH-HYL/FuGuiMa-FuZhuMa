@@ -219,7 +219,7 @@ RULES: list[tuple[str, list, str]] = [
     (r"(\d+) 个基础块在可维护范围", ["base"], "README 优势·体量"),
     (r"一级 \+2位 ([\d.]+)%，与自然码 ([\d.]+)%", ["fu_lv1_2_pref", "zrm_lv1_2_pref"], "README 优势3·一级+2位对比"),
     (r"一级 \+1位 ([\d.]+)% 对 ([\d.]+)%", ["fu_lv1_1_pref", "zrm_lv1_1_pref"], "README 劣势1·一级+1位对比"),
-    (r"(\d+) 个基础块，比首右 2\.0", ["base"], "README 劣势3·基础块数"),
+    (r"(\d+) 个基础块虽多于首右", ["base"], "README 优势3·基础块数"),
     (r"第 (\d+) 批后）", ["batch"], "README/docs 头部·当前批次"),
     # ---- docs/README.md ----
     (r"基础表 (\d+) 条、偏旁表 (\d+) 行/(\d+) 偏旁、偏僻表 (\d+) 条", ["base", "rad_rows", "rad_uniq", "pp"], "docs/README 当前状态·规则"),
