@@ -264,16 +264,9 @@ pwsh -File tools/release.ps1
   `文档/基本块对照表-<组简称>.md`、`说明.txt`，以及一个 0 字节无后缀的空白标记文件
   （多方案共用才带 `-通用`，如 `小鹤-自然码-…-通用`；单方案组就叫 `全拼`、`智能ABC` 等）。
 - README、使用说明、一列拆解提示、争议字清单与转换/发布脚本都留在仓库，不随包复制。
-- 定版发布推 `gitee` 与 `github` 两个远端（`remote.pushDefault` 已指向 `gitee`），
-  需要 `GITEE_TOKEN` / `GITHUB_TOKEN`（环境变量或 `~/.git-credentials`）。
+- 定版发布推送到 `gitee` 与 `github` 两个远端，需配置 `GITEE_TOKEN` / `GITHUB_TOKEN`（环境变量或 `~/.git-credentials`）。
 
-Rime 侧当前配置：
-
-- 配置目录：`%APPDATA%\Rime`
-- `main` 分支：万象 PRO + 富贵码
-- `万象pro+墨奇码` 分支：保留原万象 PRO + 墨奇码配置，不动它
-- 辅码快照：`scripts/fugui_aux.txt`
-- 拆解提示：`lua/data/chaifen.txt`（第三列名称字）
+Rime 用户配置目录（Windows 小狼毫）：`%APPDATA%\Rime`——按随包说明把所用方案的码表、拆解提示放到对应位置并部署即可。
 
 ---
 
