@@ -341,7 +341,8 @@ class Coder:
             if ini in ZH_INITIAL:
                 key = ZH_INITIAL[ini]
             else:
-                key = (ini[0] if ini else "?").upper()
+                # 零声母（a/o/e 开头）：取拼音首字母当块键（er→E、ai/an/ao/ang→A、e/en/eng→E、o/ou→O）
+                key = (ini[0] if ini else lazy_pinyin(ch)[0][0]).upper()
             self._py[ch] = key
         return self._py[ch]
 
