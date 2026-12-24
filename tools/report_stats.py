@@ -72,7 +72,7 @@ def parse_eval_report():
     for sec in secs:
         if "静态同音重码族" in sec.splitlines()[0]:
             for cells in table_rows(sec):
-                if cells and cells[0] in ("富贵码", "自然码") and len(cells) >= 9:
+                if cells and cells[0] in ("富贵码", "自然码") and len(cells) >= 8:
                     who = "fu" if cells[0] == "富贵码" else "zrm"
                     out[who + "_dup"] = {
                         "families": cells[1], "syllables": cells[2], "chars": cells[3], "pct": cells[4],
@@ -118,6 +118,7 @@ def compute_facts():
     put("base", len(base), "基础拆解字表.tsv 数据行数（去表头）", "docs/07-基础拆解字/基础拆解字表.tsv")
     put("base_rad", sum(1 for r in base if r["类别"].strip() == "成字部首"), "基础表中「类别=成字部首」行数", "同上")
     put("base_unit", sum(1 for r in base if r["类别"].strip() == "整字单位"), "基础表中「类别=整字单位」行数", "同上")
+    put("base_part", sum(1 for r in base if r["类别"].strip() == "基础部件"), "基础表中「类别=基础部件」行数（丷/⺍ 点块）", "同上")
     put("base_set", sum(1 for r in base if "已定" in r["状态"]), "基础表中「状态」含「已定」行数", "同上")
     put("base_rev", sum(1 for r in base if "已审" in r["状态"]), "基础表中「状态」含「已审」行数", "同上")
 
@@ -202,7 +203,7 @@ def compute_facts():
 # 正则里每个捕获组按顺序对应 keys 里的项；值为 None 的组只匹配不核对（如 8105、字面量）。
 RULES: list[tuple[str, list, str]] = [
     # ---- 根 README ----
-    (r"\| 基础字块 \| (\d+) 个（(\d+) 成字部首 \+ (\d+) 整字单位）", ["base", "base_rad", "base_unit"], "README 当前体量·基础字块"),
+    (r"\| 基础字块 \| (\d+) 个（(\d+) 成字部首 \+ (\d+) 整字单位 \+ (\d+) 基础部件）", ["base", "base_rad", "base_unit", "base_part"], "README 当前体量·基础字块"),
     (r"\| 偏旁命名表 \| (\d+) 行 / (\d+) 个偏旁", ["rad_rows", "rad_uniq"], "README 当前体量·偏旁命名表"),
     (r"\| 码表 \| ([\d,]+) 行（约 (\d+) KB），每字平均 ([\d.]+) 码", ["rows", "kb", "avg"], "README 当前体量·码表"),
     (r"\| 首选码 \| ([\d,]+) 字 (\d+) 位；(\d+) 字 (\d+) 位", ["pref2", None, "pref1", None], "README 当前体量·首选码"),
@@ -226,11 +227,11 @@ RULES: list[tuple[str, list, str]] = [
     (r"有码，([\d,]+) 行；每字 1～2 位辅码（首选码 2 位 ([\d,]+) 字、1 位 (\d+) 字）", ["rows", "pref2", "pref1"], "docs/README 当前状态·码表"),
     (r"静态同音重码族 (\d+) / (\d+) 字（([\d.]+)%）", ["fu_dup_families", "fu_dup_chars", "fu_dup_pct"], "docs/README 当前状态·评测"),
     (r"（(\d+) 行 / (\d+) 个偏旁）.*?（(\d+) 行）", ["rad_rows", "rad_uniq", "pp"], "docs/README 06 机读表"),
-    (r"（(\d+) 条：(\d+) 成字部首 \+ (\d+) 整字单位）", ["base", "base_rad", "base_unit"], "docs/README 07 基础表"),
+    (r"（(\d+) 条：(\d+) 成字部首 \+ (\d+) 整字单位 \+ (\d+) 基础部件）", ["base", "base_rad", "base_unit", "base_part"], "docs/README 07 基础表"),
     # ---- 02-设计流程 ----
     (r"有码 8105/8105，码表 (\d+) 行；改字块走", ["rows"], "00-流程总览 §阶段4"),
-    (r"基础表 (\d+) 条（(\d+) 成字部首 \+ (\d+) 整字单位，(\d+) 已定 / (\d+) 已审）；偏旁命名表 (\d+) 行 / (\d+) 偏旁；偏僻部件表 (\d+) 条",
-     ["base", "base_rad", "base_unit", "base_set", "base_rev", "rad_rows", "rad_uniq", "pp"], "00-流程总览 当前进度·数据"),
+    (r"基础表 (\d+) 条（(\d+) 成字部首 \+ (\d+) 整字单位 \+ (\d+) 基础部件，(\d+) 已定 / (\d+) 已审）；偏旁命名表 (\d+) 行 / (\d+) 偏旁；偏僻部件表 (\d+) 条",
+     ["base", "base_rad", "base_unit", "base_part", "base_set", "base_rev", "rad_rows", "rad_uniq", "pp"], "00-流程总览 当前进度·数据"),
     (r"有码 8105/8105，(\d+) 行，首码单字母 (\d+) 字", ["rows", "single"], "00-流程总览 当前进度·码表"),
     (r"一级 3500 \+1 位首选 ([\d.]+)% / \+2 位 ([\d.]+)% / \+1 位翻页 ([\d.]+)%；8105 \+2 位首选 ([\d.]+)%",
      ["fu_lv1_1_pref", "fu_lv1_2_pref", "fu_lv1_1_flip", "fu_all_2_pref"], "00-流程总览 当前进度·评测"),
@@ -251,7 +252,7 @@ RULES: list[tuple[str, list, str]] = [
     (r"8105 全量 \+1 位 自然码 ([\d.]+)% / 富贵码 ([\d.]+)%，\+2 位 ([\d.]+)% / ([\d.]+)%；一级 3500 \+1 位 ([\d.]+)% / ([\d.]+)%，\+2 位 ([\d.]+)% / ([\d.]+)%",
      ["zrm_all_1_pref", "fu_all_1_pref", "zrm_all_2_pref", "fu_all_2_pref", "zrm_lv1_1_pref", "fu_lv1_1_pref", "zrm_lv1_2_pref", "fu_lv1_2_pref"], "03-考量04 动态首选率"),
     (r"8105 字，([\d,]+) 行；一字多行", ["rows"], "03-考量05 自有码表"),
-    (r"已建，(\d+) 条（(\d+) 成字部首 \+ (\d+) 整字单位）；(\d+) 已定 / (\d+) 已审", ["base", "base_rad", "base_unit", "base_set", "base_rev"], "05-待定事项 基础表"),
+    (r"已建，(\d+) 条（(\d+) 成字部首 \+ (\d+) 整字单位 \+ (\d+) 基础部件）；(\d+) 已定 / (\d+) 已审", ["base", "base_rad", "base_unit", "base_part", "base_set", "base_rev"], "05-待定事项 基础表"),
     (r"偏僻表 (\d+) 条", ["pp"], "05-待定事项 偏僻表"),
     (r"常见整字块（基础拆解字 (\d+) 条", ["base"], "03-考量02 部件粒度"),
     (r"基础表 (\d+) 条全部经", ["base"], "03-考量02 拆字结果"),
@@ -262,10 +263,10 @@ RULES: list[tuple[str, list, str]] = [
     (r"（(\d+) 行 / (\d+) 个偏旁，含", ["rad_rows", "rad_uniq"], "06-偏旁 02 命名草案 偏旁表"),
     (r"有码 8105/8105、(\d+) 行", ["rows"], "06-偏旁 02 命名草案 码表"),
     (r"共 (\d+) 行 / (\d+) 个偏旁", ["rad_rows", "rad_uniq"], "06-偏旁 01 规范部首总表"),
-    (r"\*\*(\d+) 条\*\*（(\d+) 成字部首 \+ (\d+) 整字单位），(\d+) 条 `✅ 已定`、(\d+) 条 `✅ 已审`",
-     ["base", "base_rad", "base_unit", "base_set", "base_rev"], "07-基础拆解字 README"),
+    (r"\*\*(\d+) 条\*\*（(\d+) 成字部首 \+ (\d+) 整字单位 \+ (\d+) 基础部件），(\d+) 条 `✅ 已定`、(\d+) 条 `✅ 已审`",
+     ["base", "base_rad", "base_unit", "base_part", "base_set", "base_rev"], "07-基础拆解字 README"),
     (r"；(\d+) 条全部已填自身拆法", ["base"], "07-基础拆解字 README 当整字"),
-    (r"（(\d+) 条：(\d+) 成字部首 \+ (\d+) 整字单位）", ["base", "base_rad", "base_unit"], "05-待定事项? 基础表分类"),
+    (r"（(\d+) 条：(\d+) 成字部首 \+ (\d+) 整字单位 \+ (\d+) 基础部件）", ["base", "base_rad", "base_unit", "base_part"], "05-待定事项? 基础表分类"),
     # ---- 规则卡版本 ----
     (r"拆字规则卡(?:\.md\))?\s*v(2\.\d+)", ["rule_ver"], "规则卡版本·规则卡引用"),
     (r"规则卡 v(2\.\d+)(?![\d～])", ["rule_ver"], "规则卡版本·规则卡 v"),

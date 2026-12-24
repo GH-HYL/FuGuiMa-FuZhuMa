@@ -87,8 +87,8 @@ def validate(sources_only: bool = False, check_rime: bool = False):
             err(f"{tag} 基础字须为单字")
         if ch in base_keys:
             err(f"{tag} 基础字重复")
-        if ch not in level:
-            err(f"{tag} 不在 8105 字表内")
+        if ch not in level and ch not in ("丷", "⺍"):
+            err(f"{tag} 不在 8105 字表内（仅 丷/⺍ 两个基础部件例外）")
         if not L.KEY_RE.fullmatch(r["块键"]):
             err(f"{tag} 块键非法：{r['块键']!r}")
         base_keys[ch] = r["块键"]
@@ -100,7 +100,7 @@ def validate(sources_only: bool = False, check_rime: bool = False):
                 err(f"{tag} 单码的自身反序应为 — 或同码，实际 {rev!r}")
         elif len(prim) == 2 and rev != prim[::-1]:
             err(f"{tag} 自身反序 {rev} != {prim[::-1]}")
-        if r["类别"] not in ("成字部首", "整字单位"):
+        if r["类别"] not in ("成字部首", "整字单位", "基础部件"):
             err(f"{tag} 类别非法：{r['类别']!r}")
         if not r["状态"].startswith("✅"):
             err(f"{tag} 状态未标 ✅：{r['状态']!r}")
