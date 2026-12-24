@@ -13,9 +13,9 @@
                 不写文件、不碰仓库。
   2) 只打包     刷新派生码表 → 在 release/ 出快照包（文件名带 -dev），
                 不提交、不打 tag、不推送。
-  3) 定版并发布 校验工作区 → 打 tag → 刷新派生码表并打包正式包 → 推 tag 到
-                Gitee 与 GitHub → 两边都建 Release 并上传附件（Gitee 默认/先发）。
-  4) 只发布     续跑：本地已有 tag 与正式包时，只推 tag + 建 Release（可重复执行）。
+  3) 定版并发布 校验工作区 → 打 tag → 刷新派生码表并打包正式包 → 推 main 分支与 tag
+                到 Gitee 与 GitHub → 两边都建 Release 并上传附件（Gitee 默认/先发）。
+  4) 只发布     续跑：本地已有 tag 与正式包时，推 main 分支与 tag + 建 Release（可重复执行）。
 
 打包方式：按「声母键位」分开压缩，只出各声母组的方案包，不合成一个大包，也不单独出文档包：
   压缩包名 = FuGuiMa-v<版本>[-dev]-<包内方案拼音，按常见使用热度排序>.zip，不带时间戳：
@@ -58,6 +58,7 @@
 #>
 [CmdletBinding()]
 param(
+    [switch]$NoPause,
     [Parameter(ValueFromRemainingArguments = $true)]
     [object[]]$ExtraArgs
 )
@@ -204,8 +205,8 @@ function Show-FgHelp {
     Write-Host '   不提交、不打 tag、不推送。release/ 在 .gitignore 里；派生码表/ 入库追踪。'
     Write-Host '3) 定版并发布：先校验工作区干净、两个远端、两个令牌、tag 不存在、令牌可访问仓库；'
     Write-Host '   然后打 tag v<版本> → 刷新 派生码表\ 并分别打包正式包 →'
-    Write-Host '   推 tag 到 gitee（默认/先发）与 github → 两边建 Release 并上传全部 zip。'
-    Write-Host '4) 只发布：续跑用。本地已有 tag 且 release/ 里有正式包时，只推 tag 并建 Release；'
+    Write-Host '   推 main 分支与 tag 到 gitee（默认/先发）与 github → 两边建 Release 并上传全部 zip。'
+    Write-Host '4) 只发布：续跑用。本地已有 tag 且 release/ 里有正式包时，推 main 分支与 tag 并建 Release；'
     Write-Host '   已建的 Release 会沿用，同名附件会跳过，可重复执行。'
     Write-Host ''
     Write-Host '打包规则：按声母键位分组、分开压缩、不合成一个大包；同键位方案共用一个包：'
@@ -600,6 +601,16 @@ function Push-FgTag {
     if ($r.Code -ne 0) { throw ("推送 tag {0} 到 {1} 失败：{2}" -f $Tag, $Remote.Name, $r.Out) }
 }
 
+function Push-FgBranch {
+    # 同步推当前分支到远端：只推 tag 不推分支的话，网页上仓库看起来是空的/无分支
+    param([object]$Remote)
+    $branch = (Invoke-FgGit @('rev-parse', '--abbrev-ref', 'HEAD')).Out.Trim()
+    if (-not $branch -or $branch -eq 'HEAD') { $branch = 'main' }
+    Write-Host ("[推送] git push {0} {1} ..." -f $Remote.Name, $branch)
+    $r = Invoke-FgGit @('push', $Remote.Name, ("refs/heads/{0}:refs/heads/{0}" -f $branch))
+    if ($r.Code -ne 0) { throw ("推送分支 {0} 到 {1} 失败：{2}" -f $branch, $Remote.Name, $r.Out) }
+}
+
 # ---- Release 发布（Gitee 优先，再 GitHub；可重复执行：已有 Release/附件会沿用或跳过） ----
 
 function Publish-FgGitee {
@@ -837,7 +848,7 @@ function Invoke-FgMain {
         $stamp = Get-Date -Format $script:FgTsFmt
         $plan = Get-FgPlanLines -Version $version -Suffix '' -HeadLines @(
             ("将发布 {0}（tag {0}）到 Gitee（默认/先发）+ GitHub：" -f $tag),
-            ("  派生码表：重新转化刷新 {0} 个声母组；步骤：打 tag → 打包 → 推 tag → 两边建 Release 传 zip" -f $groups.Count)
+            ("  派生码表：重新转化刷新 {0} 个声母组；步骤：打 tag → 打包 → 推 main 分支与 tag → 两边建 Release 传 zip" -f $groups.Count)
         )
         $plan += ("  远端：gitee {0} / github {1}" -f $remotes.Gitee.Url, $remotes.Github.Url)
         if (-not (Confirm-FgPlan -Lines $plan)) { Write-Host '已取消，什么都没改。'; return }
@@ -859,6 +870,8 @@ function Invoke-FgMain {
         $zips = @($res | ForEach-Object { $_.ZipPath })
         $notes = New-FgReleaseNotes -Version $version -Packages $res
         try {
+            Push-FgBranch -Remote $remotes.Gitee
+            Push-FgBranch -Remote $remotes.Github
             Push-FgTag -Tag $tag -Remote $remotes.Gitee
             Push-FgTag -Tag $tag -Remote $remotes.Github
             Publish-FgGitee -Version $version -Remote $remotes.Gitee -Token $auth.GiteeToken -ZipPaths $zips -Notes $notes
@@ -890,7 +903,7 @@ function Invoke-FgPublishExisting {
     $auth = Assert-FgAuthAndRemotes -Remotes $remotes
     $total = (@($zipSet) | ForEach-Object { (Get-Item -LiteralPath $_).Length } | Measure-Object -Sum).Sum
     $plan = @(
-        ("将把已有 tag {0} 与 {1} 个正式包（{2:N1} KB）推到 Gitee（默认/先发）+ GitHub 并建 Release：" -f $tag, $zipSet.Count, ($total / 1024)),
+        ("将把 main 分支、已有 tag {0} 与 {1} 个正式包（{2:N1} KB）推到 Gitee（默认/先发）+ GitHub 并建 Release：" -f $tag, $zipSet.Count, ($total / 1024)),
         ("  包：{0}" -f (Get-FgGroupBrief)),
         ("  远端：gitee {0} / github {1}；已建 Release 会沿用、同名附件跳过，可重复执行" -f $remotes.Gitee.Url, $remotes.Github.Url)
     )
@@ -898,6 +911,8 @@ function Invoke-FgPublishExisting {
     $notesLines = @("富贵码 v$version", '', '本版按声母键位分组、分开压缩（同键位方案共用一包）：', '')
     foreach ($z in $zipSet) { $notesLines += ("- " + (Split-Path -Leaf $z)) }
     $notes = $notesLines -join "`n"
+    Push-FgBranch -Remote $remotes.Gitee
+    Push-FgBranch -Remote $remotes.Github
     Push-FgTag -Tag $tag -Remote $remotes.Gitee
     Push-FgTag -Tag $tag -Remote $remotes.Github
     Publish-FgGitee -Version $version -Remote $remotes.Gitee -Token $auth.GiteeToken -ZipPaths $zipSet -Notes $notes
@@ -905,11 +920,26 @@ function Invoke-FgPublishExisting {
     Write-Host ("[完成] 已推送并发布：{0}（{1} 个正式包）" -f $tag, $zipSet.Count)
 }
 
+function Wait-FgExit {
+    # 直接运行/双击时停住，避免窗口一闪而过看不到结果或错误；-NoPause / FUGUI_NO_PAUSE / 非交互重定向时不阻塞
+    if ($NoPause -or $env:FUGUI_NO_PAUSE) { return }
+    try {
+        if ([Console]::IsInputRedirected) { return }
+        Write-Host ''
+        Write-Host '按任意键退出...'
+        [void][Console]::ReadKey($true)
+    } catch { }
+}
+
 if ($MyInvocation.InvocationName -ne '.') {
+    $code = 0
     try {
         Invoke-FgMain
     } catch {
+        $code = 1
+        Write-Host ("[失败] " + $_.Exception.Message) -ForegroundColor Red
         [Console]::Error.WriteLine("[失败] " + $_.Exception.Message)
-        exit 1
     }
+    Wait-FgExit
+    exit $code
 }

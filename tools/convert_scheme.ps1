@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 <#
 富贵码 · 双拼 / 全拼键位转换（工程辅助脚本 · 交互式）
 
@@ -51,7 +51,8 @@ param(
     [switch]$Quiet,
     [switch]$List,
     [switch]$All,
-    [switch]$Check
+    [switch]$Check,
+    [switch]$NoPause
 )
 
 # ---- 路径 --------------------------------------------------------------------
@@ -1025,11 +1026,26 @@ function Invoke-FuguiMain {
     }
 }
 
+function Wait-FuguiExit {
+    # 直接运行/双击时停住，避免窗口一闪而过看不到结果或错误；-NoPause / FUGUI_NO_PAUSE / 非交互重定向时不阻塞
+    if ($NoPause -or $env:FUGUI_NO_PAUSE) { return }
+    try {
+        if ([Console]::IsInputRedirected) { return }
+        Write-Host ''
+        Write-Host '按任意键退出...'
+        [void][Console]::ReadKey($true)
+    } catch { }
+}
+
 if ($MyInvocation.InvocationName -ne '.') {
+    $code = 0
     try {
         Invoke-FuguiMain
     } catch {
+        $code = 1
+        Write-Host ("[失败] " + $_.Exception.Message) -ForegroundColor Red
         [Console]::Error.WriteLine("[失败] " + $_.Exception.Message)
-        exit 1
     }
+    Wait-FuguiExit
+    exit $code
 }

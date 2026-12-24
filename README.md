@@ -241,11 +241,12 @@ python tools/export_chaifen.py --sync-rime --deploy
 pwsh -File tools/convert_scheme.ps1              # 交互菜单：选声母组 / 0 自定义 / a 全部刷新
 pwsh -File tools/convert_scheme.ps1 -All         # 非交互刷新全部声母组到 派生码表/
 pwsh -File tools/convert_scheme.ps1 -List        # 列出声母组与键位
+# 脚本直接运行/双击结束时停在「按任意键退出」；自动化调用加 -NoPause（或设环境变量 FUGUI_NO_PAUSE=1）
 
 # 打包发布：不带参数，按屏幕上的 1/2/3/4 选（不会一运行就发布）
 pwsh -File tools/release.ps1
-#   1 演练 / 2 只打包（release/ 出 -dev 快照包）/ 3 定版并发布（Gitee 默认 + GitHub）
-#   / 4 只发布（续跑）
+#   1 演练 / 2 只打包（release/ 出 -dev 快照包）/ 3 定版并发布（推 main 分支与 tag 到 Gitee + GitHub）
+#   / 4 只发布（续跑）；结束时停在「按任意键退出」，自动化调用加 -NoPause
 ```
 
 - `派生码表/` 统一存放各声母组的码表并**入库追踪**（多方案共用的小鹤组带 `-通用` 后缀，单方案组就是方案名：`富贵码-v0.1-小鹤-自然码-微软-搜狗-国标-蓝天-万象-自然龙-通用.txt`、`富贵码-v0.1-全拼.txt`、`富贵码-v0.1-智能ABC.txt`…）；
