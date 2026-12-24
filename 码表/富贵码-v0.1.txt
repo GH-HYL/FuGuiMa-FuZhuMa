@@ -6655,7 +6655,11 @@
 凝=UY
 凝=YU
 辨=XX
+辨=XD
+辨=DX
 辩=XX
+辩=XY
+辩=YX
 糙=MZ
 糙=ZM
 糖=MT
@@ -6759,6 +6763,8 @@
 癌=BU
 癌=UB
 辫=XX
+辫=XS
+辫=SX
 赢=WF
 赢=FW
 赢=WB
