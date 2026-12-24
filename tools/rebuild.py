@@ -100,9 +100,9 @@ def main(argv=None):
     # 2) 重建
     run_step("同步生僻字标音表", [PY, str(L.ROOT / "tools" / "sync_pinyin_table.py")])
     run_step("生成码表与拆解提示", [PY, str(L.ROOT / "tools" / "build_codes.py")])
-    run_step("重建基本块对照表", [PY, str(L.ROOT / "tools" / "build_block_table.py")])
+    run_step("重建基础块表", [PY, str(L.ROOT / "tools" / "build_block_table.py")])
 
-    outputs = [L.CODE_TABLE, L.DISPUTE_MD, L.HINTS_FULL, L.HINTS_1COL, L.ROOT / "docs" / "基本块对照表.md"]
+    outputs = [L.CODE_TABLE, L.DISPUTE_MD, L.HINTS_FULL, L.HINTS_1COL, L.ROOT / "docs" / "基础块表.md"]
     if args.check_determinism:
         before = {p: L.sha256_path(p) for p in outputs if p.exists()}
         run_step("确定性复跑 sync_pinyin_table.py", [PY, str(L.ROOT / "tools" / "sync_pinyin_table.py")])

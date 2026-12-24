@@ -525,9 +525,9 @@ function Convert-FuguiBlockTable {
         [string]$OutputPath,
         [string]$SchemeLabel = ''
     )
-    if (-not (Test-Path -LiteralPath $SourcePath -PathType Leaf)) { throw "找不到基本块对照表：$SourcePath" }
+    if (-not (Test-Path -LiteralPath $SourcePath -PathType Leaf)) { throw "找不到基础块表：$SourcePath" }
     $raw = [System.IO.File]::ReadAllText($SourcePath, [System.Text.Encoding]::UTF8)
-    if ($raw.Length -eq 0) { throw "基本块对照表是空文件：$SourcePath" }
+    if ($raw.Length -eq 0) { throw "基础块表是空文件：$SourcePath" }
     $nl = "`n"
     if ($raw.Contains("`r`n")) { $nl = "`r`n" }
     $lines = $raw -split [regex]::Escape($nl)
@@ -539,7 +539,7 @@ function Convert-FuguiBlockTable {
     $diffs = @(Get-FuguiMapDiffs -Map $Map)
     $diffText = Format-FuguiMapDiffs -Diffs $diffs -Sep ' '
     if ($diffs.Count -gt 0) {
-        $note = ("> 键位：{0}（{1}；拆字、读音、备注未改；小鹤原版见 基本块对照表.md）" -f $SchemeLabel, $diffText)
+        $note = ("> 键位：{0}（{1}；拆字、读音、备注未改；小鹤原版见 基础块表.md）" -f $SchemeLabel, $diffText)
     } else {
         $note = ("> 键位：{0}（与小鹤双拼同键位，字母不变）" -f $SchemeLabel)
     }
@@ -554,7 +554,7 @@ function Convert-FuguiBlockTable {
         }
         if (-not $text.EndsWith($nl)) { $text += $nl }
         $dataRows = [regex]::Matches($raw, '(?m)^\|[^|\r\n]*\|\s*[A-Z]\s*\|').Count + [regex]::Matches($raw, '(?m)^\|[^|\r\n]*\|[^|\r\n]*\|\s*[A-Z]\s*\|').Count
-        if ($dataRows -eq 0) { throw "基本块对照表里没有找到键位列：$SourcePath" }
+        if ($dataRows -eq 0) { throw "基础块表里没有找到键位列：$SourcePath" }
         if ($OutputPath) {
             $dir = Split-Path -Parent $OutputPath
             if ($dir -and -not (Test-Path -LiteralPath $dir)) { [void][System.IO.Directory]::CreateDirectory($dir) }
@@ -618,7 +618,7 @@ function Convert-FuguiBlockTable {
         $outLines.Insert(0, $note)
         $outLines.Insert(1, '')
     }
-    if ($dataRows -eq 0) { throw "基本块对照表里没有找到键位列：$SourcePath" }
+    if ($dataRows -eq 0) { throw "基础块表里没有找到键位列：$SourcePath" }
     $text = ($outLines -join $nl)
     if ($hasTrail) { $text += $nl }
     if ($OutputPath) {
