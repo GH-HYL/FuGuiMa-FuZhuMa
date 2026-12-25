@@ -156,7 +156,7 @@ function Get-FgRequiredFiles {
         @{ Rel = 'tools\chaifen\富贵码-拆解提示-三列.txt'; Desc = '三列拆解提示' },
         @{ Rel = 'tools\chaifen\富贵码-拆解提示-一列.txt'; Desc = '一列拆解提示' },
         @{ Rel = 'README.md'; Desc = 'README' },
-        @{ Rel = 'docs\基础块表.md'; Desc = '基础块表' },
+        @{ Rel = '基础块表.md'; Desc = '基础块表' },
         @{ Rel = 'tools\convert_scheme.ps1'; Desc = '键位转换脚本' }
     )
     $out = @()
@@ -360,7 +360,7 @@ function New-FgPackages {
         $items = @(Get-FgDerivedGroupTables -Version $Version)
         if ($items.Count -eq 0) { throw '派生码表里没有任何声母组的码表' }
         $h3src = Join-Path $script:FgRoot 'tools\chaifen\富贵码-拆解提示-三列.txt'
-        $btsrc = Join-Path $script:FgRoot 'docs\基础块表.md'
+        $btsrc = Join-Path $script:FgRoot '基础块表.md'
         $packages = @()
 
         $emptyBytes = [byte[]]@()

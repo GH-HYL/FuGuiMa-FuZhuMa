@@ -41,7 +41,7 @@ SKIP_PATH_PARTS = (
 AUTO_FILES = {
     "docs/02-设计流程/评测报告-v0.1.md",
     "码表/争议字清单-v0.1.md",
-    "docs/基础块表.md",
+    "基础块表.md",
 }
 SKIP_HEADING_KEYS = ("变更记录", "更新记录", "版本记录", "首轮基线", "历史流水", "历史快照")
 

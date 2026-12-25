@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""生成 docs/基础块表.md（纯查询表）。
+"""生成 基础块表.md（仓库根目录，纯查询表；给人查阅）。
 
 版式（用户定）：
 - 开头「笔画区」：七类笔画按固定顺序 横 → 竖 → 撇 → 捺 → 折 → 钩 → 点；一行一类，字形列放同一笔画的各种写法。
@@ -439,7 +439,7 @@ out.append("| 部件 | 名称 | 键 | 名称读音 | 说明 |\n|---|---|---|---|
 for c, nm, k, pn, note in DAICHULI_ROWS:
     out.append(f"| {esc(c)} | {esc(nm)} | {esc(k)} | {pn} | {esc(note)} |")
 
-out_path = ROOT / "docs/基础块表.md"
+out_path = ROOT / "基础块表.md"
 out_path.write_text("\n".join(out) + "\n", encoding="utf-8")
 print(f"笔画区 {len(STROKES)} 类；特殊处理区 偏僻 {len(rows['特殊']['偏僻'])} / 部首 {len(rows['特殊']['部首'])}；"
       f"原名区 偏僻 {len(rows['原名']['偏僻'])} / 部首 {len(rows['原名']['部首'])} / 常见 共{len(common_pool)}（列 {len(common_top)}）；"
