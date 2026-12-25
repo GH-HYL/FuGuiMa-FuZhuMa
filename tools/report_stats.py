@@ -128,14 +128,14 @@ def compute_facts():
     put("rad_uniq", len({r["偏旁"] for r in rad}), "偏旁命名表.tsv「偏旁」列去重数", "同上")
     pp = _read_tsv(L.PP_TSV)
     put("pp", len(pp), "偏僻部件表.tsv 数据行数", "docs/06-偏旁命名/偏僻部件表.tsv")
-    # 单码字表（第68批）
-    single_tbl = _read_tsv(L.SINGLE_TSV)
-    put("single_tbl", len(single_tbl), "单码字表.tsv 数据行数（去表头）", "docs/08-单码字/单码字表.tsv")
-    put("single_tbl_lv1", sum(1 for r in single_tbl if r["等级"] == "1"), "单码字表.tsv 中等级=1 的行数", "同上")
-    put("single_tbl_lv2", sum(1 for r in single_tbl if r["等级"] == "2"), "单码字表.tsv 中等级=2 的行数", "同上")
-    put("single_tbl_lv3", sum(1 for r in single_tbl if r["等级"] == "3"), "单码字表.tsv 中等级=3 的行数", "同上")
-    put("single_notbase", sum(1 for r in single_tbl if r["字"] not in {b["基础字"] for b in base}),
-        "单码字表.tsv 中不在基础表的行数", "docs/08-单码字/单码字表.tsv")
+    # 笔画字表
+    bihua_tbl = _read_tsv(L.BIHUA_TSV)
+    put("bihua_tbl", len(bihua_tbl), "笔画字表.tsv 数据行数（去表头）", "docs/08-笔画字/笔画字表.tsv")
+    put("bihua_tbl_lv1", sum(1 for r in bihua_tbl if r["等级"] == "1"), "笔画字表.tsv 中等级=1 的行数", "同上")
+    put("bihua_tbl_lv2", sum(1 for r in bihua_tbl if r["等级"] == "2"), "笔画字表.tsv 中等级=2 的行数", "同上")
+    put("bihua_tbl_lv3", sum(1 for r in bihua_tbl if r["等级"] == "3"), "笔画字表.tsv 中等级=3 的行数", "同上")
+    put("bihua_notbase", sum(1 for r in bihua_tbl if r["字"] not in {b["基础字"] for b in base}),
+        "笔画字表.tsv 中不在基础表的行数", "docs/08-笔画字/笔画字表.tsv")
 
     # 码表
     raw = L.CODE_TABLE.read_bytes()
@@ -174,8 +174,8 @@ def compute_facts():
 
     # 争议字清单里的生成来源分布
     disp = L.DISPUTE_MD.read_text(encoding="utf-8") if L.DISPUTE_MD.exists() else ""
-    m = re.search(r"生成来源：单码字\s*(\d+)、基础表直用\s*(\d+)、IDS 算法\s*(\d+)、人工覆盖\s*(\d+)、独体字笔画暂定\s*(\d+)、偏僻表单码\s*(\d+)", disp)
-    for key, name, idx in (("src_single", "单码字", 1), ("src_base", "基础表直用", 2), ("src_ids", "IDS 算法", 3),
+    m = re.search(r"生成来源：笔画字\s*(\d+)、基础表直用\s*(\d+)、IDS 算法\s*(\d+)、人工覆盖\s*(\d+)、独体字笔画暂定\s*(\d+)、偏僻表单码\s*(\d+)", disp)
+    for key, name, idx in (("src_bihua", "笔画字", 1), ("src_base", "基础表直用", 2), ("src_ids", "IDS 算法", 3),
                            ("src_override", "人工覆盖", 4), ("src_atom", "独体字笔画暂定", 5), ("src_pp", "偏僻表单码", 6)):
         put(key, m.group(idx) if m else "?", f"争议字清单「生成来源」一段的{name}数", "码表/争议字清单-v0.1.md")
 
@@ -244,14 +244,14 @@ RULES: list[tuple[str, list, str]] = [
     (r"一级 3500 \+1 位首选 ([\d.]+)% / \+2 位 ([\d.]+)% / \+1 位翻页 ([\d.]+)%；8105 \+2 位首选 ([\d.]+)%",
      ["fu_lv1_1_pref", "fu_lv1_2_pref", "fu_lv1_1_flip", "fu_all_2_pref"], "00-流程总览 当前进度·评测"),
     (r"\*\*(\d+) 行\*\*（每字平均 ([\d.]+) 码）", ["rows", "avg"], "05-生成码表 当前产物·码表"),
-    (r"来源分布：单码字 (\d+)、基础表直用 (\d+)、IDS 算法 (\d+)、人工覆盖 (\d+)、偏僻表单码 (\d+)", ["src_single", "src_base", "src_ids", "src_override", "src_pp"], "05-生成码表 当前口径·来源分布"),
+    (r"来源分布：笔画字 (\d+)、基础表直用 (\d+)、IDS 算法 (\d+)、人工覆盖 (\d+)、偏僻表单码 (\d+)", ["src_bihua", "src_base", "src_ids", "src_override", "src_pp"], "05-生成码表 当前口径·来源分布"),
     (r"基础字 (\d+) 条：块键", ["base"], "08 规矩 §1.2 基础表"),
     (r"偏旁 (\d+) 行（含笔画主部首", ["rad_rows"], "08 规矩 §1.2 偏旁表"),
     (r"偏僻部件 (\d+) 条", ["pp"], "08 规矩 §1.2 偏僻表"),
-    (r"第 \d+ 批后复核\*\*：一级 \+1 位 ([\d.]+)% / \+2 位 ([\d.]+)% / \+1 位翻页 ([\d.]+)%；8105 \+2 位 ([\d.]+)%",
+    (r"当前复核\*\*（现行码表）：一级 \+1 位 ([\d.]+)% / \+2 位 ([\d.]+)% / \+1 位翻页 ([\d.]+)%；8105 \+2 位 ([\d.]+)%",
      ["fu_lv1_1_pref", "fu_lv1_2_pref", "fu_lv1_1_flip", "fu_all_2_pref"], "评测口径 当前复核"),
-    (r"批后复核\*\*（[^）]*）：8105 \+1 位 [\d.]+%、\+2 位 \*\*([\d.]+)%\*\*（[\d.]+→[\d.]+）、翻页 [\d.]+%；一级 3500 \+1 位 \*\*([\d.]+)%\*\*（[\d.]+→[\d.]+）、\+2 位 [\d.]+%、翻页 \*\*([\d.]+)%\*\*（[\d.]+→[\d.]+）；重码族 \d+ 族，涉及 \*\*(\d+) 字（([\d.]+)%）\*\*",
-     ["fu_all_2_pref", "fu_lv1_1_pref", "fu_lv1_1_flip", "fu_dup_chars", "fu_dup_pct"], "06-评测迭代 批后复核"),
+    (r"当前复核\*\*（现行码表）：8105 \+1 位 [\d.]+%、\+2 位 \*\*([\d.]+)%\*\*、翻页 [\d.]+%；一级 3500 \+1 位 \*\*([\d.]+)%\*\*、\+2 位 [\d.]+%、翻页 \*\*([\d.]+)%\*\*；静态同音重码族 \d+ 族，涉及 \*\*(\d+) 字（([\d.]+)%）\*\*",
+     ["fu_all_2_pref", "fu_lv1_1_pref", "fu_lv1_1_flip", "fu_dup_chars", "fu_dup_pct"], "06-评测迭代 当前复核"),
     # ---- 01-设计理念 / 03-考量 / 05-待定 / 06-偏旁 / 07-基础 ----
     (r"静态同音重码族 (\d+) 族 / (\d+) 字 = ([\d.]+)%", ["fu_dup_families", "fu_dup_chars", "fu_dup_pct"], "04-容错与重码"),
     (r"富贵码 \*\*(\d+) 族 / (\d+) 音节 / (\d+) 字（([\d.]+)%）\*\*；对照自然码 (\d+) 族 / (\d+) 音节 / (\d+) 字（([\d.]+)%）。富贵码 2 字族 (\d+)、3 字族 (\d+)、≥4 字族 (\d+)（自然码 (\d+) / (\d+) / (\d+)）",

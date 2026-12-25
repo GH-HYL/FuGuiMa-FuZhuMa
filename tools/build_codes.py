@@ -44,9 +44,9 @@ OUT_HINTS_1COL = HINTS_DIR / "富贵码-拆解提示-一列.txt"
 NO_BLOCK_COMMON_TXT = DATA / "常见整取排除.txt"
 # 生僻字标音表（字<TAB>拼音<TAB>备注；只给生僻块在提示第三列紧贴标注带调拼音）
 PINYIN_TSV = DATA / "生僻字标音.tsv"
-# 单码字表（第68批）：拆自身首位只能是笔画、拆不出字的字（辅助码=自身本音单码）
-# —— 与是不是基础块无关（单码字照样可以当基础块被别人拆）
-SINGLE_TSV = ROOT / "docs" / "08-单码字" / "单码字表.tsv"
+# 笔画字表：拆自身首位只能是笔画、拆不出字的字；辅助码=第一笔+第二笔笔画码（单笔字一位），并收反序行
+# —— 与是不是基础块无关（笔画字照样可以当基础块被别人拆）
+BIHUA_TSV = ROOT / "docs" / "08-笔画字" / "笔画字表.tsv"
 # ---------------------------------------------------------------- 人工配置
 
 # 块键多音并行（R10；两读都常见才两收）。基础表 块键 列只写首选，这里补备选。
@@ -342,16 +342,21 @@ def load_tables():
     return base_keys, base_self, base_notes, rad_keys, pp_keys
 
 
-def load_single():
-    """单码字表（第68批）：返回 (single_codes[字]=单码, single_rows[字]=row)。
-    单码字＝拆自身首位只能是笔画、拆不出字的字；辅助码=自身本音单码（仅此约定，不影响它作为基础块被别人拆）。"""
-    single_codes, single_rows = {}, {}
-    if not SINGLE_TSV.exists():
-        return single_codes, single_rows
-    for r in read_tsv(SINGLE_TSV):
-        single_codes[r["字"]] = r["单码"]
-        single_rows[r["字"]] = r
-    return single_codes, single_rows
+def load_bihua():
+    """笔画字表：返回 (bihua_codes[字]=[码...], bihua_rows[字]=row)。
+    笔画字＝拆自身能拆出的只有笔画、拆不出字的字；辅助码=第一笔+第二笔笔画码（单笔字一位），
+    两位码并收反序行。不影响它作为基础块被别人拆。"""
+    bihua_codes, bihua_rows = {}, {}
+    if not BIHUA_TSV.exists():
+        return bihua_codes, bihua_rows
+    for r in read_tsv(BIHUA_TSV):
+        c = r["笔画码"]
+        codes = [c]
+        if len(c) == 2 and c[::-1] != c:
+            codes.append(c[::-1])
+        bihua_codes[r["字"]] = codes
+        bihua_rows[r["字"]] = r
+    return bihua_codes, bihua_rows
 
 
 # ---------------------------------------------------------------- IDS 处理
@@ -614,7 +619,6 @@ def build_hints(order, table, blocks_map, source):
         pp_name[r["部件"]] = r["名称"]
     base_rows = {r["基础字"]: r for r in read_tsv(BASE_TSV)}
     base_set = set(base_rows)
-    single_rows = load_single()[1]
     name_set = set(rad_name.values()) | set(pp_name.values()) | base_set
 
     hint_pinyin = {}
@@ -741,8 +745,8 @@ def build_hints(order, table, blocks_map, source):
             disp = OVERRIDE_DISP.get(ch, ch)
             raw = (OVERRIDE_GLYPH.get(ch) or disp)
             raw = safe_glyph(raw)
-        elif src == "single":
-            # 单码字（第68批口径，用户补充）：拆解提示第一列（组件）与第三列（名称）都显示字本身
+        elif src == "bihua":
+            # 笔画字：拆解提示第一列（组件）与第三列（名称）都显示字本身
             raw = disp = ch
         elif src == "base":
             row = base_rows[ch]
@@ -770,22 +774,22 @@ def main():
     order, level = load_8105()
     forms = load_ids()
     base_keys, base_self, base_notes, rad_keys, pp_keys = load_tables()
-    single_codes, single_rows = load_single()
+    bihua_codes, bihua_rows = load_bihua()
     lv1 = {c for c in order if level[c] == 1}
     coder = Coder(forms, base_keys, rad_keys, pp_keys, lv1, load_no_block_common())
 
     table = {}      # char -> [codes]
-    source = {}     # char -> base / ids / override / atom / pp / single
+    source = {}     # char -> base / ids / override / atom / pp / bihua
     blocks_map = {}
     unknown_chars = collections.defaultdict(set)   # comp -> set(chars affected)
     unknown_level1 = collections.defaultdict(set)
     unresolved = []
 
     for ch in order:
-        if ch in single_codes:
-            # 单码字（第68批）：拆自身首位只能是笔画、拆不出字 → 辅助码=自身本音单码
-            table[ch] = [single_codes[ch]]
-            source[ch] = "single"
+        if ch in bihua_codes:
+            # 笔画字：辅助码=第一笔+第二笔笔画码（单笔字一位），并收反序行
+            table[ch] = list(bihua_codes[ch])
+            source[ch] = "bihua"
             continue
         if ch in OVERRIDES:
             codes = []
@@ -849,7 +853,7 @@ def main():
     lines = [
         "# name: 富贵码 v0.1",
         "# 字表: 通用规范汉字表 8105（一级 3500 / 二级 3000 / 三级 1605）",
-        "# 规则: 两码制（首+尾，单码退路：单码字取本音）；别名/多音自由混搭；每个两码并收反序行",
+        "# 规则: 两码制（首+尾；笔画字取第一笔+第二笔笔画码，单笔字一位），两码并收反序行；别名/多音自由混搭",
         "# 生成: tools/build_codes.py（勿手改；改表/规则后重跑）",
         "# 拆字底稿: cjkvi-ids / CHISE IDS（GPLv2，仅作初稿底稿；分发前核许可）",
         "# 格式: 字=码；一字多行按优先级：首尾 → 反序 → 判断码/别名",
@@ -872,8 +876,8 @@ def main():
 
     # 20 字核对
     official = [
-        ("朝", "UY"), ("首", "DZ"), ("禾", "QB"), ("木", "UB"), ("女", "N"),
-        ("王", "HT"), ("十", "U"), ("土", "UH"), ("干", "HU"), ("鹤", "GN"),
+        ("朝", "UY"), ("首", "DZ"), ("禾", "QB"), ("木", "UB"), ("女", "VP"),
+        ("王", "HT"), ("十", "HU"), ("土", "UH"), ("干", "HU"), ("鹤", "GN"),
         ("国", "KY"), ("好", "NZ"), ("和", "HK"), ("微", "RW"), ("赢", "WF"),
         ("嬴", "WF"), ("思", "TX"), ("杏", "MK"), ("如", "NK"), ("我", "UG"),
         ("面", "IK"),
@@ -889,7 +893,7 @@ def main():
     rep.append(f"- 有码字数：**{n_covered} / {n_total}**（一级 {by_level[1][0]}/{by_level[1][1]}，二级 {by_level[2][0]}/{by_level[2][1]}，三级 {by_level[3][0]}/{by_level[3][1]}）")
     rep.append(f"- 码表行数：**{total_rows}** 行（`字=码`）；每字码数 {min(code_counts)}～{max(code_counts)}，平均 {total_rows / max(1, len(code_counts)):.2f}")
     rep.append(f"- 首码长度：单字母码 **{len(single_codes)}** 字（一级 {len(single_lv1)}、二级 {len(single_codes) - len(single_lv1) - sum(1 for ch in single_codes if level[ch] == 3)}、三级 {sum(1 for ch in single_codes if level[ch] == 3)}）")
-    rep.append(f"- 生成来源：单码字 {src_cnt.get('single', 0)}、基础表直用 {src_cnt.get('base', 0)}、IDS 算法 {src_cnt.get('ids', 0)}、人工覆盖 {src_cnt.get('override', 0)}、独体字笔画暂定 {src_cnt.get('atom', 0)}、偏僻表单码 {src_cnt.get('pp', 0)}")
+    rep.append(f"- 生成来源：笔画字 {src_cnt.get('bihua', 0)}、基础表直用 {src_cnt.get('base', 0)}、IDS 算法 {src_cnt.get('ids', 0)}、人工覆盖 {src_cnt.get('override', 0)}、独体字笔画暂定 {src_cnt.get('atom', 0)}、偏僻表单码 {src_cnt.get('pp', 0)}")
     rep.append(f"- 与 20 个已定字核对：**{ok20} / 21** 首码一致（含 王 的并行码 `GH`、赢/嬴 判断码另收）\n")
 
     if errs:
@@ -907,8 +911,8 @@ def main():
         rep.append(f"| {ch} | `{exp}` | `{first}` | {' '.join('`' + c + '`' for c in codes) or '—'} | {'✅' if first == exp else '❌'} |")
     rep.append("")
 
-    rep.append("## 3. 单字母码（单码字：拆自身首位只能是笔画、拆不出字；辅助码=本音单码）\n")
-    rep.append("口径见 `docs/08-单码字/`：拆自身拆不出成字部件、首位只能是笔画 → 辅助码固定取自身本音单码（仅此约定，与它是不是基础块无关）。以下是单码字里的一级字 3500 之内者；\n")
+    rep.append("## 3. 单字母码（笔画字里的单笔字：一、乙）\n")
+    rep.append("口径见 `docs/08-笔画字/`：笔画字的辅助码=第一笔+第二笔笔画码（七类，见规则卡 §6），单笔字只有第一笔一位；这里列首码为单字母的笔画字（一级 3500 之内者）；\n")
     rep.append("`" + " ".join(f"{ch}:{table[ch][0]}" for ch in single_lv1) + "`\n")
 
     rep.append("## 4. 未识别部件（算法跳过/忽略的块）Top 30\n")
