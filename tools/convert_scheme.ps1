@@ -553,7 +553,21 @@ function Convert-FuguiBlockTable {
             $text = $note + $nl + $nl + $raw
         }
         if (-not $text.EndsWith($nl)) { $text += $nl }
-        $dataRows = [regex]::Matches($raw, '(?m)^\|[^|\r\n]*\|\s*[A-Z]\s*\|').Count + [regex]::Matches($raw, '(?m)^\|[^|\r\n]*\|[^|\r\n]*\|\s*[A-Z]\s*\|').Count
+        # 新格式块查询表（表头含「键」列，键列不一定在第 1/2 列）：按表头定位键列再数数据行
+        $dataRows = 0
+        $probeKeyIdx = -1
+        foreach ($line in $lines) {
+            $trim = $line.Trim()
+            if (-not $trim.StartsWith('|')) { $probeKeyIdx = -1; continue }
+            $cells = @($trim.Trim('|').Split('|'))
+            $isSep = $true
+            foreach ($c in $cells) { if ($c.Trim() -notmatch '^:?-{2,}:?$') { $isSep = $false; break } }
+            if ($isSep) { continue }
+            $hdr = -1
+            for ($j = 0; $j -lt $cells.Length; $j++) { if ($cells[$j].Trim() -eq '键') { $hdr = $j; break } }
+            if ($hdr -ge 0) { $probeKeyIdx = $hdr; continue }
+            if ($probeKeyIdx -ge 0 -and $probeKeyIdx -lt $cells.Length -and ($cells[$probeKeyIdx].Trim() -match '^[A-Z]$')) { $dataRows++ }
+        }
         if ($dataRows -eq 0) { throw "块查询表里没有找到键位列：$SourcePath" }
         if ($OutputPath) {
             $dir = Split-Path -Parent $OutputPath
