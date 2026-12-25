@@ -31,8 +31,10 @@
 三=BM
 干=MT
 干=TM
-于=J
-亏=U
+于=BL
+于=LB
+亏=BK
+亏=KB
 工=L
 土=TM
 土=MT
@@ -45,7 +47,8 @@
 寸=HT
 大=MF
 大=FM
-丈=K
+丈=MS
+丈=SM
 与=J
 万=G
 上=IM
@@ -260,7 +263,8 @@
 方=GH
 火=IF
 火=FI
-为=G
+为=DH
+为=HD
 斗=TT
 忆=CJ
 忆=JC
@@ -361,7 +365,8 @@
 布=EJ
 夯=HD
 夯=DH
-戊=G
+戊=LW
+戊=WL
 龙=JW
 龙=WJ
 平=LH
@@ -532,7 +537,7 @@
 汁=TT
 汇=TJ
 汇=JT
-头=O
+头=HH
 汉=TJ
 汉=JT
 宁=IH
@@ -743,7 +748,8 @@
 吐=OU
 吓=UC
 吓=CU
-虫=S
+虫=KH
+虫=HK
 曲=UX
 曲=XU
 团=UX
@@ -780,7 +786,8 @@
 刚=HL
 网=CS
 网=SC
-肉=F
+肉=YF
+肉=FY
 年=FT
 年=TF
 朱=WG
@@ -6780,7 +6787,8 @@
 闩=MP
 讣=JI
 讣=IJ
-尹=J
+尹=NW
+尹=WN
 夬=KH
 夬=HK
 爿=W
@@ -6910,8 +6918,8 @@
 乩=LK
 旯=FE
 旯=EF
-曳=FK
-曳=KF
+曳=FL
+曳=LF
 曳=FW
 曳=WF
 岌=TE
@@ -12606,7 +12614,8 @@
 齉=YI
 亍=MH
 亍=HM
-尢=J
+尢=JL
+尢=LJ
 彳=WF
 彳=FW
 卬=WB

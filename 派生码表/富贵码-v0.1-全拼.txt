@@ -31,8 +31,10 @@
 三=EH
 干=HS
 干=SH
-于=Y
-亏=K
+于=EG
+于=GE
+亏=EZ
+亏=ZE
 工=G
 土=SH
 土=HS
@@ -45,7 +47,8 @@
 寸=DS
 大=HR
 大=RH
-丈=Z
+丈=HC
+丈=CH
 与=Y
 万=W
 上=BH
@@ -260,7 +263,8 @@
 方=WD
 火=BR
 火=RB
-为=W
+为=LD
+为=DL
 斗=SS
 忆=XY
 忆=YX
@@ -361,7 +365,8 @@
 布=JY
 夯=DL
 夯=LD
-戊=W
+戊=GP
+戊=PG
 龙=YP
 龙=PY
 平=GD
@@ -532,7 +537,7 @@
 汁=SS
 汇=SY
 汇=YS
-头=T
+头=DD
 汉=SY
 汉=YS
 宁=BD
@@ -743,7 +748,8 @@
 吐=TK
 吓=KX
 吓=XK
-虫=C
+虫=ZD
+虫=DZ
 曲=KC
 曲=CK
 团=KC
@@ -780,7 +786,8 @@
 刚=DG
 网=XC
 网=CX
-肉=R
+肉=NR
+肉=RN
 年=RS
 年=SR
 朱=PW
@@ -6780,7 +6787,8 @@
 闩=HM
 讣=YB
 讣=BY
-尹=Y
+尹=ZP
+尹=PZ
 夬=ZD
 夬=DZ
 爿=P
@@ -6910,8 +6918,8 @@
 乩=GZ
 旯=RJ
 旯=JR
-曳=RZ
-曳=ZR
+曳=RG
+曳=GR
 曳=RP
 曳=PR
 岌=SJ
@@ -12606,7 +12614,8 @@
 齉=NB
 亍=HD
 亍=DH
-尢=Y
+尢=YG
+尢=GY
 彳=PR
 彳=RP
 卬=PE
