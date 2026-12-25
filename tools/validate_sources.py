@@ -255,14 +255,20 @@ def validate(sources_only: bool = False, check_rime: bool = False):
         for ch in getattr(B, "OVERRIDE_GLYPH", {}):
             if ch not in level:
                 err(f"OVERRIDE_GLYPH 的 {ch} 不在 8105")
+        # COMPONENT_EXPAND 允许基础表字（如 阜/黾）：作块时按展开拆，本字自身码仍走基础表
         for ch, parts in getattr(B, "COMPONENT_EXPAND", {}).items():
-            if ch in base_keys:
-                err(f"COMPONENT_EXPAND 的 {ch} 仍在基础表")
             if not parts:
                 err(f"COMPONENT_EXPAND[{ch}] 为空")
             for p in parts:
                 if p not in level:
                     err(f"COMPONENT_EXPAND[{ch}] 部件 {p} 不在 8105")
+        for ch, pair in getattr(B, "EDGE_SPLIT", {}).items():
+            if not isinstance(pair, (tuple, list)) or len(pair) != 2:
+                err(f"EDGE_SPLIT[{ch}] 必须是 (首块位, 尾块位) 两个部件")
+                continue
+            for p in pair:
+                if p not in level and p not in base_keys:
+                    err(f"EDGE_SPLIT[{ch}] 部件 {p} 不在 8105/基础表")
         for ch in getattr(B, "OVERRIDES", {}):
             if ch in bihua_codes:
                 err(f"OVERRIDES 的 {ch} 已在笔画字表（笔画字一律走笔画字表，OVERRIDES 不生效）")

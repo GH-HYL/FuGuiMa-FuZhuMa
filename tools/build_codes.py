@@ -72,6 +72,7 @@ IDS_ALIAS = {
     "𠫓": "亠",   # 𠫓 的 IDS 写作 ⿻一厶 丢了点 → 亠(文 W)（充/弃/育）
     "戶": "户",   # 繁体 戶 是 户 的异写 → 户 H（所=户+斤）
     "𠘧": "几",   # 殳 的上件，同 几（殳 不单作块、拆 几+又）
+    "廿": "艹",   # 2026-12-26 用户定：廿 不作块，拆字全按草字头「草」C（设计口径，不是同形异写）
 }
 
 # IDS 子树整块归一：扫描整条 IDS 串，命中就把这棵子树当作右边那个块（同形异写，不是新裁决）
@@ -95,21 +96,30 @@ IDS_SUBTREE = {
     "⿱竹𢎨": "⿱竹弟",  # 第 = 竹+弟 → VD（只换 第，不改 弟 自身）
 }
 
-# 偏旁表里的「字典行」但不当整块用：不是常用字、不能整认 → 仍按 IDS 往下拆
-# 原有 殳/耒/麻 三行已从偏旁表删除，现无条目；保留空集合接口给 validate_sources 检查。
-# 殳 = 几 J + 又 Y：殷=㐆(Y)+几+又=YY，般=舟(V)+几+又=VY，投=扌(U)+几+又=UY …
-# 耒：不作整块；自身仍 丰+八，但作块时按 COMPONENT_EXPAND 取 丰/木。
-# 麻：不作整块，按 IDS 广+林 展开（嘛=口+林 KL）。
-NO_BLOCK_RAD = set()
+# 偏旁表里的「字典行」但不当整块用：仍按 IDS 继续拆
+# 髟：2026-12-26 用户定移出块表（偏旁表主部首字典行保留），按 IDS ⿰镸彡 拆；作首块取左半 镸≈长 I
+# （糸 见 EDGE_SPLIT、攴 见 COMPONENT_EXPAND、廿 见 IDS_ALIAS）
+NO_BLOCK_RAD = {"髟"}
 
-# 作块时按指定两块展开的部件（自身拆法另走 OVERRIDES / IDS）
+# 按位置取块的部件（2026-12-26 用户定）：作首块位只取前者，作尾块位只取后者；中间块不参与首尾取码
+# 糸：移出块表；作首块拆 幺 Y，作尾块拆 小 X（8105 里 20 字全是尾块）
+EDGE_SPLIT = {
+    "糸": ("幺", "小"),
+}
+
+# 作块时按指定部件展开的部件（自身拆法另走 OVERRIDES / IDS / 基础表自身两码）
 # 耒：作块开头取 丰、结尾取 木（自身 丰+八）；凫/枭/袅：IDS ④ 占位符丢了鸟，按 鸟+X 展开
+# 攴/阜/黾：2026-12-26 用户定移出块表（阜/黾 仍在基础表，本字自身码不变）——
+#   攴 都拆 又 Y；阜 当块按 十 U；黾 作首块按 口 K、作尾块按 电 D
 COMPONENT_EXPAND = {
     "耒": ["丰", "木"],
     "敖": ["丰", "文"],
     "凫": ["鸟", "几"],
     "枭": ["鸟", "木"],
     "袅": ["鸟", "衣"],
+    "攴": ["又"],
+    "阜": ["十"],
+    "黾": ["口", "电"],
 }
 
 # 重码族判断码 / 第二编码（规则卡 R9：发现重码可补第二编码，原码不废、不新增拆解规则）
@@ -153,7 +163,7 @@ OVERRIDES = {
     "枭": ["NM"],  # 不作整块；自身 鸟+木（IDS ④ 丢鸟，人工补）
     "袅": ["NY"],  # 不作整块；自身 鸟+衣（IDS ④ 丢鸟，人工补）
     # 偏僻表 7 字「只改自身两码、作块键不变」——这里用 OVERRIDES 给自身两块
-    "廿": ["CH"],  # 草+横（作块仍 廿 N）
+    "廿": ["CH"],  # 草+横（不作块：作块按草字头 艹 C，见 IDS_ALIAS）
     "丏": ["GU"],  # 丐+竖（作块仍 丐 G）
     "卅": ["IH"],  # 川+横（作块仍 草 C）
     "丞": ["UH"],  # 水+横（作块仍 丞 I）
@@ -222,7 +232,7 @@ OVERRIDE_NOTES = {
     "凫": "已定：不作整块；拆 鸟+几 `NJ`/`JN`（IDS ④ 占位符丢了鸟）",
     "枭": "已定：不作整块；拆 鸟+木 `NM`/`MN`（IDS ④ 占位符丢了鸟）",
     "袅": "已定：不作整块；拆 鸟+衣 `NY`/`YN`（IDS ④ 占位符丢了鸟）",
-    "廿": "已定：偏僻块作块仍 廿 `N`；自身 草+横 `CH`/`HC`",
+    "廿": "已定：不作块（作块按草字头 艹→草 `C`，见 IDS_ALIAS）；自身 草+横 `CH`/`HC`",
     "丏": "已定：偏僻块作块仍 丐 `G`；自身 丐+竖 `GU`/`UG`",
     "卅": "已定：偏僻块作块仍 草 `C`；自身 川+横 `IH`/`HI`",
     "丞": "已定：偏僻块作块仍 丞 `I`；自身 水+横 `UH`/`HU`",
@@ -445,6 +455,13 @@ class Coder:
     def resolve(self, comp, depth, unknown, trail):
         """把一个 IDS 组件解析成 0..n 个可认块 [(char, keys, kind)]"""
         comp = IDS_ALIAS.get(comp, comp)
+        if comp in EDGE_SPLIT:
+            head_c, tail_c = EDGE_SPLIT[comp]
+            hb = self.resolve(head_c, depth + 1, unknown, trail + comp)
+            tb = self.resolve(tail_c, depth + 1, unknown, trail + comp)
+            if len(hb) == 1 and len(tb) == 1:
+                return [(comp, [hb[0], tb[0]], "edge")]
+            return hb + tb
         if comp in COMPONENT_EXPAND:
             out = []
             for x in COMPONENT_EXPAND[comp]:
@@ -484,9 +501,24 @@ class Coder:
         if tree is None:
             return None, set(), "IDS解析失败"
         unknown = set()
-        blocks = []
+        raw = []
         for x in flatten(tree):
-            blocks += self.resolve(x, 0, unknown, ch)
+            raw += self.resolve(x, 0, unknown, ch)
+        # EDGE_SPLIT 块按位置落定：首块位取前者、尾块位取后者，中间块两块都留（不参与首尾取码）
+        blocks = []
+        for i, b in enumerate(raw):
+            if b[2] == "edge":
+                head_b, tail_b = b[1]
+                if len(raw) == 1:
+                    blocks.append(tail_b)
+                elif i == 0:
+                    blocks.append(head_b)
+                elif i == len(raw) - 1:
+                    blocks.append(tail_b)
+                else:
+                    blocks.extend([head_b, tail_b])
+            else:
+                blocks.append(b)
         if not blocks:
             return None, unknown, "无可用块"
         return blocks, unknown, "ok"
