@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""富贵码 · 字块变更单执行器（唯一允许改源表/排除清单的入口）
+"""富贵码 · 字块变更单执行器（唯一允许改两本真源/排除清单的入口）
 
 用法：
     python tools/apply_change.py tools/changes/第XX批-示例.json --dry-run
@@ -7,22 +7,16 @@
 
 变更单（JSON）格式：
 {
-  "batch": "58",
+  "batch": "81",
   "title": "一句话说明这批改什么",
   "reason": "依据（规则卡条款 / 用户裁决原话与日期）",
   "operations": [
-    {"op": "base_update", "char": "乙", "fields": {"块键": "Y", "自身两码": "Y", "自身反序": "—"}},
-    {"op": "base_remove", "char": "某个基础字"},
-    {"op": "base_add", "row": {"基础字": "…", "全拼": "…", "块键": "…", "名称": "（当块名称，近似名/别名时填，空＝同基础字）", "类别": "整字单位", "自身拆法": "…", "自身两码": "…", "自身反序": "…", "状态": "✅ 已定", "备注": "…"}},
-    {"op": "rad_update", "match": {"偏旁": "丶", "名称": "捺"}, "fields": {"名称": "点", "小鹤键": "D", "备注": "…"}},
-    {"op": "rad_add", "row": {…9 列…}},
-    {"op": "rad_remove", "match": {"偏旁": "乚", "名称": "折"}},
-    {"op": "pp_update", "match": {"部件": "某"}, "fields": {…}},
-    {"op": "pp_add", "row": {…9 列…}},
-    {"op": "pp_remove", "match": {"部件": "某"}},
-    {"op": "bihua_update", "char": "某", "fields": {"第一笔": "横", "第二笔": "竖", "笔画码": "HU", "拆法": "横、竖", "备注": "…"}},
-    {"op": "bihua_add", "row": {"字": "…", "等级": "1", "第一笔": "横", "第二笔": "竖", "笔画码": "HU", "拆法": "横、竖", "状态": "✅ 已定", "备注": "…"}},
-    {"op": "bihua_remove", "char": "某"},
+    {"op": "block_add", "row": {"字形": "…", "名称": "…", "名音": "…", "键": "…", "并收键": "", "取键": "本音", "归类": "偏旁块", "作块": "是", "规范主部首": "…", "依据": "…", "状态": "✅ 已定", "备注": ""}},
+    {"op": "block_update", "glyph": "𧘇", "fields": {"名称": "衣", "键": "Y", "依据": "…"}},
+    {"op": "block_remove", "glyph": "某个字形"},
+    {"op": "char_add", "row": {"字": "…", "规则": "自身拆法", "自身拆法": "…", "自身两码": "…", "自身反序": "…", "等级": "1", "第一笔": "", "第二笔": "", "笔顺": "", "状态": "✅ 已定", "备注": ""}},
+    {"op": "char_update", "char": "乙", "fields": {"自身两码": "Y", "自身反序": "—"}},
+    {"op": "char_remove", "char": "某个字"},
     {"op": "common_exclude_add", "char": "奈"},
     {"op": "common_exclude_remove", "char": "奈"}
   ]
@@ -31,7 +25,7 @@
 行为：
 - 逐个操作在内存中执行；任何一步失败（匹配 0 行 / 匹配多行 / 新增重复 / 字段非法）整张变更单不落盘。
 - 全部改成后先写临时结果，再跑 validate_sources.py --sources-only；校验不过自动回滚全部文件。
-- 只负责真源表；改完必须自行运行 `python tools/rebuild.py` 生成派生文件并看差异。
+- 只负责两本真源表；改完必须自行运行 `python tools/rebuild.py` 生成派生文件并看差异。
 """
 from __future__ import annotations
 
@@ -46,10 +40,8 @@ import validate_sources
 
 # 表规格：label, 路径, 列, 主键列, op 前缀
 SPECS = {
-    "base": ("基础表", L.BASE_TSV, L.BASE_COLS, "基础字"),
-    "rad": ("偏旁表", L.RAD_TSV, L.RAD_COLS, None),
-    "pp": ("偏僻表", L.PP_TSV, L.PP_COLS, None),
-    "bihua": ("笔画字表", L.BIHUA_TSV, L.BIHUA_COLS, "字"),
+    "block": ("块表", L.BLOCK_TSV, L.BLOCK_COLS, "字形"),
+    "char": ("字表", L.CHAR_TSV, L.CHAR_COLS, "字"),
 }
 
 
@@ -87,10 +79,8 @@ def _apply_ops(doc, tables, exclude_lines, exclude_newline):
     for n, op in enumerate(ops, 1):
         kind = op.get("op")
         if kind not in (
-            "base_add", "base_update", "base_remove",
-            "rad_add", "rad_update", "rad_remove",
-            "pp_add", "pp_update", "pp_remove",
-            "bihua_add", "bihua_update", "bihua_remove",
+            "block_add", "block_update", "block_remove",
+            "char_add", "char_update", "char_remove",
             "common_exclude_add", "common_exclude_remove",
         ):
             raise ValueError(f"第 {n} 个操作 op 不支持：{kind!r}")
@@ -120,39 +110,29 @@ def _apply_ops(doc, tables, exclude_lines, exclude_newline):
 
         if action == "add":
             row = _full_row(op.get("row"), cols, kind)
-            ident = row.get(key_col) if key_col else row
-            if key_col:
-                if any(r.get(key_col) == row[key_col] for r in rows):
-                    raise ValueError(f"{kind}：{key_col}={row[key_col]!r} 已存在")
-            else:
-                # 偏旁/偏僻表用整行前两列做重复检查
-                k = (row[cols[0]], row[cols[1]])
-                if any((r[cols[0]], r[cols[1]]) == k for r in rows):
-                    raise ValueError(f"{kind}：{cols[0]}+{cols[1]}={k} 已存在")
+            if any(r.get(key_col) == row[key_col] for r in rows):
+                raise ValueError(f"{kind}：{key_col}={row[key_col]!r} 已存在")
             rows.append(row)
-            log.append(f"{label} + {row[cols[0]]}/{row[cols[1]]}（{row.get('小鹤键') or row.get('块键') or row.get('笔画码')}）")
+            log.append(f"{label} + {row[cols[0]]}（{row.get('名称') or row.get('规则')} / {row.get('键') or row.get('自身两码')}）")
             continue
 
         if action == "update":
             fields = op.get("fields")
             if not isinstance(fields, dict) or not fields:
                 raise ValueError(f"{kind} 缺少非空 fields")
-            bad = set(fields) & ({key_col} if key_col else set())
+            bad = set(fields) & {key_col}
             if bad:
                 raise ValueError(f"{kind} 不允许改主键列：{sorted(bad)}")
             unknown = set(fields) - set(cols)
             if unknown:
                 raise ValueError(f"{kind} 的 fields 有未知列：{sorted(unknown)}")
-            if key_col:
-                ch = op.get("char")
-                if not isinstance(ch, str) or len(ch) != 1:
-                    raise ValueError(f"{kind} 的 char 必须是单个汉字")
-                hits = [i for i, r in enumerate(rows) if r.get(key_col) == ch]
-                if len(hits) != 1:
-                    raise ValueError(f"{kind}：{key_col}={ch!r} 匹配到 {len(hits)} 行（必须恰好 1 行）")
-                idx = hits[0]
-            else:
-                idx = _match_rows(rows, op.get("match"), kind)
+            key = op.get("glyph") if prefix == "block" else op.get("char")
+            if not isinstance(key, str) or len(key) != 1:
+                raise ValueError(f"{kind} 的 {'glyph' if prefix == 'block' else 'char'} 必须是单个字")
+            hits = [i for i, r in enumerate(rows) if r.get(key_col) == key]
+            if len(hits) != 1:
+                raise ValueError(f"{kind}：{key_col}={key!r} 匹配到 {len(hits)} 行（必须恰好 1 行）")
+            idx = hits[0]
             old = dict(rows[idx])
             for k, v in fields.items():
                 if isinstance(v, (list, dict, type(None))):
@@ -165,18 +145,15 @@ def _apply_ops(doc, tables, exclude_lines, exclude_newline):
             continue
 
         if action == "remove":
-            if key_col:
-                ch = op.get("char")
-                if not isinstance(ch, str) or len(ch) != 1:
-                    raise ValueError(f"{kind} 的 char 必须是单个汉字")
-                hits = [i for i, r in enumerate(rows) if r.get(key_col) == ch]
-                if len(hits) != 1:
-                    raise ValueError(f"{kind}：{key_col}={ch!r} 匹配到 {len(hits)} 行（必须恰好 1 行）")
-                idx = hits[0]
-            else:
-                idx = _match_rows(rows, op.get("match"), kind)
+            key = op.get("glyph") if prefix == "block" else op.get("char")
+            if not isinstance(key, str) or len(key) != 1:
+                raise ValueError(f"{kind} 的 {'glyph' if prefix == 'block' else 'char'} 必须是单个字")
+            hits = [i for i, r in enumerate(rows) if r.get(key_col) == key]
+            if len(hits) != 1:
+                raise ValueError(f"{kind}：{key_col}={key!r} 匹配到 {len(hits)} 行（必须恰好 1 行）")
+            idx = hits[0]
             removed = rows.pop(idx)
-            log.append(f"{label} - {removed[cols[0]]}/{removed[cols[1]]}")
+            log.append(f"{label} - {removed[cols[0]]}")
             continue
 
     return log
@@ -221,8 +198,8 @@ def _simulate_table():
 
     order, level = B.load_8105()
     forms = B.load_ids()
-    base_keys, base_self, _, rad_keys, pp_keys = B.load_tables()
-    bihua_codes, _ = B.load_bihua()
+    base_keys, base_self, rad_keys, pp_keys, _block_name, _name_py, char_rows = B.load_tables()
+    bihua_codes, _ = B.load_bihua(char_rows)
     lv1 = {c for c in order if level[c] == 1}
     coder = B.Coder(forms, base_keys, rad_keys, pp_keys, lv1, B.load_no_block_common())
     table = {}
@@ -265,7 +242,7 @@ def _simulate_table():
 
 
 def _preview_impact(tables, exclude_lines):
-    """dry-run 影响预览：把改后的三表 / 排除清单写到临时目录，用生成器重算，对比当前码表与拆解提示。
+    """dry-run 影响预览：把改后的两本真源 / 排除清单写到临时目录，用生成器重算，对比当前码表与拆解提示。
 
     只读当前仓库文件，不写仓库任何文件；失败只提示，不影响变更单执行。
     """
@@ -281,13 +258,11 @@ def _preview_impact(tables, exclude_lines):
             return
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
-            saved = (B.BASE_TSV, B.RAD_TSV, B.PP_TSV, B.BIHUA_TSV, B.NO_BLOCK_COMMON_TXT)
+            saved = (B.BLOCK_TSV, B.CHAR_TSV, B.NO_BLOCK_COMMON_TXT)
             try:
                 for label, (path, bconst) in {
-                    "基础表": (L.BASE_TSV, "BASE_TSV"),
-                    "偏旁表": (L.RAD_TSV, "RAD_TSV"),
-                    "偏僻表": (L.PP_TSV, "PP_TSV"),
-                    "笔画字表": (L.BIHUA_TSV, "BIHUA_TSV"),
+                    "块表": (L.BLOCK_TSV, "BLOCK_TSV"),
+                    "字表": (L.CHAR_TSV, "CHAR_TSV"),
                 }.items():
                     header, rows = tables[label]
                     newline = L.detect_newline(path)
@@ -299,7 +274,7 @@ def _preview_impact(tables, exclude_lines):
                 B.NO_BLOCK_COMMON_TXT = ex
                 new_table, new_blocks = _simulate_table()
             finally:
-                B.BASE_TSV, B.RAD_TSV, B.PP_TSV, B.BIHUA_TSV, B.NO_BLOCK_COMMON_TXT = saved
+                B.BLOCK_TSV, B.CHAR_TSV, B.NO_BLOCK_COMMON_TXT = saved
         new_rows = sum(len(v) for v in new_table.values())
         missing = [c for c in old_table if c not in new_table]
         code_changed = [c for c in new_table if old_table.get(c) != new_table[c]]
@@ -316,7 +291,7 @@ def _preview_impact(tables, exclude_lines):
               + "）")
         print("单码（1 位码）字：", "、".join(old_single) if old_single else "—", " ⇒ ", "、".join(new_single) if new_single else "—")
         if missing:
-            print(f"[警告] 将有 {len(missing)} 字无码（需补基础表/偏僻表）：" + "、".join(missing[:20]))
+            print(f"[警告] 将有 {len(missing)} 字无码（需补块表 / 字表）：" + "、".join(missing[:20]))
         if not code_changed and not blocks_changed and old_rows == new_rows:
             print("预览结果：码表与拆解提示均无变化。")
         print("（验收时码表 diff 与拆解提示 diff 两份都要看）")

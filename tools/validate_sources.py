@@ -1,9 +1,13 @@
 # -*- coding: utf-8 -*-
 """富贵码 · 真源与产物一致性校验（只读，不改任何文件）
 
+真源（第80批起）只有两本账：
+- docs/09-块体系/块表.tsv —— 一个字形一行（块的身份）
+- docs/09-块体系/字表.tsv —— 一个字一行（字的自身码）
+
 用法：
-    python tools/validate_sources.py                 # 校验三张源表 + 生成器配置 + 码表/提示产物
-    python tools/validate_sources.py --sources-only  # 只校验源表（apply_change 落盘后、重建之前用）
+    python tools/validate_sources.py                 # 校验两本真源 + 生成器配置 + 码表/提示产物
+    python tools/validate_sources.py --sources-only  # 只校验真源表与生成器配置
     python tools/validate_sources.py --check-rime    # 另核对 Rime lua/data/chaifen.txt 是否与一列提示一致
 
 退出码：0 = 无错误（警告不影响）；1 = 有错误。
@@ -14,6 +18,7 @@ import argparse
 import collections
 import re
 import sys
+import unicodedata
 
 import fugui_lib as L
 
@@ -22,6 +27,35 @@ def _load_build_codes():
     """延迟导入生成器，确保脚本从 tools/ 下任意位置运行都能找到同目录模块。"""
     import build_codes
     return build_codes
+
+
+# 带调拼音（名音列）：只允许带声调的拼音字母；必须至少含一个带调字母
+PINYIN_RE = re.compile(r"^[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüńňǹḿ]+$")
+TONE_MARKS = set("āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜńňǹḿ")
+STROKE_NAMES = ["横", "竖", "撇", "捺", "折", "钩", "点"]
+DIRECTION_NAMES = {"上", "下", "左", "右"}
+
+
+def strip_marks(s: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", s or "") if not unicodedata.combining(c)).replace("ü", "u").lower()
+
+
+def exp_key(pinyin_str: str) -> str:
+    """带调拼音 → 富贵码键（zh→V / ch→I / sh→U，其余首字母大写）。"""
+    p = strip_marks(pinyin_str)
+    if not p:
+        return ""
+    if p.startswith("zh"):
+        return "V"
+    if p.startswith("ch"):
+        return "I"
+    if p.startswith("sh"):
+        return "U"
+    return p[0].upper()
+
+
+def check_pinyin(s: str) -> bool:
+    return bool(s) and bool(PINYIN_RE.fullmatch(s)) and any(ch in TONE_MARKS for ch in s)
 
 
 def validate(sources_only: bool = False, check_rime: bool = False):
@@ -57,13 +91,11 @@ def validate(sources_only: bool = False, check_rime: bool = False):
         err(f"8105.tsv 读取失败：{e}")
         return errors, warnings
 
-    # ---------------- 四张源表 ----------------
+    # ---------------- 两本真源 ----------------
     tables = {}
     for label, path, cols in (
-        ("基础表", L.BASE_TSV, L.BASE_COLS),
-        ("偏旁表", L.RAD_TSV, L.RAD_COLS),
-        ("偏僻表", L.PP_TSV, L.PP_COLS),
-        ("笔画字表", L.BIHUA_TSV, L.BIHUA_COLS),
+        ("块表", L.BLOCK_TSV, L.BLOCK_COLS),
+        ("字表", L.CHAR_TSV, L.CHAR_COLS),
     ):
         try:
             header, rows = L.read_tsv(path)
@@ -72,133 +104,138 @@ def validate(sources_only: bool = False, check_rime: bool = False):
             tables[label] = (header, rows)
         except Exception as e:
             err(f"{label}读取失败：{e}")
-    if len(tables) != 4:
+    if len(tables) != 2:
         return errors, warnings
 
-    _, base_rows = tables["基础表"]
-    _, rad_rows = tables["偏旁表"]
-    _, pp_rows = tables["偏僻表"]
-    _, bihua_rows = tables["笔画字表"]
+    _, block_rows = tables["块表"]
+    _, char_rows = tables["字表"]
 
-    # 基础表
-    base_keys = {}
-    for i, r in enumerate(base_rows, 2):
-        ch = r["基础字"]
-        tag = f"基础表:{i}({ch})"
-        if len(ch) != 1:
-            err(f"{tag} 基础字须为单字")
-        if ch in base_keys:
-            err(f"{tag} 基础字重复")
-        if ch not in level and ch not in ("丷", "⺍"):
-            err(f"{tag} 不在 8105 字表内（仅 丷/⺍ 两个基础部件例外）")
-        if not L.KEY_RE.fullmatch(r["块键"]):
-            err(f"{tag} 块键非法：{r['块键']!r}")
-        nm = r.get("名称", "").strip()
-        if nm and len(nm) != 1:
-            err(f"{tag} 名称须为单字（空=与基础字相同）：{r['名称']!r}")
-        base_keys[ch] = r["块键"]
-        if not L.CODE_RE.fullmatch(r["自身两码"]):
-            err(f"{tag} 自身两码非法：{r['自身两码']!r}")
-        prim, rev = r["自身两码"], r["自身反序"]
-        if len(prim) == 1:
-            if rev not in ("—", prim):
-                err(f"{tag} 单码的自身反序应为 — 或同码，实际 {rev!r}")
-        elif len(prim) == 2 and rev != prim[::-1]:
-            err(f"{tag} 自身反序 {rev} != {prim[::-1]}")
-        if r["类别"] not in ("成字部首", "整字单位", "基础部件"):
-            err(f"{tag} 类别非法：{r['类别']!r}")
-        if not r["状态"].startswith("✅"):
-            err(f"{tag} 状态未标 ✅：{r['状态']!r}")
-        if not r["自身拆法"].strip():
-            err(f"{tag} 自身拆法为空")
+    # ---------------- 块表 ----------------
+    block_by_glyph = {}
+    name_to = {}          # 名称 → 键（同名必须同键）
+    block_keys = {}       # 作块=是 的字形 → 键（给生成器配置检查用）
+    for i, r in enumerate(block_rows, 2):
+        g, nm = r["字形"], r["名称"]
+        tag = f"块表:{i}({g}/{nm})"
+        if not g or g != g.strip() or any(c.isspace() for c in g):
+            err(f"{tag} 字形为空或含空白：{g!r}")
+        if g in block_by_glyph:
+            err(f"{tag} 字形重复")
+        block_by_glyph[g] = r
+        if not nm:
+            err(f"{tag} 名称必填（空＝同字已取消）")
+        elif len(nm) != 1:
+            err(f"{tag} 名称须为单字：{nm!r}")
+        if not L.KEY_RE.fullmatch(r["键"]):
+            err(f"{tag} 键非法：{r['键']!r}")
+        bsk = r["并收键"]
+        if bsk and (not L.KEY_RE.fullmatch(bsk) or bsk == r["键"]):
+            err(f"{tag} 并收键非法：{bsk!r}")
+        pys = [p.strip() for p in r["名音"].split("；") if p.strip()]
+        if not pys:
+            err(f"{tag} 名音为空")
+        for p in pys:
+            if not check_pinyin(p):
+                err(f"{tag} 名音不是带调拼音：{p!r}")
+        if bsk and len(pys) != 2:
+            err(f"{tag} 有并收键时名音须写两个读音（主；次）：{r['名音']!r}")
+        if not bsk and len(pys) > 2:
+            err(f"{tag} 名音多于一个读音但没写并收键：{r['名音']!r}")
+        if r["取键"] not in L.BLOCK_QUJIAN:
+            err(f"{tag} 取键非法：{r['取键']!r}")
+        if r["归类"] not in L.BLOCK_GUILEI:
+            err(f"{tag} 归类非法：{r['归类']!r}")
+        if r["作块"] not in L.BLOCK_ZUOKUAI:
+            err(f"{tag} 作块列应为 是/否：{r['作块']!r}")
+        if r["状态"] not in L.BLOCK_STATUS:
+            err(f"{tag} 状态非法：{r['状态']!r}")
+        if r["状态"] == "✅ 已审":
+            pass
+        # 取键与键的对应
+        if pys:
+            main_py = pys[0]
+            want_key = exp_key(main_py)
+            if r["键"] != want_key:
+                err(f"{tag} 键 {r['键']} != 名音主读 {main_py} 的声母键 {want_key}")
+            if bsk and len(pys) == 2 and bsk != exp_key(pys[1]):
+                err(f"{tag} 并收键 {bsk} != 名音次读 {pys[1]} 的声母键 {exp_key(pys[1])}")
+        if bsk and r["取键"] != "本音":
+            err(f"{tag} 有并收键的应取键=本音：{r['取键']!r}")
+        if bsk and r["归类"] != "整字块":
+            err(f"{tag} 有并收键的应为整字块：{r['归类']!r}")
+        if r["取键"] in ("近似", "方向", "自定义") and not r["依据"].strip():
+            err(f"{tag} 取键={r['取键']} 时依据不能为空")
+        if r["取键"] == "方向" and nm not in DIRECTION_NAMES:
+            err(f"{tag} 取键=方向 名称应为 上/下/左/右：{nm!r}")
+        if r["归类"] == "笔画块":
+            if nm not in STROKE_NAMES:
+                err(f"{tag} 笔画块名称应为七类笔画名：{nm!r}")
+            if bsk:
+                err(f"{tag} 笔画块不该有并收键")
+        if r["归类"] == "整字块" and r["作块"] == "否":
+            warn(f"{tag} 整字块标了作块=否（字典行一般只出现在偏旁块）")
+        if nm:
+            # 同名必须同键；名音允许不同（多音名称按字形实际叫法写，如 爪 zhǎo / 爪字头 zhuǎ）
+            cur = name_to.get(nm)
+            if cur and cur != r["键"]:
+                err(f"{tag} 同名「{nm}」键不一致：{cur} vs {r['键']}")
+            name_to.setdefault(nm, r["键"])
+        if r["作块"] == "是":
+            block_keys[g] = r["键"]
 
-    # 偏旁表
-    rad_keys = collections.defaultdict(list)
-    rad_names = set()
-    for i, r in enumerate(rad_rows, 2):
-        tag = f"偏旁表:{i}({r['偏旁']}/{r['名称']})"
-        if not r["偏旁"]:
-            err(f"{tag} 偏旁为空")
-        if not L.KEY_RE.fullmatch(r["小鹤键"]):
-            err(f"{tag} 小鹤键非法：{r['小鹤键']!r}")
-        if r["首选"] not in ("是", "否"):
-            err(f"{tag} 首选列应为 是/否：{r['首选']!r}")
-        if not r["状态"].startswith("✅"):
-            err(f"{tag} 状态未标 ✅：{r['状态']!r}")
-        key = (r["偏旁"], r["名称"], r["小鹤键"], r["首选"])
-        if key in rad_names:
-            err(f"{tag} 重复行：{key}")
-        rad_names.add(key)
-        if r["首选"] == "是":
-            rad_keys[r["偏旁"]].append(r["小鹤键"])
-    for part, keys in rad_keys.items():
-        if len(keys) > 1:
-            err(f"偏旁 {part} 有多个首选=是 的行：{keys}")
-
-    # 偏僻表
-    pp_parts = {}
-    for i, r in enumerate(pp_rows, 2):
-        tag = f"偏僻表:{i}({r['部件']}/{r['名称']})"
-        part = r["部件"]
-        if not part:
-            err(f"{tag} 部件为空")
-        if part in pp_parts:
-            err(f"{tag} 部件重复")
-        pp_parts[part] = r["小鹤键"]
-        if not L.KEY_RE.fullmatch(r["小鹤键"]):
-            err(f"{tag} 小鹤键非法：{r['小鹤键']!r}")
-        if not r["状态"].startswith("✅"):
-            err(f"{tag} 状态未标 ✅：{r['状态']!r}")
-
-    # 笔画字表：拆自身能拆出的只有笔画、拆不出字 → 辅助码=第一笔+第二笔笔画码（单笔字一位），两位码并收反序
+    # ---------------- 字表 ----------------
+    char_by = {}
     bihua_codes = {}
-    for i, r in enumerate(bihua_rows, 2):
-        tag = f"笔画字表:{i}({r['字']})"
+    for i, r in enumerate(char_rows, 2):
         ch = r["字"]
+        tag = f"字表:{i}({ch})"
         if len(ch) != 1:
             err(f"{tag} 字须为单字")
             continue
-        if ch in bihua_codes:
+        if ch in char_by:
             err(f"{tag} 字重复")
-        if ch not in level:
-            err(f"{tag} 不在 8105 字表内")
-        elif r["等级"] != str(level[ch]):
+        char_by[ch] = r
+        if ch not in level and ch not in ("丷", "⺍"):
+            err(f"{tag} 不在 8105 字表内（仅 丷/⺍ 两个基础部件例外）")
+        elif ch in level and r["等级"] != str(level[ch]):
             err(f"{tag} 等级 {r['等级']!r} != 8105 等级 {level[ch]}")
-        s1, s2 = r["第一笔"].strip(), r["第二笔"].strip()
-        if s1 not in L.STROKE_CLASS:
-            err(f"{tag} 第一笔不是已知笔画名：{s1!r}")
-        if s2 != "—" and s2 not in L.STROKE_CLASS:
-            err(f"{tag} 第二笔不是已知笔画名：{s2!r}")
-        want = L.STROKE_CLASS.get(s1, "") + (L.STROKE_CLASS.get(s2, "") if s2 != "—" else "")
-        if r["笔画码"] != want:
-            err(f"{tag} 笔画码 {r['笔画码']!r} != 第一笔+第二笔 算出的 {want!r}")
-        if not L.CODE_RE.fullmatch(r["笔画码"]):
-            err(f"{tag} 笔画码非法：{r['笔画码']!r}")
-        strokes = [x.strip() for x in r["拆法"].split("、") if x.strip()]
-        if not strokes:
-            err(f"{tag} 拆法为空")
-        elif strokes[0] != s1 or (s2 != "—" and (len(strokes) < 2 or strokes[1] != s2)):
-            err(f"{tag} 拆法 {r['拆法']!r} 前两笔与 第一笔/第二笔 不一致")
-        if not r["状态"].startswith("✅"):
-            err(f"{tag} 状态未标 ✅：{r['状态']!r}")
-        bihua_codes[ch] = r["笔画码"]
-        if ch in base_keys:
-            brow = next(b for b in base_rows if b["基础字"] == ch)
-            if brow["自身两码"] != r["笔画码"]:
-                err(f"{tag} 在基础表：自身两码 {brow['自身两码']} != 笔画码 {r['笔画码']}")
-            want_rev = r["笔画码"][::-1] if len(r["笔画码"]) == 2 else "—"
-            if brow["自身反序"] != want_rev:
-                err(f"{tag} 在基础表：自身反序 {brow['自身反序']!r} != {want_rev!r}")
+        if r["规则"] not in L.CHAR_RULE:
+            err(f"{tag} 规则非法：{r['规则']!r}")
+        if r["状态"] not in L.BLOCK_STATUS:
+            err(f"{tag} 状态非法：{r['状态']!r}")
+        prim, rev = r["自身两码"], r["自身反序"]
+        if not L.CODE_RE.fullmatch(prim):
+            err(f"{tag} 自身两码非法：{prim!r}")
+        if len(prim) == 1:
+            if rev != "—":
+                err(f"{tag} 单码的自身反序应为 —，实际 {rev!r}")
+        elif len(prim) == 2 and rev != prim[::-1]:
+            err(f"{tag} 自身反序 {rev!r} != {prim[::-1]!r}")
+        if r["规则"] == "笔画":
+            s1, s2 = r["第一笔"].strip(), r["第二笔"].strip()
+            if s1 not in L.STROKE_CLASS:
+                err(f"{tag} 第一笔不是已知笔画名：{s1!r}")
+            if s2 != "—" and s2 not in L.STROKE_CLASS:
+                err(f"{tag} 第二笔不是已知笔画名：{s2!r}")
+            want = L.STROKE_CLASS.get(s1, "") + (L.STROKE_CLASS.get(s2, "") if s2 != "—" else "")
+            if prim != want:
+                err(f"{tag} 自身两码 {prim!r} != 第一笔+第二笔 算出的 {want!r}")
+            strokes = [x.strip() for x in r["笔顺"].split("、") if x.strip()]
+            if not strokes:
+                err(f"{tag} 笔顺为空")
+            elif strokes[0] != s1 or (s2 != "—" and (len(strokes) < 2 or strokes[1] != s2)):
+                err(f"{tag} 笔顺 {r['笔顺']!r} 前两笔与 第一笔/第二笔 不一致")
+            if r["自身拆法"].strip():
+                err(f"{tag} 规则=笔画 的自身拆法应为空：{r['自身拆法']!r}")
+            bihua_codes[ch] = prim
+        else:  # 自身拆法
+            if not r["自身拆法"].strip():
+                err(f"{tag} 自身拆法为空")
+            for col in ("第一笔", "第二笔", "笔顺"):
+                if r[col].strip():
+                    err(f"{tag} 规则=自身拆法 时 {col} 列应为空：{r[col]!r}")
 
-    # 跨表交集（提示即可：按 R7 基础表优先）
-    both = sorted(set(base_keys) & set(rad_keys))
-    if both:
-        diff = [c for c in both if base_keys[c] not in rad_keys[c]]
-        if diff:
-            warn(f"基础表与偏旁表重复且键不同（基础表优先）：{'、'.join(diff[:20])}"
-                 + ("…" if len(diff) > 20 else ""))
-    if set(base_keys) & set(pp_parts):
-        warn(f"基础表与偏僻表重复（基础表优先）：{'、'.join(sorted(set(base_keys) & set(pp_parts))[:20])}")
+    # 自拆字若有笔画行同码（老口径检查）：不再需要；两表合一后无交叉
 
     # ---------------- 常见整取排除清单 ----------------
     no_block_common = set()
@@ -218,18 +255,15 @@ def validate(sources_only: bool = False, check_rime: bool = False):
                     err(f"常见整取排除.txt:{lineno} {s} 不在 8105")
                 elif level[s] != 1:
                     warn(f"常见整取排除.txt:{lineno} {s} 不是一级字（排除无效）")
-                if s in base_keys:
-                    warn(f"常见整取排除.txt:{lineno} {s} 已在基础表（排除无效）")
+                if s in block_keys:
+                    warn(f"常见整取排除.txt:{lineno} {s} 已在块表作块（排除无效）")
         except Exception as e:
             err(f"常见整取排除.txt 读取失败：{e}")
 
     # ---------------- 生成器人工配置 ----------------
     try:
         B = _load_build_codes()
-        for name, d, allow_two in (
-            ("OVERRIDES", B.OVERRIDES, True),
-            ("EXTRA_CODES", B.EXTRA_CODES, True),
-        ):
+        for name, d in (("OVERRIDES", B.OVERRIDES), ("EXTRA_CODES", B.EXTRA_CODES)):
             for ch, codes in d.items():
                 if ch not in level:
                     err(f"{name} 的 {ch} 不在 8105")
@@ -237,28 +271,15 @@ def validate(sources_only: bool = False, check_rime: bool = False):
                 for c in seq:
                     if not L.CODE_RE.fullmatch(c):
                         err(f"{name}[{ch}] 非法码：{c!r}")
-        for ch, keys in B.MULTI_BLOCK_KEYS.items():
-            if ch not in base_keys:
-                err(f"MULTI_BLOCK_KEYS 的 {ch} 不在基础表")
-            else:
-                if not keys or keys[0] != base_keys[ch]:
-                    err(f"MULTI_BLOCK_KEYS[{ch}] 首键 {keys[:1]} != 基础表块键 {base_keys[ch]}")
-            for k in keys:
-                if not L.KEY_RE.fullmatch(k):
-                    err(f"MULTI_BLOCK_KEYS[{ch}] 非法键：{k!r}")
         for g in B.STROKE_GLYPH.values():
             if g not in B.STROKE_BLOCK:
                 err(f"STROKE_GLYPH 字形 {g!r} 不在 STROKE_BLOCK 集合内")
-        for ch in getattr(B, "NO_BLOCK_RAD", set()):
-            if ch not in rad_keys:
-                warn(f"NO_BLOCK_RAD 的 {ch} 不在偏旁表")
         for ch in getattr(B, "OVERRIDE_DISP", {}):
             if ch not in level:
                 err(f"OVERRIDE_DISP 的 {ch} 不在 8105")
         for ch in getattr(B, "OVERRIDE_GLYPH", {}):
             if ch not in level:
                 err(f"OVERRIDE_GLYPH 的 {ch} 不在 8105")
-        # COMPONENT_EXPAND 允许基础表字（如 阜/黾）：作块时按展开拆，本字自身码仍走基础表
         for ch, parts in getattr(B, "COMPONENT_EXPAND", {}).items():
             if not parts:
                 err(f"COMPONENT_EXPAND[{ch}] 为空")
@@ -270,14 +291,14 @@ def validate(sources_only: bool = False, check_rime: bool = False):
                 err(f"EDGE_SPLIT[{ch}] 必须是 (首块位, 尾块位) 两个部件")
                 continue
             for p in pair:
-                if p not in level and p not in base_keys:
-                    err(f"EDGE_SPLIT[{ch}] 部件 {p} 不在 8105/基础表")
+                if p not in level and p not in block_keys:
+                    err(f"EDGE_SPLIT[{ch}] 部件 {p} 不在 8105/块表（作块=是）")
         for ch in getattr(B, "OVERRIDES", {}):
             if ch in bihua_codes:
-                err(f"OVERRIDES 的 {ch} 已在笔画字表（笔画字一律走笔画字表，OVERRIDES 不生效）")
+                err(f"OVERRIDES 的 {ch} 已在字表笔画行（笔画字一律走笔画规则，OVERRIDES 不生效）")
         for ch in getattr(B, "EXTRA_CODES", {}):
             if ch in bihua_codes:
-                err(f"EXTRA_CODES 的 {ch} 已在笔画字表（笔画字的码由笔画字表定，不再叠加附加码）")
+                err(f"EXTRA_CODES 的 {ch} 已在字表笔画行（笔画字的码由笔画字表定，不再叠加附加码）")
     except Exception as e:
         err(f"生成器配置检查失败（导入 build_codes）：{e}")
 
@@ -393,7 +414,7 @@ def validate(sources_only: bool = False, check_rime: bool = False):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="富贵码真源与产物一致性校验（只读）")
-    ap.add_argument("--sources-only", action="store_true", help="只校验源表与生成器配置")
+    ap.add_argument("--sources-only", action="store_true", help="只校验真源表与生成器配置")
     ap.add_argument("--check-rime", action="store_true", help="另核对 Rime chaifen.txt 与一列提示一致")
     args = ap.parse_args(argv)
     errors, warnings = validate(sources_only=args.sources_only, check_rime=args.check_rime)

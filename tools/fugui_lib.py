@@ -17,26 +17,29 @@ CHAIFEN_DIR = ROOT / "tools" / "chaifen"
 REPORTS_DIR = ROOT / "tools" / "reports"
 CHANGES_DIR = ROOT / "tools" / "changes"
 
-BASE_TSV = ROOT / "docs" / "07-基础拆解字" / "基础拆解字表.tsv"
-RAD_TSV = ROOT / "docs" / "06-偏旁命名" / "偏旁命名表.tsv"
-PP_TSV = ROOT / "docs" / "06-偏旁命名" / "偏僻部件表.tsv"
-BIHUA_TSV = ROOT / "docs" / "08-笔画字" / "笔画字表.tsv"
 DATA_8105 = DATA / "8105.tsv"
 NO_BLOCK_COMMON_TXT = DATA / "常见整取排除.txt"
-PINYIN_TSV = DATA / "生僻字标音.tsv"
 
 CODE_TABLE = ROOT / "码表" / "富贵码-v0.1.txt"
 DISPUTE_MD = ROOT / "码表" / "争议字清单-v0.1.md"
 HINTS_FULL = CHAIFEN_DIR / "富贵码-拆解提示-三列.txt"
 HINTS_1COL = CHAIFEN_DIR / "富贵码-拆解提示-一列.txt"
 
-# 名称＝当块名称（近似名/别名）；空＝与基础字相同。基础表字移表不改当块名称（第79批）
-BASE_COLS = ["基础字", "全拼", "块键", "名称", "类别", "自身拆法", "自身两码", "自身反序", "状态", "备注"]
-RAD_COLS = ["偏旁", "名称", "全拼", "小鹤键", "首选", "类别", "规范主部首", "状态", "备注"]
-PP_COLS = ["部件", "名称", "全拼", "小鹤键", "方式", "依据（像什么）", "例字", "状态", "备注"]
-BIHUA_COLS = ["字", "等级", "第一笔", "第二笔", "笔画码", "拆法", "状态", "备注"]
+# 两本真源账（第80批）：块表＝一个字形一行（块的身份）；字表＝一个字一行（字的自身码）。
+# 口径见 docs/09-块体系/README.md。
+BLOCK_TSV = ROOT / "docs" / "09-块体系" / "块表.tsv"
+CHAR_TSV = ROOT / "docs" / "09-块体系" / "字表.tsv"
+BLOCK_COLS = ["字形", "名称", "名音", "键", "并收键", "取键", "归类", "作块", "规范主部首", "依据", "状态", "备注"]
+CHAR_COLS = ["字", "规则", "自身拆法", "自身两码", "自身反序", "等级", "第一笔", "第二笔", "笔顺", "状态", "备注"]
 
-# 笔画名（笔画字表「第一笔/第二笔/拆法」列用）→ 七类笔画码（规则卡 §6）。
+# 封闭取值（validate_sources.py 与 09-块体系/README.md 共用这一份）
+BLOCK_QUJIAN = ["本音", "近似", "方向", "自定义"]
+BLOCK_GUILEI = ["整字块", "偏旁块", "偏僻块", "笔画块"]
+BLOCK_ZUOKUAI = ["是", "否"]
+BLOCK_STATUS = ["✅ 已定", "✅ 已审"]
+CHAR_RULE = ["自身拆法", "笔画"]
+
+# 笔画名（字表「第一笔/第二笔/笔顺」列用）→ 七类笔画码（规则卡 §6）。
 # 竖 U 收 竖、竖提；钩 G 收 乚（竖弯钩）、亅（竖钩）、㇂（斜钩）、㇃（卧钩）；撇 P 含 提；其余带折/弯/钩的复合笔画归折 V。
 STROKE_CLASS = {
     "横": "H",
