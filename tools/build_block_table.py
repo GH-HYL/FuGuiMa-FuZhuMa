@@ -543,23 +543,31 @@ for r in rad:
 for z in rows:
     rows[z]["部首"].sort(key=lambda x: block_sort_key(x["key"], x["sort_py"], x["count"], x["glyph"]))
 
-# 常见块（整字单位、不在偏旁表；双音 → 双音区，不在这里；键就是自己读音的声母 → 原名区）
+# 常见块（整字单位、不在偏旁表；双音 → 双音区，不在这里）
+# 当块名称≠基础字（近似名/别名，如 豸→犬 Q）或块键≠本字读音声母 → 归特殊处理区，即使 0 次也列出（保证 特殊处理区 查得到）
 shuangyin = set(B.MULTI_BLOCK_KEYS)
 common_pool = []
+common_special = []
 for r in base:
     ch = r["基础字"]
     if r["类别"] != "整字单位" or ch in rad_glyphs or ch in shuangyin:
         continue
-    if use.get(ch, 0) <= 0:
-        continue
-    py_plain = r["全拼"]
+    py_plain = strip_marks(r["全拼"])
     nm = (r.get("名称") or "").strip() or ch      # 当块名称（近似名/别名）；空＝基础字本身
-    nm_py = name_reading(nm, py_plain if nm == ch else None)
-    common_pool.append({
+    is_special = (nm != ch) or (r["块键"] != exp_key(py_plain))
+    if use.get(ch, 0) <= 0 and not is_special:
+        continue
+    nm_py = name_reading(nm, r["全拼"] if nm == ch else None)
+    orig_py = toned_from(ch, r["全拼"])
+    item = {
         "ch": ch, "meaning": f"「{ch}」字本身" + ("" if nm == ch else f"（近似叫「{nm}」）"), "name": nm,
-        "key": r["块键"], "py": nm_py,
-        "count": use[ch], "note": "本音" if nm == ch else f"近似：按「{nm}」取键", "sort_py": strip_marks(nm_py),
-    })
+        "key": r["块键"], "py": nm_py, "orig_py": orig_py, "count": use.get(ch, 0),
+        "note": "本音" if (not is_special or nm == ch) else f"近似：按「{nm}」取键",
+        "sort_py": strip_marks(nm_py),
+    }
+    (common_special if is_special else common_pool).append(item)
+common_pool.sort(key=lambda x: (-x["count"], x["sort_py"], x["ch"]))
+common_special.sort(key=lambda x: block_sort_key(x["key"], x["sort_py"], x["count"], x["ch"]))
 # 一级整取块（一级字里被当块用的；不在三张表的）
 listed = {r["基础字"] for r in base} | {r["部件"] for r in pp} | rad_glyphs
 for c in use:
@@ -567,7 +575,7 @@ for c in use:
         py_plain = py(c)
         common_pool.append({
             "ch": c, "meaning": f"「{c}」字本身", "name": c,
-            "key": coder.py_key(c), "py": valid_py(tone_py(c)) or DASH,
+            "key": coder.py_key(c), "py": valid_py(tone_py(c)) or DASH, "orig_py": valid_py(tone_py(c)) or DASH,
             "count": use[c], "note": "一级整取（按本音取声母键）", "sort_py": py_plain,
         })
 common_pool.sort(key=lambda x: (-x["count"], x["sort_py"], x["ch"]))
@@ -642,17 +650,20 @@ def emit_rad(zone):
 def emit_common(rs, with_intro=None):
     if with_intro:
         out.append(with_intro + "\n")
-    out.append("| 组件 | 意思 | 名称 | 键 | 名称读音 | 次数 | 说明 |")
-    out.append("|---|---|---|---|---|---|---|")
+    out.append("| 组件 | 意思 | 名称 | 键 | 名称读音 | 原字形读音 | 次数 | 说明 |")
+    out.append("|---|---|---|---|---|---|---|---|")
     for x in rs:
-        out.append(f"| {esc(x.get('glyph', x['ch']))} | {esc(x['meaning'])} | {esc(x['name'])} | {esc(x['key'])} | {x['py']} | {x['count']} | {esc(x['note'])} |")
+        out.append(f"| {esc(x.get('glyph', x['ch']))} | {esc(x['meaning'])} | {esc(x['name'])} | {esc(x['key'])} | {x['py']} | {x.get('orig_py', DASH)} | {x['count']} | {esc(x['note'])} |")
     out.append("")
 
 
 emit_pp("特殊")
 emit_rad("特殊")
-out.append("### 3. 常见块（0）\n")
-out.append("（无）\n")
+emit_common(
+    common_special,
+    f"### 3. 常见块（{len(common_special)}）\n\n"
+    "> 基础表（整字单位）里带当块名称（近似名/别名）或块键不按本字读音声母的块（如 豸→犬 `Q`、尢→尤 `Y`、毋→母 `M`、曰→日 `R`）；次数为 0 的也列出。",
+)
 
 out.append("## 二、原名区\n")
 out.append("> 按名称读音的声母取键（没做近似）的块。\n")
@@ -678,6 +689,6 @@ for c, nm, k, pn, note in DAICHULI_ROWS:
 
 out_path = ROOT / "基础块表.md"
 out_path.write_text("\n".join(out) + "\n", encoding="utf-8")
-print(f"笔画区 {len(STROKES)} 类；特殊处理区 偏僻 {len(rows['特殊']['偏僻'])} / 部首 {len(rows['特殊']['部首'])}；"
+print(f"笔画区 {len(STROKES)} 类；特殊处理区 偏僻 {len(rows['特殊']['偏僻'])} / 部首 {len(rows['特殊']['部首'])} / 常见 {len(common_special)}；"
       f"原名区 偏僻 {len(rows['原名']['偏僻'])} / 部首 {len(rows['原名']['部首'])} / 常见 共{len(common_pool)}（列 {len(common_top)}）；"
       f"双音 {len(SHUANGYIN_ROWS) // 2} 块；待处理 {len(DAICHULI_ROWS)}")
