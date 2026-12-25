@@ -19,10 +19,10 @@
 
 打包方式：按「声母键位」分开压缩，只出各声母组的方案包，不合成一个大包，也不单独出文档包：
   压缩包名 = FuGuiMa-v<版本>[-dev]-<包内方案拼音，按常见使用热度排序>.zip，不带时间戳：
-  FuGuiMa-v0.1-XiaoHe-ZiRanMa-WeiRuan-SouGou-GuoBiao-LanTian-WanXiang-ZiRanLong.zip
-  FuGuiMa-v0.1-QuanPin.zip / -ZhiNengABC.zip / -ZiGuang.zip / -PinYinJiaJia.zip /
+  FuGuiMa-v0.2-XiaoHe-ZiRanMa-WeiRuan-SouGou-GuoBiao-LanTian-WanXiang-ZiRanLong.zip
+  FuGuiMa-v0.2-QuanPin.zip / -ZhiNengABC.zip / -ZiGuang.zip / -PinYinJiaJia.zip /
   -DaNiu.zip / -ShouDao.zip / -LuanXu17.zip / -HanXinLong.zip
-  开发快照在版本号后多一段 -dev（FuGuiMa-v0.1-dev-...zip）。
+  开发快照在版本号后多一段 -dev（FuGuiMa-v0.2-dev-...zip）。
   每个方案包里（直接位于压缩包根目录，无顶层文件夹）只有本组的文件：
     aux_code/fuguima-<组key>.txt
     拆解提示/富贵码-拆解提示-三列-<组简称>.txt
@@ -44,7 +44,7 @@
   打包前本脚本会调同一套转换重新生成一遍 派生码表\（9 个声母组），
   再按声母组分别打包。派生码表\ 里的文件也入库追踪，命名与包内 码表/ 一致：
   富贵码-v<版本>-<所有适配方案中文名>.txt；多方案共用的组以 -通用 结尾
-  （如 富贵码-v0.1-小鹤-自然码-…-通用.txt），单方案组就是方案名（如 富贵码-v0.1-全拼.txt）。
+  （如 富贵码-v0.2-小鹤-自然码-…-通用.txt），单方案组就是方案名（如 富贵码-v0.2-全拼.txt）。
 
 要点（照 SSHFleet release.py 搬过来的坑）：
   - 打包前只清空工作区内的 release/；清空前核对它确实在工作区内、名字是 release。
@@ -833,8 +833,8 @@ function Invoke-FgMain {
         }
 
         # ---------- 3) 定版并发布 ----------
-        # tag / Release 名统一带 v 前缀（如 v0.1）；$version 本身是 0.1（取自 码表\富贵码-v<版本>.txt，v 是前缀），
-        # 拼接时别再补 v，否则会变成 vv0.1。
+        # tag / Release 名统一带 v 前缀（如 v0.2）；$version 本身是 0.1（取自 码表\富贵码-v<版本>.txt，v 是前缀），
+        # 拼接时别再补 v，否则会变成 vv0.2。
         $tag = "v$version"
         $clean = Invoke-FgGit @('status', '--porcelain')
         if ($clean.Out) {

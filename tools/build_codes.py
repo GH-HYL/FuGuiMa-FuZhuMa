@@ -13,8 +13,8 @@
     tools/data/ids.txt                    （cjkvi-ids 的 CHISE IDS；GPLv2，不入库，脚本会自动下载）
 
 输出：
-    码表/富贵码-v0.1.txt
-    码表/争议字清单-v0.1.md
+    码表/富贵码-v0.2.txt
+    码表/争议字清单-v0.2.md
     tools/chaifen/富贵码-拆解提示-三列.txt
     tools/chaifen/富贵码-拆解提示-一列.txt
 """
@@ -33,8 +33,8 @@ CHAR_TSV = ROOT / "docs" / "09-块体系" / "字表.tsv"
 IDS_TXT = DATA / "ids.txt"
 IDS_URL = "https://cdn.jsdelivr.net/gh/cjkvi/cjkvi-ids@master/ids.txt"
 OUT_DIR = ROOT / "码表"
-OUT_TABLE = OUT_DIR / "富贵码-v0.1.txt"
-OUT_REPORT = OUT_DIR / "争议字清单-v0.1.md"
+OUT_TABLE = OUT_DIR / "富贵码-v0.2.txt"
+OUT_REPORT = OUT_DIR / "争议字清单-v0.2.md"
 HINTS_DIR = ROOT / "tools" / "chaifen"
 OUT_HINTS_FULL = HINTS_DIR / "富贵码-拆解提示-三列.txt"
 OUT_HINTS_1COL = HINTS_DIR / "富贵码-拆解提示-一列.txt"
@@ -120,7 +120,7 @@ EXTRA_CODES = {
 # 算法给不出码的单原子字：按 R5 笔画退路暂定（首笔+尾笔），待补字表 / 人工确认
 ATOM_FALLBACK = {}  # 乜/孑/孓 已入字表，笔画暂定清零
 
-# 已定字的强制码（覆盖算法输出）：只收规则卡/争议字表里已拍板的，或 v0.1 暂定待审的
+# 已定字的强制码（覆盖算法输出）：只收规则卡/争议字表里已拍板的，或 v0.2 暂定待审的
 OVERRIDES = {
     "在": ["YT"],  # 首块（横撇头/右字头）≈ 右 Y + 土 T（IDS 用占位符 ③，算法拆不到）
     "存": ["YZ"],  # 首块（横撇头/右字头）≈ 右 Y + 子 Z
@@ -856,7 +856,7 @@ def main():
     # ---------------- 写码表
     OUT_DIR.mkdir(exist_ok=True)
     lines = [
-        "# name: 富贵码 v0.1",
+        "# name: 富贵码 v0.2",
         "# 字表: 通用规范汉字表 8105（一级 3500 / 二级 3000 / 三级 1605）",
         "# 规则: 两码制（首+尾；笔画字取第一笔+第二笔笔画码，单笔字一位），两码并收反序行；多音两收（并收键）",
         "# 生成: tools/build_codes.py（勿手改；改表/规则后重跑）",
@@ -891,7 +891,7 @@ def main():
 
     # ---------------- 写争议字清单
     rep = []
-    rep.append("# 争议字清单 · v0.1（自动生成，待人过目）\n")
+    rep.append("# 争议字清单 · v0.2（自动生成，待人过目）\n")
     rep.append("> 本文件由 `tools/build_codes.py` 自动写出，每次重跑覆盖；**不要手改**——裁决后写回规则卡/两本真源表（块表、字表）或脚本顶部的人工配置，再重跑。\n")
     rep.append("## 1. 总览\n")
     rep.append(f"- 目标字表：通用规范汉字表 **8105** 字（一级 3500 / 二级 3000 / 三级 1605）")
@@ -946,7 +946,7 @@ def main():
 
     rep.append("## 6. 无码字与人工暂定\n")
     if unresolved:
-        rep.append("- 以下字 IDS 拆不出任何可用块，v0.1 **暂无码**（待补字表 / 块表）：")
+        rep.append("- 以下字 IDS 拆不出任何可用块，v0.2 **暂无码**（待补字表 / 块表）：")
         for ch, status, form in unresolved:
             if ch not in table:
                 rep.append(f"  - {ch}（{status}）{('IDS: ' + form) if form else ''}（等级 {level[ch]}）")

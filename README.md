@@ -1,7 +1,7 @@
 # 富贵码
 
 > **一套可用于多种双拼/全拼方案的辅助码。** 提供 16 个常用方案的键位版本（小鹤、自然码、搜狗、微软、全拼等，按声母键位分组）。码表是通用 `字=码` 纯文本，随包提供 Rime 小狼毫 + 万象 PRO 配置，其他输入法可按各自辅助码/自定义短语方式导入。
-> 状态：v0.1。
+> 状态：v0.2。
 
 一句话定位：**不是把重码率压到极限的音形码，而是在「第一眼看得懂」和「够用」之间取平衡的辅助码。**
 
@@ -53,7 +53,7 @@
 
 静态同音重码族：**944 个**，涉及 2359 字（占 8105 的 29.1%）；自然码同口径为 978 个、2363 字（29.2%）。
 
-> 详细口径与数据见 [`docs/02-设计流程/评测报告-v0.1.md`](docs/02-设计流程/评测报告-v0.1.md)。
+> 详细口径与数据见 [`docs/02-设计流程/评测报告-v0.2.md`](docs/02-设计流程/评测报告-v0.2.md)。
 
 ---
 
@@ -143,7 +143,7 @@
 富贵码/
 ├── README.md                 # 本文件：项目说明、设计方向、对比与取舍
 ├── 块查询表.md               # 主查询表（脚本生成）：字形 → 名称 → 键 → 读音 → 用字数，给人查阅
-├── 码表/                     # 派生产物：富贵码-v0.1.txt、争议字清单
+├── 码表/                     # 派生产物：富贵码-v0.2.txt、争议字清单
 ├── 派生码表/                 # 各双拼/全拼键位变体（convert_scheme.ps1 生成，入库追踪）
 ├── release/                  # 打包产物 zip（release.ps1 生成，不入库）
 ├── docs/
@@ -175,7 +175,7 @@
 - 两本真源与字段口径：[`docs/09-块体系/README.md`](docs/09-块体系/README.md)
 - 字块调整规矩：[`docs/02-设计流程/08-字块调整规矩.md`](docs/02-设计流程/08-字块调整规矩.md)
 - 现有方案调研：[`docs/04-调研/01-现有辅助码方案对比.md`](docs/04-调研/01-现有辅助码方案对比.md)
-- 评测报告：[`docs/02-设计流程/评测报告-v0.1.md`](docs/02-设计流程/评测报告-v0.1.md)
+- 评测报告：[`docs/02-设计流程/评测报告-v0.2.md`](docs/02-设计流程/评测报告-v0.2.md)
 - 总索引：[`docs/README.md`](docs/README.md)（按需求找文档的入口）
 - 历史流水：[`docs/99-更新记录/`](docs/99-更新记录/README.md)
 
@@ -191,7 +191,7 @@
 4. `rebuild.py --check-determinism --eval --diff-out ...` 重建并看差异（码表与拆解提示两份 diff 都看）
 5. **刷新派生码表**：`convert_scheme.ps1 -All`（码表改后必跑，重生成 `派生码表/` 全部 9 个声母组；`-Check` 校验一致）
 6. **跑统计报表更新文档数值**：`python tools/report_stats.py`，按报表给出的位置与「现值→应值」改现行 md（README 优先），重跑至「需更新 0 处」再提交
-7. 同步 Rime（两样都要）：① 拆解提示 `python tools/export_chaifen.py --sync-rime --deploy`；② 码表辅码快照——把 `码表/富贵码-v0.1.txt` 复制为 `%APPDATA%/Rime/scripts/fugui_aux.txt`，在 Rime 目录运行 `python scripts/apply_fugui_aux.py` 重写 8 本词库辅码，再部署
+7. 同步 Rime（两样都要）：① 拆解提示 `python tools/export_chaifen.py --sync-rime --deploy`；② 码表辅码快照——把 `码表/富贵码-v0.2.txt` 复制为 `%APPDATA%/Rime/scripts/fugui_aux.txt`，在 Rime 目录运行 `python scripts/apply_fugui_aux.py` 重写 8 本词库辅码，再部署
 8. Rime 仓库提交（`git commit`）并推送到远端（`git push origin main`，status 不显示 ahead 才算完）
 9. 日常试打，问题记 `docs/02-设计流程/试打记录.md`
 
@@ -228,7 +228,7 @@ python tools/export_chaifen.py --sync-rime --deploy
 富贵码的码字母来自「块名称的声母 + 零声母首字母」，换双拼/全拼方案时只换键位字母；
 拆字、取码、行列顺序与优先级不变。共覆盖 16 个方案（万象 PRO 的 15 个内置方案 + 小鹤双拼）：
 
-- 小鹤双拼（zh→V ch→I sh→U）：原表就是它；派生表里也会有 `富贵码-v0.1-小鹤.txt` 这份同键位副本。
+- 小鹤双拼（zh→V ch→I sh→U）：原表就是它；派生表里也会有 `富贵码-v0.2-小鹤.txt` 这份同键位副本。
 - 会改字母的 8 个：全拼（zh→Z ch→C sh→S）、智能ABC（A/E/V）、紫光（U/A/I）、
   拼音加加（V/U/I）、大牛（O/I/U）、首道（V/I/E）、乱序17（另改 c/k/p/r/s/z 与零声母）、
   汉心龙（全部声母换键）。
@@ -249,19 +249,19 @@ pwsh -File tools/release.ps1
 #   / 4 只发布（续跑）；结束时停在「按任意键退出」，自动化调用加 -NoPause
 ```
 
-- `派生码表/` 统一存放各声母组的码表并**入库追踪**（多方案共用的小鹤组带 `-通用` 后缀，单方案组就是方案名：`富贵码-v0.1-小鹤-自然码-微软-搜狗-国标-蓝天-万象-自然龙-通用.txt`、`富贵码-v0.1-全拼.txt`、`富贵码-v0.1-智能ABC.txt`…）；
+- `派生码表/` 统一存放各声母组的码表并**入库追踪**（多方案共用的小鹤组带 `-通用` 后缀，单方案组就是方案名：`富贵码-v0.2-小鹤-自然码-微软-搜狗-国标-蓝天-万象-自然龙-通用.txt`、`富贵码-v0.2-全拼.txt`、`富贵码-v0.2-智能ABC.txt`…）；
   `release.ps1` 打包前会重新调用转换刷新它。
 - 打包**按声母分组分开压缩，不合成一个大包**；同键位方案共用一个包，按常见使用热度排序，
   文件名不带时间戳，直接列出包内方案拼音（小鹤最前、自然码其次）：
-  `FuGuiMa-v0.1-XiaoHe-ZiRanMa-WeiRuan-SouGou-GuoBiao-LanTian-WanXiang-ZiRanLong.zip`、
-  `FuGuiMa-v0.1-QuanPin.zip`、`FuGuiMa-v0.1-ZhiNengABC.zip`、`FuGuiMa-v0.1-ZiGuang.zip`、
-  `FuGuiMa-v0.1-PinYinJiaJia.zip`、`FuGuiMa-v0.1-DaNiu.zip`、`FuGuiMa-v0.1-ShouDao.zip`、
-  `FuGuiMa-v0.1-LuanXu17.zip`、`FuGuiMa-v0.1-HanXinLong.zip`；开发快照在版本号后多一段 `-dev`。
+  `FuGuiMa-v0.2-XiaoHe-ZiRanMa-WeiRuan-SouGou-GuoBiao-LanTian-WanXiang-ZiRanLong.zip`、
+  `FuGuiMa-v0.2-QuanPin.zip`、`FuGuiMa-v0.2-ZhiNengABC.zip`、`FuGuiMa-v0.2-ZiGuang.zip`、
+  `FuGuiMa-v0.2-PinYinJiaJia.zip`、`FuGuiMa-v0.2-DaNiu.zip`、`FuGuiMa-v0.2-ShouDao.zip`、
+  `FuGuiMa-v0.2-LuanXu17.zip`、`FuGuiMa-v0.2-HanXinLong.zip`；开发快照在版本号后多一段 `-dev`。
   只出这些方案包，不单独出文档压缩包。
 - 压缩包内容**直接位于根目录**（无顶层文件夹）。每个方案包只带本组的：
   `aux_code/fuguima-<组key>.txt`（小写纯数据 `字=码`，对齐 `rime-lua-aux-code` 插件与手心类导入）、
   `拆解提示/富贵码-拆解提示-三列-<组简称>.txt`、
-  `码表/富贵码-v0.1-<方案名或 多方案名-通用>.txt`（与 `派生码表/` 同名）、
+  `码表/富贵码-v0.2-<方案名或 多方案名-通用>.txt`（与 `派生码表/` 同名）、
   `文档/块查询表-<组简称>.md`、`说明.txt`，以及一个 0 字节无后缀的空白标记文件
   （多方案共用才带 `-通用`，如 `小鹤-自然码-…-通用`；单方案组就叫 `全拼`、`智能ABC` 等）。
 - README、使用说明、一列拆解提示、争议字清单与转换/发布脚本都留在仓库，不随包复制。
@@ -273,7 +273,7 @@ Rime 用户配置目录（Windows 小狼毫）：`%APPDATA%\Rime`——按随包
 
 ## 关联
 
-- [文档总索引](docs/README.md) · [更新记录归档](docs/99-更新记录/README.md) · [拆字规则卡](docs/01-设计理念/09-拆字规则卡.md) · [码表](码表/富贵码-v0.1.txt)
+- [文档总索引](docs/README.md) · [更新记录归档](docs/99-更新记录/README.md) · [拆字规则卡](docs/01-设计理念/09-拆字规则卡.md) · [码表](码表/富贵码-v0.2.txt)
 
 ---
 

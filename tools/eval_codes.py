@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""富贵码 · 阶段 5 评测基线（v0.1）
+"""富贵码 · 阶段 5 评测基线（v0.2）
 
 只读脚本：按《评测口径》跑三套对照（纯双拼 / 自然码原表 / 富贵码）的静态与单字动态基线，
 外加万象词库的二字词纯双拼基线。不修改码表，不做任何 git 操作。
@@ -7,7 +7,7 @@
 用法：
     python tools/eval_codes.py
     python tools/eval_codes.py --rime-dir "C:/Users/Administrator/AppData/Roaming/rime/dicts" \
-        --zrm tools/data/ZRM-wanxiang.txt --fugui 码表/富贵码-v0.1.txt --out docs/02-设计流程/评测报告-v0.1.md
+        --zrm tools/data/ZRM-wanxiang.txt --fugui 码表/富贵码-v0.2.txt --out docs/02-设计流程/评测报告-v0.2.md
 
 口径：
 - 字表：8105 全量；一级 3500 单列（目标分层，候选池始终是 8105 全量）。
@@ -28,8 +28,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA_8105 = ROOT / "tools" / "data" / "8105.tsv"
 DEFAULT_ZRM = ROOT / "tools" / "data" / "ZRM-wanxiang.txt"
-DEFAULT_FUGUI = ROOT / "码表" / "富贵码-v0.1.txt"
-DEFAULT_OUT = ROOT / "docs" / "02-设计流程" / "评测报告-v0.1.md"
+DEFAULT_FUGUI = ROOT / "码表" / "富贵码-v0.2.txt"
+DEFAULT_OUT = ROOT / "docs" / "02-设计流程" / "评测报告-v0.2.md"
 
 
 def norm_syl(s):
@@ -264,7 +264,7 @@ def main():
     # ---------------- 输出报告
     L = []
     A = L.append
-    A("# 阶段 5 · 评测报告 v0.1（首轮基线）\n")
+    A("# 阶段 5 · 评测报告 v0.2（首轮基线）\n")
     A("> 生成脚本：`tools/eval_codes.py`（只读，不修改码表）。")
     A("> 口径见 [评测口径](评测口径.md)；阈值已拍板并全部达标（见口径 §4），本报告只给数字。\n")
     A("## 1. 数据与版本\n")
@@ -274,7 +274,7 @@ def main():
     A(f"| 单字词频 | 万象 `zi.pro.dict.yaml`（{zi_lines} 行，sha256:{sha12(zi_path)}） |")
     A(f"| 词库 | 万象 `jichu.trim.dict.yaml`（{jc_lines} 行，其中 8105 内二字词 {len(words)} 条，sha256:{sha12(jc_path)}） |")
     A(f"| 自然码原表 | `tools/data/ZRM-wanxiang.txt`（`HowcanoeWang/rime-lua-aux-code`，MIT；sha256:{sha12(args.zrm)}） |")
-    A(f"| 富贵码 | `码表/富贵码-v0.1.txt`（sha256:{sha12(args.fugui)}） |")
+    A(f"| 富贵码 | `码表/富贵码-v0.2.txt`（sha256:{sha12(args.fugui)}） |")
     A("")
     A("## 2. 静态覆盖与码长\n")
     A("| 方案 | 8105 覆盖 | 一级 3500 覆盖 | 首选码 1 位 | 首选码 2 位 | 缺码 |")

@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fugui_lib as L
 
 ROOT = L.ROOT
-REPORT_EVAL = ROOT / "docs" / "02-设计流程" / "评测报告-v0.1.md"
+REPORT_EVAL = ROOT / "docs" / "02-设计流程" / "评测报告-v0.2.md"
 RULE_CARD = ROOT / "docs" / "01-设计理念" / "09-拆字规则卡.md"
 
 SKIP_PATH_PARTS = (
@@ -40,8 +40,8 @@ SKIP_PATH_PARTS = (
     "docs/想法暂存",
 )
 AUTO_FILES = {
-    "docs/02-设计流程/评测报告-v0.1.md",
-    "码表/争议字清单-v0.1.md",
+    "docs/02-设计流程/评测报告-v0.2.md",
+    "码表/争议字清单-v0.2.md",
     "块查询表.md",
 }
 SKIP_HEADING_KEYS = ("变更记录", "更新记录", "版本记录", "首轮基线", "历史流水", "历史快照")
@@ -56,7 +56,7 @@ def _read_tsv(path: Path):
 
 
 def parse_eval_report():
-    """从评测报告-v0.1.md 解析统计族表与两张动态表，返回 dict。"""
+    """从评测报告-v0.2.md 解析统计族表与两张动态表，返回 dict。"""
     out = {}
     text = REPORT_EVAL.read_text(encoding="utf-8")
     secs = re.split(r"(?m)^## ", text)
@@ -139,7 +139,7 @@ def compute_facts():
 
     # 码表
     raw = L.CODE_TABLE.read_bytes()
-    put("kb", round(len(raw) / 1024), "码表文件字节数 ÷ 1024 四舍五入", "码表/富贵码-v0.1.txt")
+    put("kb", round(len(raw) / 1024), "码表文件字节数 ÷ 1024 四舍五入", "码表/富贵码-v0.2.txt")
     table = {}
     rows = 0
     for line in raw.decode("utf-8").splitlines():
@@ -149,7 +149,7 @@ def compute_facts():
         ch, code = s.split("=", 1)
         table.setdefault(ch, []).append(code)
         rows += 1
-    put("rows", rows, "码表非注释且含「=」的行数（数据行，不含 6 行注释头）", "码表/富贵码-v0.1.txt")
+    put("rows", rows, "码表非注释且含「=」的行数（数据行，不含 6 行注释头）", "码表/富贵码-v0.2.txt")
     put("chars", len(table), "码表数据行中「字」去重数", "同上")
     put("avg", f"{rows / max(len(table), 1):.2f}", "数据行数 ÷ 有码字数（保留两位）", "同上")
     put("pref1", sum(1 for v in table.values() if len(v[0]) == 1), "每字首行码长度为 1 的字数", "同上")
@@ -176,7 +176,7 @@ def compute_facts():
     m = re.search(r"生成来源：笔画字\s*(\d+)、字表直用\s*(\d+)、IDS 算法\s*(\d+)、人工覆盖\s*(\d+)、独体字笔画暂定\s*(\d+)、偏僻块单码\s*(\d+)", disp)
     for key, name, idx in (("src_bihua", "笔画字", 1), ("src_base", "字表直用", 2), ("src_ids", "IDS 算法", 3),
                            ("src_override", "人工覆盖", 4), ("src_atom", "独体字笔画暂定", 5), ("src_pp", "偏僻块单码", 6)):
-        put(key, m.group(idx) if m else "?", f"争议字清单「生成来源」一段的{name}数", "码表/争议字清单-v0.1.md")
+        put(key, m.group(idx) if m else "?", f"争议字清单「生成来源」一段的{name}数", "码表/争议字清单-v0.2.md")
 
     # 评测报告
     ev = parse_eval_report()
@@ -186,7 +186,7 @@ def compute_facts():
             for k, desc in (("families", "重码族数"), ("syllables", "涉及音节数"), ("chars", "涉及字数"),
                             ("pct", "涉及字数占 8105 比例（评测报告原值）"), ("f2", "2 字族数"),
                             ("f3", "3 字族数"), ("f4", "≥4 字族数")):
-                put(f"{who}_dup_{k}", d[k], f"评测报告 §3 静态同音重码族表：{wname}·{desc}", "docs/02-设计流程/评测报告-v0.1.md")
+                put(f"{who}_dup_{k}", d[k], f"评测报告 §3 静态同音重码族表：{wname}·{desc}", "docs/02-设计流程/评测报告-v0.2.md")
     scope_name = {"all": "全量 8105", "lv1": "一级 3500"}
     for scope in ("all", "lv1"):
         for digit in ("1", "2"):
@@ -196,12 +196,12 @@ def compute_facts():
             for k, desc in (("sample", "样本字数"), ("pref", "+%s 位首选率" % digit), ("t3", "前 3 命中率"),
                             ("t5", "前 5 命中率"), ("flip", "翻页率(>5)"), ("avg", "平均候选数")):
                 put(f"fu_{scope}_{digit}_{k}", d[k], f"评测报告「{scope_name[scope]}」动态表：富贵码 {digit} 位·{desc}",
-                    "docs/02-设计流程/评测报告-v0.1.md")
+                    "docs/02-设计流程/评测报告-v0.2.md")
             d = ev.get(f"zrm_{scope}_{digit}")
             if d:
                 for k, desc in (("pref", "+%s 位首选率" % digit), ("flip", "翻页率(>5)")):
                     put(f"zrm_{scope}_{digit}_{k}", d[k], f"评测报告「{scope_name[scope]}」动态表：自然码 {digit} 位·{desc}",
-                        "docs/02-设计流程/评测报告-v0.1.md")
+                        "docs/02-设计流程/评测报告-v0.2.md")
     return facts, formulas
 
 

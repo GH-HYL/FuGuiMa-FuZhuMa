@@ -89,7 +89,7 @@ def main(argv=None):
     print("源表预检通过。")
 
     # 1) 记住 baseline 的派生文件（用于差异）
-    old_code_raw = git_show_text(args.baseline, "码表/富贵码-v0.1.txt")
+    old_code_raw = git_show_text(args.baseline, "码表/富贵码-v0.2.txt")
     old_code = load_code_map_from_text(old_code_raw) if old_code_raw else None
     old_hint_raw = git_show_text(args.baseline, "tools/chaifen/富贵码-拆解提示-三列.txt")
     if old_hint_raw is None:
