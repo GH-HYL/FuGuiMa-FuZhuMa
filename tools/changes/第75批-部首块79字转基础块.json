@@ -1,0 +1,1048 @@
+{
+  "batch": "75",
+  "title": "79个“虽是部首但常人当普通块”的字块移出部首表、归为基础块（整字单位）",
+  "reason": "2026-12-26 用户定：按最新基础块表第一列挑出 79 个虽是部首但常人当普通块也能理解的字块，批准移出部首表；拆字辅助码仍把它们视为基础块（整字单位）。合并格里只移普通字、保留部首形（虎移出留虍，卜留⺊，臼留𦥑，片留爿，长留镸）；鼓/黍/兀/么 原先不在基础表，补入整字单位并沿用原码；鼎/弋 已是整字单位，只从偏旁表删行。码表与码表后统计按用户要求暂不动。",
+  "operations": [
+    {
+      "op": "base_update",
+      "char": "比",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "匕",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "鼻",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "卜",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "豆",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "斗",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "而",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "非",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "甘",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "高",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "艮",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "骨",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "谷",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_add",
+      "row": {
+        "基础字": "鼓",
+        "全拼": "gu",
+        "块键": "G",
+        "类别": "整字单位",
+        "自身拆法": "十+支",
+        "自身两码": "UV",
+        "自身反序": "VU",
+        "状态": "✅ 已定",
+        "备注": "2026-12-26 第75批：移出偏旁表改基础块；自身拆法沿用 十+支 UV/VU（码不变）"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "瓜",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "鬼",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "龟",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "黑",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "虎",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "黄",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "辰",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "臣",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "赤",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "几",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "己",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "角",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "斤",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "臼",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "韭",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "隶",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "龙",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "鹿",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "卤",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "麦",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "毛",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "矛",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "面",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "母",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "皮",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "片",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "齐",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "青",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "肉",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "色",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "舌",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "身",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "生",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "氏",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "矢",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "首",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "鼠",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_add",
+      "row": {
+        "基础字": "黍",
+        "全拼": "shu",
+        "块键": "U",
+        "类别": "整字单位",
+        "自身拆法": "禾+氺(水)",
+        "自身两码": "HU",
+        "自身反序": "UH",
+        "状态": "✅ 已定",
+        "备注": "2026-12-26 第75批：移出偏旁表改基础块；自身拆法沿用 禾+氺(水) HU/UH（码不变）"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "瓦",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "韦",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "无",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_add",
+      "row": {
+        "基础字": "兀",
+        "全拼": "wu",
+        "块键": "W",
+        "类别": "整字单位",
+        "自身拆法": "一+儿",
+        "自身两码": "HE",
+        "自身反序": "EH",
+        "状态": "✅ 已定",
+        "备注": "2026-12-26 第75批：移出偏旁表改基础块（原附形归尢）；自身拆法沿用 一+儿 HE/EH（码不变）"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "夕",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "西",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "香",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "辛",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "血",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "牙",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "业",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "音",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "酉",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "玉",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_add",
+      "row": {
+        "基础字": "么",
+        "全拼": "yao",
+        "块键": "Y",
+        "类别": "整字单位",
+        "自身拆法": "丿+厶",
+        "自身两码": "PS",
+        "自身反序": "SP",
+        "状态": "✅ 已定",
+        "备注": "2026-12-26 第75批：移出偏旁表改基础块（读 yāo，通幺）；自身拆法沿用 丿+厶 PS/SP（码不变）"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "止",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "至",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "支",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "舟",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "士",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "巳",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "长",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "里",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "自",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "base_update",
+      "char": "干",
+      "fields": {
+        "类别": "整字单位"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "比"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "匕"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "鼻"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "卜"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "鼎"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "豆"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "斗"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "而"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "非"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "甘"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "高"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "艮"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "骨"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "谷"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "鼓"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "瓜"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "鬼"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "龟"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "黑"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "虎"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "黄"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "辰"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "臣"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "赤"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "几"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "己"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "角"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "斤"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "臼"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "韭"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "隶"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "龙"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "鹿"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "卤"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "麦"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "毛"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "矛"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "面"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "母"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "皮"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "片"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "齐"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "青"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "肉"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "色"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "舌"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "身"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "生"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "氏"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "矢"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "首"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "鼠"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "黍"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "瓦"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "韦"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "无"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "兀"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "夕"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "西"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "香"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "辛"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "血"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "牙"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "业"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "弋"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "音"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "酉"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "玉"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "么"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "止"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "至"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "支"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "舟"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "士"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "巳"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "长"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "里"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "自"
+      }
+    },
+    {
+      "op": "rad_remove",
+      "match": {
+        "偏旁": "干"
+      }
+    }
+  ]
+}
