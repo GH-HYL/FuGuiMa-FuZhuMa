@@ -3,8 +3,9 @@
 """富贵码 · 生僻字标音表自动同步（tools/data/生僻字标音.tsv）
 
 范围（都是「能是一个字的块」，且不是 8105 一级常用字）：
-1. 基础拆解字表里 8105 等级为二级/三级的字；
-2. 偏僻部件表里能成字的块（在 8105 内，或 方式 不是「近似…」）。
+1. 基础拆解字表里当块名称（「名称」列，空＝基础字本身）是 8105 二/三级字的；
+2. 偏僻部件表里当块名称（「名称」列）是成字块（在 8105 内，或 方式 不是「近似…」）且非一级的。
+提示第三列注音是按「当块名称」拼的（如 豸 名称为 犬 → 注 犬，不注 豸），所以这里也按名称取。
 
 规则：
 - 表里已有的读音原样保留（人工改过不会被覆盖）；
@@ -39,15 +40,15 @@ def needed_chars():
     out = {}
     _, pp_rows = L.read_tsv(L.PP_TSV)
     for r in pp_rows:
-        c, way = r["部件"], r["方式"].strip()
-        is_char = (c in levels) or (not way.startswith("近似"))
-        if is_char and levels.get(c) != 1:
-            out.setdefault(c, "偏僻表")
+        glyph, nm, way = r["部件"], (r.get("名称") or "").strip() or r["部件"], r["方式"].strip()
+        is_char = (glyph in levels) or (not way.startswith("近似"))
+        if is_char and levels.get(nm) != 1:
+            out.setdefault(nm, "偏僻表")
     _, base_rows = L.read_tsv(L.BASE_TSV)
     for r in base_rows:
-        c = r["基础字"]
-        if c in levels and levels[c] != 1:
-            out.setdefault(c, "基础表")
+        nm = (r.get("名称") or "").strip() or r["基础字"]
+        if nm in levels and levels[nm] != 1:
+            out.setdefault(nm, "基础表")
     return out
 
 

@@ -652,7 +652,9 @@ def build_hints(order, table, blocks_map, source):
         pp_name[r["部件"]] = r["名称"]
     base_rows = {r["基础字"]: r for r in read_tsv(BASE_TSV)}
     base_set = set(base_rows)
-    name_set = set(rad_name.values()) | set(pp_name.values()) | base_set
+    # 基础表的「名称」列＝当块名称（近似名/别名），空＝与基础字相同；移表不改当块名称（第79批）
+    base_name = {c: r.get("名称", "").strip() for c, r in base_rows.items() if r.get("名称", "").strip()}
+    name_set = set(rad_name.values()) | set(pp_name.values()) | base_set | set(base_name.values())
 
     hint_pinyin = {}
     if PINYIN_TSV.exists():
@@ -668,6 +670,9 @@ def build_hints(order, table, blocks_map, source):
         return name + hint_pinyin.get(name, "")
 
     def disp_block(c):
+        # 基础表的当块名称优先（近似名/别名，如 豸→犬 Q、尢→尤 Y）：当块怎么叫、注什么音只看名称，与它在哪张表无关
+        if base_name.get(c):
+            return hint_name(base_name[c])
         # 基础表与偏旁表冲突的三字（已/巳/士）：第三列按基础表名称（R7）
         if c in ("已", "巳", "士"):
             return c
@@ -730,7 +735,7 @@ def build_hints(order, table, blocks_map, source):
             if not cand:
                 continue
             if cand in base_set:
-                return hint_name(cand)
+                return hint_name(base_name.get(cand, cand))
             if cand in rad_name or cand in pp_name:
                 return hint_name(rad_name.get(cand) or pp_name.get(cand))
         if head in name_set:

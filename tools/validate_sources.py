@@ -93,6 +93,9 @@ def validate(sources_only: bool = False, check_rime: bool = False):
             err(f"{tag} 不在 8105 字表内（仅 丷/⺍ 两个基础部件例外）")
         if not L.KEY_RE.fullmatch(r["块键"]):
             err(f"{tag} 块键非法：{r['块键']!r}")
+        nm = r.get("名称", "").strip()
+        if nm and len(nm) != 1:
+            err(f"{tag} 名称须为单字（空=与基础字相同）：{r['名称']!r}")
         base_keys[ch] = r["块键"]
         if not L.CODE_RE.fullmatch(r["自身两码"]):
             err(f"{tag} 自身两码非法：{r['自身两码']!r}")

@@ -503,8 +503,8 @@ for r in rad:
     if bp and bp["块键"] != key:
         override_from = key
         key = bp["块键"]
-        nm = g
-        plain = bp["全拼"]
+        nm = (bp.get("名称") or "").strip() or g
+        plain = bp["全拼"] if nm == g else None
     nm_py = name_reading(nm, plain)
     orig_py = rad_orig_py(g, nm, nm_py)
     reason, z = rad_reason(r, key, orig_py, override_from)
@@ -528,8 +528,8 @@ for r in rad:
     if bp and bp["块键"] != key:
         override_from = key
         key = bp["块键"]
-        nm = g
-        plain = bp["全拼"]
+        nm = (bp.get("名称") or "").strip() or g
+        plain = bp["全拼"] if nm == g else None
     nm_py = name_reading(nm, plain)
     orig_py = rad_orig_py(g, nm, nm_py)
     reason, z = rad_reason(r, key, orig_py, override_from)
@@ -553,11 +553,12 @@ for r in base:
     if use.get(ch, 0) <= 0:
         continue
     py_plain = r["全拼"]
-    nm_py = name_reading(ch, py_plain)
+    nm = (r.get("名称") or "").strip() or ch      # 当块名称（近似名/别名）；空＝基础字本身
+    nm_py = name_reading(nm, py_plain if nm == ch else None)
     common_pool.append({
-        "ch": ch, "meaning": f"「{ch}」字本身", "name": ch,
+        "ch": ch, "meaning": f"「{ch}」字本身" + ("" if nm == ch else f"（近似叫「{nm}」）"), "name": nm,
         "key": r["块键"], "py": nm_py,
-        "count": use[ch], "note": "本音", "sort_py": strip_marks(nm_py),
+        "count": use[ch], "note": "本音" if nm == ch else f"近似：按「{nm}」取键", "sort_py": strip_marks(nm_py),
     })
 # 一级整取块（一级字里被当块用的；不在三张表的）
 listed = {r["基础字"] for r in base} | {r["部件"] for r in pp} | rad_glyphs
