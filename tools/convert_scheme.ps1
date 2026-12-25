@@ -492,15 +492,15 @@ function Convert-FuguiChaifen3 {
         if ($tab -lt 1) { throw "三列提示行格式不对（缺 TAB）：$line" }
         $ch = $line.Substring(0, $tab)
         $val = $line.Substring($tab + 1)
-        # 格式固定为「组件 键位 名称」：从右往左取最后两个空格，比逐行跑正则快
+        # 格式固定为「字形 键位 名称」：从右往左取最后两个空格，比逐行跑正则快
         $i2 = $val.LastIndexOf(' ')
         $i1 = -1
         if ($i2 -gt 0) { $i1 = $val.LastIndexOf(' ', $i2 - 1) }
-        if ($i1 -lt 0 -or $i2 -lt 0) { throw "三列提示行格式不对（应为 组件 键位 名称）：$line" }
+        if ($i1 -lt 0 -or $i2 -lt 0) { throw "三列提示行格式不对（应为 字形 键位 名称）：$line" }
         $comp = $val.Substring(0, $i1)
         $oldKey = $val.Substring($i1 + 1, $i2 - $i1 - 1)
         $name = $val.Substring($i2 + 1)
-        if (-not $lookup.ContainsKey($oldKey)) { throw "三列提示行格式不对（应为 组件 键位 名称）：$line" }
+        if (-not $lookup.ContainsKey($oldKey)) { throw "三列提示行格式不对（应为 字形 键位 名称）：$line" }
         $newKey = [string]$lookup[$oldKey]
         $dataLines++
         if ($newKey -ne $oldKey) { $changedLines++ }

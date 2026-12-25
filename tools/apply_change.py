@@ -176,7 +176,7 @@ def _parse_code_table(path: Path):
 
 
 def _parse_hint_blocks(path: Path):
-    """读三列拆解提示 → blocks[字]=组件串（如 势→执力）"""
+    """读三列拆解提示 → blocks[字]=字形串（如 势→执力）"""
     out = {}
     if not path.exists():
         return out

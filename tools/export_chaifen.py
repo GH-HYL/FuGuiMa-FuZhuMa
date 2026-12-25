@@ -9,7 +9,7 @@
     python tools/export_chaifen.py --rime-dir D:/Rime --sync-rime
 
 说明：
-- 三列完整版（字<TAB>组件 键位 名称）只作工具区归档：tools/chaifen/富贵码-拆解提示-三列.txt
+- 三列完整版（字<TAB>字形 键位 名称）只作工具区归档：tools/chaifen/富贵码-拆解提示-三列.txt
 - 一列版（字<TAB>名称字，即三列的第 3 列）给 Rime：tools/chaifen/富贵码-拆解提示-一列.txt
 - Rime 的 lua/data/chaifen.txt 只能由本脚本从一列版复制，不手改。
 """
@@ -28,7 +28,7 @@ DEFAULT_DEPLOYER = Path(r"C:\Program Files\Rime\weasel-0.18.0\WeaselDeployer.exe
 
 HEADER_1COL = [
     "# 富贵码 · 拆解提示（Rime super_replacer 用；只保留第三列：咱们的汉字名称）",
-    "# 格式：字<TAB>名称字（如 打→手丁、是→日足）；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
+    "# 格式：字<TAB>名称字（如 打→手丁、是→日足；名称不是一级常用字时紧贴名音，如 剑→佥qiān刀）；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
 ]
 
 
@@ -89,7 +89,7 @@ def main(argv=None):
         if len(expected) != 8105:
             print(f"[错误] 三列提示数据行 {len(expected)} != 8105")
             return 1
-        # 检查键重复/空组件
+        # 检查键重复/空字形
         keys = [k for k, _ in expected]
         if len(set(keys)) != len(keys):
             print("[错误] 三列提示有重复字")

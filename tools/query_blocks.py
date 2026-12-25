@@ -8,7 +8,7 @@
 用法：
   python tools/query_blocks.py --has 扌         # 实际用块里，IDS 含「扌」的块（含该块自身=扌）
   python tools/query_blocks.py --has 手         # 换成部件「手」同理
-  python tools/query_blocks.py --list --top 30  # 实际用块按出现次数 Top N
+  python tools/query_blocks.py --list --top 30  # 实际用块按用字数 Top N
   python tools/query_blocks.py --char 势         # 查单个字的码与拆解
 """
 from __future__ import annotations
@@ -36,7 +36,7 @@ def load_ids() -> dict[str, str]:
 
 
 def load_hints():
-    """解析三列拆解提示 → (rows[字]=(组件,码,名称), blocks[块]=次数, where[块]=[例字])"""
+    """解析三列拆解提示 → (rows[字]=(字形,码,名称), blocks[块]=用字数, where[块]=[例字])"""
     p = L.HINTS_FULL
     rows: dict[str, tuple[str, str, str]] = {}
     blocks: collections.Counter[str] = collections.Counter()
@@ -84,7 +84,7 @@ def cmd_has(args):
     print(f"实际拆解块（共 {len(blocks)} 个）中，IDS 含「{target}」的块：{len(hits)} 个")
     if not hits:
         return 0
-    print("| 块 | IDS | 出现次数 | 例字 |")
+    print("| 块 | IDS | 用字数 | 例字 |")
     print("|---|---|---:|---|")
     for b, form, n, ex in hits:
         print(f"| {b} | {form} | {n} | {ex} |")
@@ -94,8 +94,8 @@ def cmd_has(args):
 def cmd_list(args):
     _, blocks, where = load_hints()
     items = blocks.most_common(args.top if args.top > 0 else None)
-    print(f"实际拆解块共 {len(blocks)} 个（出现次数降序，Top {len(items)}）：")
-    print("| 块 | 出现次数 | 例字 |")
+    print(f"实际拆解块共 {len(blocks)} 个（用字数降序，Top {len(items)}）：")
+    print("| 块 | 用字数 | 例字 |")
     print("|---|---:|---|")
     for b, n in items:
         print(f"| {b} | {n} | {''.join(where[b][:8])} |")
@@ -118,7 +118,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="富贵码 · 实际拆解块查询（只读）")
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--has", metavar="部件", help="列出实际用块里 IDS 含该部件（或块本身=该部件）的块")
-    g.add_argument("--list", action="store_true", help="列出实际用块（按出现次数降序）")
+    g.add_argument("--list", action="store_true", help="列出实际用块（按用字数降序）")
     g.add_argument("--char", metavar="字", help="查单个字的码与拆法")
     ap.add_argument("--top", type=int, default=30, help="配合 --list：只显示前 N 个（默认 30，0=全部）")
     args = ap.parse_args(argv)

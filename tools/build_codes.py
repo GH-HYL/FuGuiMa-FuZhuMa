@@ -44,7 +44,7 @@ NO_BLOCK_COMMON_TXT = DATA / "常见整取排除.txt"
 
 # IDS 变体写法 → 表内标准部件（同形异写才归一；不是新的设计裁决）
 IDS_ALIAS = {
-    # 䒑（丷+一）不单独映射，走 IDS 自动拆 丷+一（丷=八 B）
+    # 䒑（丷+一）不单独映射，走 IDS 自动拆 丷+一（丷=点 D）
     "𠤎": "匕",   # 化/叱 的右旁，匕 的异写
     "㣺": "心",   # 心字底（恭/慕/添/舔/忝…）的 IDS 写法 ⿰小丶 → 心 X
     "丌": "廾",   # 丌 = 一+撇+竖，与 廾 同形（畀/痹/亓/淠/箅；同 鼻=自+廾 先例）
@@ -52,7 +52,7 @@ IDS_ALIAS = {
     "𠦝": "龺",   # 朝 左旁，龺→十 U
     "㐅": "乂",   # 乂 的异写（块表（偏僻块）：乂 只按「叉」I 一码）
     "𧘇": "衣",   # 衣字底（衤/衣 归族）
-    "𭕄": "⺍",   # 学字头的 IDS 写法（块表 ⺍→学 X）
+    "𭕄": "⺍",   # 学字头的 IDS 写法（块表 ⺍=点 D）
     "㇉": "乛",   # 笔画占位符 竖折折钩 → 折 V（丂=一+折；乚 归「钩」G，㇉ 仍归折，改指 乛）
     "𠫓": "亠",   # 𠫓 的 IDS 写作 ⿻一厶 丢了点 → 亠(文 W)（充/弃/育）
     "戶": "户",   # 繁体 戶 是 户 的异写 → 户 H（所=户+斤）
@@ -145,7 +145,7 @@ OVERRIDES = {
     "凫": ["NJ"],  # 不作整块；自身 鸟+几（IDS ④ 丢鸟，人工补）
     "枭": ["NM"],  # 不作整块；自身 鸟+木（IDS ④ 丢鸟，人工补）
     "袅": ["NY"],  # 不作整块；自身 鸟+衣（IDS ④ 丢鸟，人工补）
-    # 旧表 7 字「只改自身两码、作块键不变」——这里用 OVERRIDES 给自身两块
+    # 旧表 7 字「只改自身两码、当块时键不变」——这里用 OVERRIDES 给自身两块
     "廿": ["CH"],  # 草+横（不作块：作块按草字头 艹 C，见 IDS_ALIAS）
     "丏": ["GU"],  # 丐+竖（作块仍 丐 G）
     "卅": ["IH"],  # 川+横（作块仍 草 C）
@@ -422,13 +422,13 @@ class Coder:
             if ini in ZH_INITIAL:
                 key = ZH_INITIAL[ini]
             else:
-                # 零声母（a/o/e 开头）：取拼音首字母当块键（er→E、ai/an/ao/ang→A、e/en/eng→E、o/ou→O）
+                # 零声母（a/o/e 开头）：取拼音首字母当键（er→E、ai/an/ao/ang→A、e/en/eng→E、o/ou→O）
                 key = (ini[0] if ini else lazy_pinyin(ch)[0][0]).upper()
             self._py[ch] = key
         return self._py[ch]
 
     def resolve(self, comp, depth, unknown, trail):
-        """把一个 IDS 组件解析成 0..n 个可认块 [(char, keys, kind)]"""
+        """把一个 IDS 字形解析成 0..n 个可认块 [(char, keys, kind)]"""
         comp = IDS_ALIAS.get(comp, comp)
         if comp in EDGE_SPLIT:
             head_c, tail_c = EDGE_SPLIT[comp]
@@ -568,7 +568,7 @@ OVERRIDE_DISP = {
     "亏": "二折",
 }
 
-# 人工覆盖字第 1 列的组件原字形（对照 OVERRIDE_DISP；非 BMP 字形由 safe_glyph 留空格）
+# 人工覆盖字第 1 列的字形（对照 OVERRIDE_DISP；非 BMP 字形由 safe_glyph 留空格）
 OVERRIDE_GLYPH = {
     "在": "𠂇土",
     "存": "𠂇子",
@@ -628,7 +628,7 @@ def make_hint_ctx(char_rows, block_name, name_py, levels):
         return hint_name(block_name.get(c, c))
 
     def safe_glyph(g):
-        """组件原字形：非 BMP（扩展区）字形通常显示不了 → 留一个空格占位，不取近似。"""
+        """字形原形：非 BMP（扩展区）字形通常显示不了 → 留一个空格占位，不取近似。"""
         if not g:
             return " "
         return "".join(ch if ord(ch) <= 0xFFFF else " " for ch in g)
@@ -718,11 +718,11 @@ def make_hint_ctx(char_rows, block_name, name_py, levels):
 
 
 def build_hints(order, table, blocks_map, source, char_rows, block_name, name_py, levels):
-    """生成 码表/富贵码-拆解提示.txt：字<TAB>组件 键位 咱们的汉字（三列；纯富贵码自己的数据，不引用别的方案）。
+    """生成 码表/富贵码-拆解提示.txt：字<TAB>字形 键位 名称（三列；纯富贵码自己的数据，不引用别的方案）。
 
-    - 第 1 列 组件：拆出来的字块原字形（扌/龰/⺍/亻/⺈ 等）；字形显示不了（扩展区等）留空格，不拿近似字顶替。
+    - 第 1 列 字形：拆出来的字块原字形（扌/龰/⺍/亻/⺈ 等）；字形显示不了（扩展区等）留空格，不拿近似字顶替。
     - 第 2 列 键位：富贵码两码（首选码）。
-    - 第 3 列 咱们的汉字：富贵码对应的正经名称字（扌→手、龰→足、⺍→点、亻→人、丷→点…），不显示变体组件。
+    - 第 3 列 名称：富贵码对应的正经名称字（扌→手、龰→足、⺍→点、亻→人、丷→点…），不显示变体字形。
     """
     base_rows = {r["字"]: r for r in char_rows if r["规则"] == "自身拆法"}
     ctx = make_hint_ctx(char_rows, block_name, name_py, levels)
@@ -732,12 +732,12 @@ def build_hints(order, table, blocks_map, source, char_rows, block_name, name_py
 
     lines = [
         "# 富贵码 · 拆解提示（供 Rime 超级注释 / super_replacer 的 chaifen 规则使用）",
-        "# 格式：字<TAB>组件 键位 咱们的汉字（三列，空格分开；键位=首选码）",
-        "# 第 1 列 组件：拆出来的两块原字形（扌/龰/⺍/亻/⺈…；显示不了的扩展区字形留空格）；第 2 列 键位：富贵码两码；第 3 列 咱们的汉字：富贵码对应的正经名称字（扌→手、龰→足、⺍→点、亻→人、丷→点；笔画显示 横/竖/撇/点/捺/折/钩）；生僻块在块名后紧贴带声调拼音（如 佥qiān、隹zhuī），中间无空格",
+        "# 格式：字<TAB>字形 键位 名称（三列，空格分开；键位=首选码）",
+        "# 第 1 列 字形：拆出来的两块原字形（扌/龰/⺍/亻/⺈…；显示不了的扩展区字形留空格）；第 2 列 键位：富贵码两码；第 3 列 名称：富贵码对应的正经名称字（扌→手、龰→足、⺍→点、亻→人、丷→点；笔画显示 横/竖/撇/点/捺/折/钩）；名称不是一级常用字时紧贴名音（如 佥qiān、隹zhuī），中间无空格",
     ]
     one_lines = [
         "# 富贵码 · 拆解提示（Rime super_replacer 用；只保留第三列：咱们的汉字名称）",
-        "# 格式：字<TAB>名称字（如 打→手丁、是→日足；生僻块后紧贴带调拼音，如 剑→佥qiān刀）；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
+        "# 格式：字<TAB>名称字（如 打→手丁、是→日足；名称不是一级常用字时紧贴名音，如 剑→佥qiān刀）；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
     ]
     n = 0
     for ch in order:
@@ -751,7 +751,7 @@ def build_hints(order, table, blocks_map, source, char_rows, block_name, name_py
             raw = (OVERRIDE_GLYPH.get(ch) or disp)
             raw = safe_glyph(raw)
         elif src == "bihua":
-            # 笔画字：拆解提示第一列（组件）与第三列（名称）都显示字本身
+            # 笔画字：拆解提示第一列（字形）与第三列（名称）都显示字本身
             raw = disp = ch
         elif src == "base":
             row = base_rows[ch]
@@ -858,10 +858,10 @@ def main():
     lines = [
         "# name: 富贵码 v0.1",
         "# 字表: 通用规范汉字表 8105（一级 3500 / 二级 3000 / 三级 1605）",
-        "# 规则: 两码制（首+尾；笔画字取第一笔+第二笔笔画码，单笔字一位），两码并收反序行；别名/多音自由混搭",
+        "# 规则: 两码制（首+尾；笔画字取第一笔+第二笔笔画码，单笔字一位），两码并收反序行；多音两收（并收键）",
         "# 生成: tools/build_codes.py（勿手改；改表/规则后重跑）",
         "# 拆字底稿: cjkvi-ids / CHISE IDS（GPLv2，仅作初稿底稿；分发前核许可）",
-        "# 格式: 字=码；一字多行按优先级：首尾 → 反序 → 判断码/别名",
+        "# 格式: 字=码；一字多行按优先级：首尾 → 反序 → 判断码 / 第二编码",
     ]
     for ch in order:
         for c in table.get(ch, []):
@@ -921,7 +921,7 @@ def main():
     rep.append("`" + " ".join(f"{ch}:{table[ch][0]}" for ch in single_lv1) + "`\n")
 
     rep.append("## 4. 未识别部件（算法跳过/忽略的块）Top 30\n")
-    rep.append("出现次数 = 受影响的 8105 字头数（含嵌套展开）；一级列 = 一级字里受影响的字数。\n")
+    rep.append("影响字数 = 受影响的 8105 字头数（含嵌套展开）；一级列 = 一级字里受影响的字数。\n")
     rep.append("| 部件 | 影响字数 | 一级字 | 例字（一级） | 生成器处理 / 建议 |")
     rep.append("|---|---|---|---|---|")
     for comp, chs in sorted(unknown_chars.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:30]:
@@ -942,7 +942,7 @@ def main():
     rep.append("  - `𧘇` → 衣（`Y`）：衣字底")
     rep.append("  - 子树 `⿰𠄌⿺乀丿` → 衣（`Y`）：IDS 里拆散的衣字底（丧/展/畏），第一眼就是一整个衣")
     rep.append("- 其余未识别部件**不硬凑**：跳过，只用认得出的块定首尾（规则卡 R6）。")
-    rep.append("- `阝` 已收进块表（归类=偏旁块，名称 耳 `E`），不再靠别名。\n")
+    rep.append("- `阝` 已收进块表（归类=偏旁块，名称 耳 `E`），不再靠别的多码来源。\n")
 
     rep.append("## 6. 无码字与人工暂定\n")
     if unresolved:
@@ -962,7 +962,7 @@ def main():
         rep.append("- 偏僻块单码（该字本身就在偏僻部件表，按表键整字单码）：" + "、".join(f"{ch}=`{table[ch][0]}`" for ch in pp_used) + "。")
     rep.append("- 判断码 / 第二编码：`赢` + `WB`/`BW`、`嬴` + `WN`/`NW`；`卿` 默认 `ME`/`EM` + 第二编码 `MG`/`GM`（艮 `G`，与 卯 `ME` 重码时区分；原码保留）；`曳` 默认 `RG`/`GR`（日+钩） + 第二编码 `RP`/`PR`（日+撇）；`辩`/`辫`/`辨` 默认 `XX` + 判断码 `XY`/`YX`（言）、`XS`/`SX`（丝）、`XD`/`DX`（刀）。")
     rep.append("- 字典行不作块：块表 作块=否 的 糸/攴/髟 只供查阅，生成器按 EDGE_SPLIT / COMPONENT_EXPAND / IDS 拆；`殳` 非常用字，按 `几`+`又` 拆（殷=`YY`、般=`VY`、投=`UY`…）。")
-    rep.append("- 多音块键已两收（块表「并收键」列）：`曾`（`C`/`Z`）、`重`（`V`/`I`）、`乐`（`L`/`Y`）；其余多音块/多音字待按 R10 逐个确认（长 只留 cháng→I）。")
+    rep.append("- 多音块已两收（块表「并收键」列）：`曾`（`C`/`Z`）、`重`（`V`/`I`）、`乐`（`L`/`Y`）；其余多音块/多音字待按 R10 逐个确认（长 只留 cháng→I）。")
 
     OUT_REPORT.write_text("\n".join(rep) + "\n", encoding="utf-8")
 

@@ -298,7 +298,7 @@ def validate(sources_only: bool = False, check_rime: bool = False):
                 err(f"OVERRIDES 的 {ch} 已在字表笔画行（笔画字一律走笔画规则，OVERRIDES 不生效）")
         for ch in getattr(B, "EXTRA_CODES", {}):
             if ch in bihua_codes:
-                err(f"EXTRA_CODES 的 {ch} 已在字表笔画行（笔画字的码由笔画字表定，不再叠加附加码）")
+                err(f"EXTRA_CODES 的 {ch} 已在字表笔画行（笔画字的码由字表笔画行定，不再叠加附加码）")
     except Exception as e:
         err(f"生成器配置检查失败（导入 build_codes）：{e}")
 
