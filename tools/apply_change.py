@@ -2,8 +2,8 @@
 """富贵码 · 字块变更单执行器（唯一允许改源表/排除清单的入口）
 
 用法：
-    python tools/apply_change.py tools/changes/第58批-示例.json --dry-run
-    python tools/apply_change.py tools/changes/第58批-示例.json
+    python tools/apply_change.py tools/changes/第XX批-示例.json --dry-run
+    python tools/apply_change.py tools/changes/第XX批-示例.json
 
 变更单（JSON）格式：
 {

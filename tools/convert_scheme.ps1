@@ -38,7 +38,7 @@
 说明：
   - 源表固定按小鹤键位（V=zh、I=ch、U=sh）解读；重复转换请始终从原表转，
     不要拿已经转过的文件再转。
-  - 键位对照取自万象 PRO 的 wanxiang_algebra.yaml（2026-12-24 核对）。
+  - 键位对照取自万象 PRO 的 wanxiang_algebra.yaml）。
   - 本脚本也被 tools\release.ps1 点源复用（Get-FuguiSchemes / Build-FuguiAllDerived /
     Convert-FuguiTable / Convert-FuguiChaifen3 / Convert-FuguiBlockTable / Convert-FuguiPlainLower）。
 #>

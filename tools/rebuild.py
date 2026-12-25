@@ -6,7 +6,7 @@
     python tools/rebuild.py --eval         # 另重算阶段 5 评测报告（改码/改笔画后必跑）
     python tools/rebuild.py --baseline main
     python tools/rebuild.py --check-determinism   # 连跑两次生成并核对产物字节一致
-    python tools/rebuild.py --diff-out tools/reports/第58批-差异.md
+    python tools/rebuild.py --diff-out tools/reports/差异.md
 
 顺序固定，任何一步失败立即停（不拿有错的产物继续）：
 1. validate_sources.py --sources-only

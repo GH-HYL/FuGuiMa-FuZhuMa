@@ -1,7 +1,7 @@
 # 富贵码
 
 > **一套可用于多种双拼/全拼方案的辅助码。** 提供 16 个常用方案的键位版本（小鹤、自然码、搜狗、微软、全拼等，按声母键位分组）。码表是通用 `字=码` 纯文本，随包提供 Rime 小狼毫 + 万象 PRO 配置，其他输入法可按各自辅助码/自定义短语方式导入。
-> 状态：v0.1 · 2026-12-25（第 72 批后）。
+> 状态：v0.1。
 
 一句话定位：**不是把重码率压到极限的音形码，而是在「第一眼看得懂」和「够用」之间取平衡的辅助码。**
 
@@ -201,8 +201,8 @@
 python tools/validate_sources.py --check-rime
 
 # 预演并应用变更单
-python tools/apply_change.py tools/changes/第62批-含扌整取字排除.json --dry-run
-python tools/apply_change.py tools/changes/第62批-含扌整取字排除.json
+python tools/apply_change.py tools/changes/第XX批-xxx.json --dry-run
+python tools/apply_change.py tools/changes/第XX批-xxx.json
 
 # 重建码表 / 校验确定性 / 跑阶段 5 评测
 python tools/rebuild.py --check-determinism --eval --diff-out "$TEMP/rebuild.txt"
