@@ -1,0 +1,20 @@
+{
+  "batch": "81",
+  "title": "拆字自动化方案落地：常见整取排除清单只留 戌",
+  "reason": "依据：规则卡 v2.18「可整取块」＋ docs/03-考量/09-拆字自动化方案与边界.md §1 第 2 条（2026-12-27 用户拍板）：排除清单只留 戌（戌 按 戊+横 走 戊 W）；奈/麻/执/折/拉/择/拍/把/拔/扣/捕/取/最 恢复为可整取块（取 自身=耳+又 EY，作部件整取：聚=取+捺 QN、娶=取+女 QN、最=日+取 RQ、势=执+力 VL、摩=麻+手 MU 等）。",
+  "operations": [
+    {"op": "common_exclude_remove", "char": "奈"},
+    {"op": "common_exclude_remove", "char": "麻"},
+    {"op": "common_exclude_remove", "char": "执"},
+    {"op": "common_exclude_remove", "char": "折"},
+    {"op": "common_exclude_remove", "char": "拉"},
+    {"op": "common_exclude_remove", "char": "择"},
+    {"op": "common_exclude_remove", "char": "拍"},
+    {"op": "common_exclude_remove", "char": "把"},
+    {"op": "common_exclude_remove", "char": "拔"},
+    {"op": "common_exclude_remove", "char": "扣"},
+    {"op": "common_exclude_remove", "char": "捕"},
+    {"op": "common_exclude_remove", "char": "取"},
+    {"op": "common_exclude_remove", "char": "最"}
+  ]
+}

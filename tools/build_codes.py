@@ -11,6 +11,19 @@
     docs/09-块体系/字表.tsv   （一个字一行：自身拆法 / 自身两码 / 自身反序；或 规则=笔画 的笔画字）
     tools/data/8105.tsv       （等级 \t 字）
     tools/data/ids.txt                    （cjkvi-ids 的 CHISE IDS；GPLv2，不入库，脚本会自动下载）
+    tools/data/常见整取排除.txt          （一级常用字里不作整取块的排除清单；现行只留 戌）
+    tools/data/strokes_cache/*.json       （笔顺中心线，单侧未知笔画兜底取末笔/起笔用；hanzi-writer-data，
+                                           不随仓库分发，缺失时按需自动下载）
+    tools/stroke_class.py                 （笔顺中心线 → 七类笔画分类器）
+
+拆字流程（规则卡 §2 / 09-拆字自动化方案）：
+    1. 字表 规则=笔画 / 字表 规则=自身拆法 / OVERRIDES 先走人工表，不进自动拆；
+    2. 其余字把 IDS 树展开成叶子序列（别名 / 子树归一 / 按位置展开 / 非块部件继续拆）；
+    3. 顶层网格（⿰⿲ 横列、⿱⿳ 竖列）整格合并 DP：相邻 ≥2 整格合并成可整取块，
+       合并字顶层运算轴须与网格一致、不得覆盖整字，目标块数最少（两块优先）；
+    4. 单侧未知笔画兜底：尾端未知取该字末笔、首端未知取起笔的七类笔画码（仍受首尾避单笔画约束），
+       中置未知跳过不凑假块；两端都认不出 → 进人工清单，不出单码；
+    5. 收口：trim_stroke_tail 首尾避单笔画，make_codes 取首+尾并收反序行。
 
 输出：
     码表/富贵码-v0.2.txt
@@ -20,11 +33,17 @@
 """
 import csv
 import collections
+import json
 import os
 import re
 import subprocess
 import sys
+import urllib.parse
+import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from stroke_class import classify_char  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "tools" / "data"
@@ -40,6 +59,17 @@ OUT_HINTS_FULL = HINTS_DIR / "富贵码-拆解提示-三列.txt"
 OUT_HINTS_1COL = HINTS_DIR / "富贵码-拆解提示-一列.txt"
 # 常见整取块排除清单（每行一个字；列在清单里的字不再自动作为一级整取块，改按 IDS 继续拆）
 NO_BLOCK_COMMON_TXT = DATA / "常见整取排除.txt"
+# 单侧未知笔画兜底用的笔顺数据（与 ids.txt 同：不随仓库分发，缺失时自动下载缓存）
+STROKES_DIR = DATA / "strokes_cache"
+STROKE_DATA_URL = "https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/{}.json"
+# 七类笔画码 → 兜底块字形（块表里的笔画块：横 一 / 竖 丨 / 撇 丿 / 捺 ㇏ / 折 乛 / 钩 亅 / 点 丶）
+STROKE_CODE_GLYPH = {"H": "一", "U": "丨", "P": "丿", "N": "㇏", "V": "乛", "G": "亅", "D": "丶"}
+# 笔顺数据源缺 / 取不到时的同形推断（人工配置，只用于末笔；已拍板 嶲=崔+撇 CP）
+STROKE_LAST_INFER = {
+    "嶲": "P",  # 末笔同 乃 = 撇（数据源缺）
+    "爔": "D",  # 末笔同 羲 = 点（数据源超时）
+    "𫚭": "G",  # 末笔同 巤 = 竖弯钩（数据源无此扩展区字；尾块避单笔画后仍回退 鱼+叉 YI）
+}
 # ---------------------------------------------------------------- 人工配置
 
 # IDS 变体写法 → 表内标准部件（同形异写才归一；不是新的设计裁决）
@@ -233,11 +263,12 @@ CANDIDATE_SUGGEST = {
     "コ": "CHISE 占位符（非字，例 争/妻/秉/庚/兼/鹿/尹）；未处理字仍忽略（兜 按 白+儿 BE）",
     "②": "CHISE 占位符（笔画/残件，非字）；已按字用 IDS_SUBTREE 处理一部分（祭→XU），未覆盖的字仍忽略",
     "③": "CHISE 占位符（笔画/残件，非字）；已按字用 IDS_SUBTREE 处理（延→JV、留→MT、贸→MB），未覆盖的字仍忽略（卸 的 ③ 在 𦈢 内、按 𠂉+卩 RE）",
-    "④": "CHISE 占位符（笔画/残件，非字）；已按字用 IDS_SUBTREE 处理（旅→FY、派→UY、严→YP），未覆盖的字仍忽略",
+    "④": "CHISE 占位符（笔画/残件，非字）；已按字用 IDS_SUBTREE 处理（旅→FY、派→UY、严→YP），未覆盖的字仍忽略；嶲 尾端未知按末笔撇兜底（崔+撇 CP）",
     "⑤": "CHISE 占位符（笔画/残件，非字）；已按字用 override 处理（段→PY），未覆盖的字仍忽略（假/暇/霞 按 叚≈又、爵 取 寸）",
     "⑥": "CHISE 占位符（笔画/残件，非字）；忽略",
-    "⑦": "CHISE 占位符（笔画/残件，非字）；忽略",
+    "⑦": "CHISE 占位符（笔画/残件，非字）；尾端未知按末笔笔画兜底，避单笔画后回退到前一块（邋/躐/镴/鬣/𫚭 码不变）",
     "⑧": "CHISE 占位符（笔画/残件，非字）；忽略",
+    "乑": "未识别；聚 尾端未知按末笔捺兜底 `取+捺 QN`",
     "㇉": "笔画占位符（竖折折钩）→ 归折 `V`（不再忽略）",
     "㇀": "笔画占位符（提）；忽略",
 }
@@ -351,43 +382,41 @@ OPS2 = set("⿰⿱⿴⿵⿶⿷⿸⿹⿺⿻")
 OPS3 = set("⿲⿳")
 
 
-def parse_ids(form):
-    """IDS 前缀式 → 嵌套列表（只拆到顶层操作符；标注 [GK] 去掉；子树归一先替换）"""
+def op_axis(op):
+    """顶层运算轴：⿰⿲ 横列 H、⿱⿳ 竖列 V、其余（包围/镶嵌/展开）E。"""
+    if op in ("⿰", "⿲"):
+        return "H"
+    if op in ("⿱", "⿳"):
+        return "V"
+    return "E"
+
+
+def parse_tree(form):
+    """IDS 前缀式 → 带运算符的树：('leaf', 字) 或 (op, [子…])（标注 [GK] 去掉；子树归一先替换）"""
     form = re.sub(r"\[[^\]]*\]", "", form)
     for k, v in IDS_SUBTREE.items():
         form = form.replace(k, v)
-    pos = 0
 
     def rec(i):
+        if i >= len(form):
+            raise IndexError
         ch = form[i]
         if ch in OPS2:
             a, j = rec(i + 1)
             b, k = rec(j)
-            return [a, b], k
+            return (ch, [a, b]), k
         if ch in OPS3:
             a, j = rec(i + 1)
             b, k = rec(j)
             c, m = rec(k)
-            return [a, b, c], m
-        return ch, i + 1
+            return (ch, [a, b, c]), m
+        return ("leaf", ch), i + 1
 
     try:
-        tree, end = rec(0)
-        if end != len(form):
-            return None
-        return tree
+        node, end = rec(0)
+        return node if end == len(form) else None
     except (IndexError, RecursionError):
         return None
-
-
-def flatten(tree):
-    out = []
-    for x in tree:
-        if isinstance(x, list):
-            out += flatten(x)
-        else:
-            out.append(x)
-    return out
 
 
 def load_no_block_common():
@@ -405,15 +434,65 @@ def load_no_block_common():
     return out
 
 
+# ---------------------------------------------------------------- 单侧未知笔画兜底（笔顺）
+
+
+def ensure_stroke_data(ch):
+    """取 ch 的笔顺数据 JSON：缓存里有就用；没有则从 hanzi-writer-data 下载。失败返回 None。"""
+    p = STROKES_DIR / f"{ord(ch):X}.json"
+    if p.exists():
+        return p
+    STROKES_DIR.mkdir(parents=True, exist_ok=True)
+    print(f"缺少笔顺数据 {ch}（{p.name}），尝试从网络下载（hanzi-writer-data，不随仓库分发）…")
+    try:
+        url = STROKE_DATA_URL.format(urllib.parse.quote(ch))
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        raw = urllib.request.urlopen(req, timeout=60).read()
+        json.loads(raw.decode("utf-8"))
+        p.write_bytes(raw)
+        return p
+    except Exception:
+        return None
+
+
+_STROKE_CACHE = {}
+
+
+def stroke_code_of(ch, which="last"):
+    """取 ch 末笔 / 起笔归属的七类笔画码：返回 (码, 兜底块字形) 或 None。"""
+    if which == "last" and ch in STROKE_LAST_INFER:
+        code = STROKE_LAST_INFER[ch]
+        return code, STROKE_CODE_GLYPH[code]
+    if ch not in _STROKE_CACHE:
+        _STROKE_CACHE[ch] = None
+        p = ensure_stroke_data(ch)
+        if p is not None:
+            try:
+                out, _n = classify_char(ch, str(STROKES_DIR))
+                _STROKE_CACHE[ch] = out
+            except Exception:
+                _STROKE_CACHE[ch] = None
+    out = _STROKE_CACHE[ch]
+    if not out:
+        return None
+    code = out[-1] if which == "last" else out[0]
+    return code, STROKE_CODE_GLYPH[code]
+
+
 class Coder:
-    def __init__(self, forms, base_keys, rad_keys, pp_keys, lv1, no_block_common=None):
+    """拆字器：IDS 展开成叶子序列 → 顶层网格整格合并 DP → 单侧未知笔画兜底。"""
+
+    def __init__(self, forms, base_keys, rad_keys, pp_keys, lv1, no_block_common=None, order=None):
         self.forms = forms
         self.base_keys = base_keys
         self.rad_keys = rad_keys
         self.pp_keys = pp_keys
         self.lv1 = lv1
         self.no_block_common = no_block_common or set()
+        self._order = order if order is not None else load_8105()[0]
         self._py = {}
+        self._leaf_key = {}
+        self._index = None
 
     def py_key(self, ch):
         if ch not in self._py:
@@ -427,42 +506,240 @@ class Coder:
             self._py[ch] = key
         return self._py[ch]
 
-    def resolve(self, comp, depth, unknown, trail):
-        """把一个 IDS 字形解析成 0..n 个可认块 [(char, keys, kind)]"""
-        comp = IDS_ALIAS.get(comp, comp)
-        if comp in EDGE_SPLIT:
-            head_c, tail_c = EDGE_SPLIT[comp]
-            hb = self.resolve(head_c, depth + 1, unknown, trail + comp)
-            tb = self.resolve(tail_c, depth + 1, unknown, trail + comp)
-            if len(hb) == 1 and len(tb) == 1:
-                return [(comp, [hb[0], tb[0]], "edge")]
-            return hb + tb
-        if comp in COMPONENT_EXPAND:
-            out = []
-            for x in COMPONENT_EXPAND[comp]:
-                out += self.resolve(x, depth + 1, unknown, trail + comp)
-            return out
-        if comp in self.base_keys:
-            return [(comp, self.base_keys[comp], "base")]
-        if comp in self.rad_keys:
-            return [(comp, self.rad_keys[comp], "rad")]
-        if comp in self.pp_keys:
-            return [(comp, self.pp_keys[comp], "pp")]
-        if comp in self.lv1 and comp not in self.no_block_common:
-            k = self.py_key(comp)
+    def is_block(self, c):
+        """是否可整取块：块表 作块=是（整字/偏旁/偏僻块），或一级常用字且不在排除清单。"""
+        c = IDS_ALIAS.get(c, c)
+        if c in EDGE_SPLIT or c in COMPONENT_EXPAND:
+            return False
+        if c in self.base_keys or c in self.rad_keys or c in self.pp_keys:
+            return True
+        if c in self.lv1 and c not in self.no_block_common:
+            return self.py_key(c) != "?"
+        return False
+
+    def keys_of(self, c):
+        c = IDS_ALIAS.get(c, c)
+        if c in EDGE_SPLIT or c in COMPONENT_EXPAND:
+            return []
+        if c in self.base_keys:
+            return list(self.base_keys[c])
+        if c in self.rad_keys:
+            return list(self.rad_keys[c])
+        if c in self.pp_keys:
+            return list(self.pp_keys[c])
+        if c in self.lv1 and c not in self.no_block_common:
+            k = self.py_key(c)
             if k != "?":
-                return [(comp, [k], "common")]
-        form = self.forms.get(comp)
-        if form and depth < MAX_DEPTH and form != comp:
-            tree = parse_ids(form)
-            if tree is not None:
-                out = []
-                for x in flatten(tree):
-                    out += self.resolve(x, depth + 1, unknown, trail + comp)
-                if out:
-                    return out
-        unknown.add(comp)
+                return [k]
         return []
+
+    # ---------- IDS 展开成叶子树 ----------
+    def expand(self, node, depth, unknown):
+        """返回 ('leaf', 字形, 状态 block/edge/unknown) 或 ('node', 运算符, 子节点列表)。
+        - 字典行 EDGE_SPLIT（糸）保留为 edge 叶子，收口时按位置取块；
+        - COMPONENT_EXPAND（耒/攴/阜/黾…）展开成多叶子（∥ 节点，不参与整格合并）；
+        - 可整取块 → block；否则递归拆它的 IDS；仍拆不出 → unknown。"""
+        if node[0] == "leaf":
+            x = IDS_ALIAS.get(node[1], node[1])
+            if x in EDGE_SPLIT:
+                return ("leaf", x, "edge")
+            if x in COMPONENT_EXPAND:
+                chs = [self.expand(("leaf", p), depth + 1, unknown) for p in COMPONENT_EXPAND[x]]
+                return ("node", "∥", chs)
+            if self.is_block(x):
+                return ("leaf", x, "block")
+            form = self.forms.get(x)
+            if form and form != x and depth < MAX_DEPTH:
+                t = parse_tree(form)
+                if t is not None:
+                    if t[0] == "leaf":
+                        return self.expand(t, depth + 1, unknown)
+                    return ("node", t[0], [self.expand(c, depth + 1, unknown) for c in t[1]])
+            unknown.add(x)
+            return ("leaf", x, "unknown")
+        return ("node", node[0], [self.expand(c, depth, unknown) for c in node[1]])
+
+    def flatten_tree(self, tree):
+        """返回叶子 tokens [(字形, 是否块, 状态)] 与节点区间表 [(起, 止, 运算)]。"""
+        toks = []
+        nodes = []
+
+        def walk(n):
+            if n[0] == "leaf":
+                toks.append((n[1], n[2] == "block", n[2]))
+                return len(toks) - 1, len(toks)
+            s = len(toks)
+            for c in n[2]:
+                walk(c)
+            e = len(toks)
+            nodes.append((s, e, n[1]))
+            return s, e
+
+        walk(tree)
+        return toks, nodes
+
+    def leaf_key(self, c):
+        """合并候选块 c 自己的叶子字形序列（其叶子须全是可整取块），作为「长得像什么」的键。"""
+        if c in self._leaf_key:
+            return self._leaf_key[c]
+        self._leaf_key[c] = None
+        form = self.forms.get(c)
+        if not form or form == c:
+            return None
+        t = parse_tree(form)
+        if t is None:
+            return None
+        toks, _ = self.flatten_tree(self.expand(t, 0, set()))
+        if any(not ok for _, ok, _ in toks):
+            return None
+        k = tuple(g for g, _, _ in toks)
+        self._leaf_key[c] = k
+        return k
+
+    def get_index(self):
+        """叶子序列 → 可整取块候选（只收 8105 字；按 一级优先、字序 稳定排序）。"""
+        if self._index is None:
+            idx = collections.defaultdict(list)
+            for c in self._order:
+                if not self.is_block(c):
+                    continue
+                k = self.leaf_key(c)
+                if k and len(k) > 1:
+                    idx[k].append(c)
+            for k in idx:
+                idx[k].sort(key=lambda c: (0 if c in self.lv1 else 1, c))
+            self._index = idx
+        return self._index
+
+    # ---------- 顶层网格整格合并（DP） ----------
+    @staticmethod
+    def leaf_count(n):
+        if n[0] == "leaf":
+            return 1
+        return sum(Coder.leaf_count(c) for c in n[2])
+
+    def grid_of(self, tree):
+        """顶层网格：同轴的 ⿰⿲（横列）或 ⿱⿳（竖列）摊平成格子；包围/镶嵌/展开视为单格。"""
+        if tree[0] != "node":
+            return "E", [tree]
+        axis = op_axis(tree[1])
+        if axis == "E":
+            return "E", [tree]
+
+        def collect(n):
+            out = []
+            for ch in n[2]:
+                if ch[0] == "node" and op_axis(ch[1]) == axis and ch[1] in ("⿰", "⿲", "⿱", "⿳"):
+                    out += collect(ch)
+                else:
+                    out.append(ch)
+            return out
+
+        return axis, collect(tree)
+
+    def partition(self, ch, tree, toks, nodes):
+        """叶子序列 → 段序列：顶层网格内相邻 ≥2 整格合并为可整取块（同轴、不覆盖整字、块数最少）；
+        其余叶子各自成段（block / edge / unknown）。"""
+        n = len(toks)
+        if n == 0:
+            return []
+        idx = self.get_index()
+        glyphs = tuple(g for g, _, _ in toks)
+        node_map = {(s, e) for s, e, _op in nodes}
+        axis, cells = self.grid_of(tree)
+        cell_bounds = [0]
+        for cell in cells:
+            cell_bounds.append(cell_bounds[-1] + Coder.leaf_count(cell))
+        cell_index = {b: k for k, b in enumerate(cell_bounds)}
+
+        span_c = {}
+        if axis != "E":
+            for i in range(n):
+                if i not in cell_index:
+                    continue
+                for j in range(i + 2, n + 1):
+                    # 只能整格边界、至少跨 2 格（把单格本身改认成别的字不算）
+                    if j not in cell_index or cell_index[j] - cell_index[i] < 2:
+                        continue
+                    # 不得覆盖整字（防 亓 一+廾→开 这种整字改认）
+                    if i == 0 and j == n:
+                        continue
+                    if any(st != "block" for _, _, st in toks[i:j]):
+                        continue
+                    okc = []
+                    for c in idx.get(glyphs[i:j], []):
+                        if c == ch:
+                            continue
+                        tc = parse_tree(self.forms.get(c, ""))
+                        if tc is None or tc[0] == "leaf":
+                            continue
+                        if op_axis(tc[0]) == axis:
+                            okc.append(c)
+                    if okc:
+                        span_c[(i, j)] = okc
+
+        # DP：代价 = (块数, 跨原节点合并数, 合并次数) 越小越好；块数最少优先（两块优先）
+        INF = (10 ** 9, 0, 0)
+        best = [INF] * (n + 1)
+        best[n] = (0, 0, 0)
+        choice = {}
+        for i in range(n - 1, -1, -1):
+            opts = [((1 + best[i + 1][0], best[i + 1][1], best[i + 1][2]), ("single", None, i, i + 1))]
+            for j in range(i + 2, n + 1):
+                if (i, j) not in span_c:
+                    continue
+                pen = 0 if (i, j) in node_map else 1
+                for c in span_c[(i, j)]:
+                    opts.append(((1 + best[j][0], pen + best[j][1], 1 + best[j][2]), ("merge", c, i, j)))
+            opts.sort(key=lambda x: x[0])
+            best[i] = opts[0][0]
+            choice[i] = opts[0][1]
+
+        segs = []
+        i = 0
+        while i < n:
+            kind, c, _a, b = choice[i]
+            if kind == "single":
+                g, ok, st = toks[i]
+                segs.append({"glyph": g, "type": st, "char": g if ok else None})
+            else:
+                segs.append({"glyph": c, "type": "merged", "char": c})
+            i = b
+        return segs
+
+    def segs_to_blocks(self, ch, segs):
+        """段序列 → 块序列 [(字形, 键列表, 类别)]。
+        - edge（糸）按位置取块：首块位取 幺、尾块位取 小，只有这一块时取 小，中置两块都留；
+        - 中置未知直接跳过（不凑假块）；首/尾单侧未知取起笔/末笔笔画码兜底（key 为空表示认不出）。"""
+        n = len(segs)
+        raw = []
+        for k, s in enumerate(segs):
+            typ = s["type"]
+            if typ == "edge":
+                head_c, tail_c = EDGE_SPLIT[s["glyph"]]
+                if n == 1:
+                    raw.append((tail_c, self.keys_of(tail_c), "block"))
+                elif k == 0:
+                    raw.append((head_c, self.keys_of(head_c), "block"))
+                elif k == n - 1:
+                    raw.append((tail_c, self.keys_of(tail_c), "block"))
+                else:
+                    raw.extend([(head_c, self.keys_of(head_c), "block"),
+                                (tail_c, self.keys_of(tail_c), "block")])
+            elif typ == "block":
+                raw.append((s["glyph"], self.keys_of(s["glyph"]), "block"))
+            elif typ == "merged":
+                raw.append((s["char"], self.keys_of(s["char"]), "merged"))
+            else:  # unknown
+                if 0 < k < n - 1:
+                    continue
+                got = stroke_code_of(ch, "first" if k == 0 else "last") if n > 1 else None
+                if got:
+                    code, glyph = got
+                    raw.append((glyph, [code], "stroke"))
+                else:
+                    raw.append((s["glyph"], [], "unknown"))
+        return raw
 
     def analyse(self, ch):
         """返回 (blocks, unknowns, status)。blocks 按默认顺序（左→右/上→下/外→内）。"""
@@ -472,30 +749,24 @@ class Coder:
         base_form = self.forms.get(ch)
         if not base_form:
             return None, set(), "无IDS"
-        tree = parse_ids(base_form)
+        tree = parse_tree(base_form)
         if tree is None:
             return None, set(), "IDS解析失败"
         unknown = set()
-        raw = []
-        for x in flatten(tree):
-            raw += self.resolve(x, 0, unknown, ch)
-        # EDGE_SPLIT 块按位置落定：首块位取前者、尾块位取后者，中间块两块都留（不参与首尾取码）
-        blocks = []
-        for i, b in enumerate(raw):
-            if b[2] == "edge":
-                head_b, tail_b = b[1]
-                if len(raw) == 1:
-                    blocks.append(tail_b)
-                elif i == 0:
-                    blocks.append(head_b)
-                elif i == len(raw) - 1:
-                    blocks.append(tail_b)
-                else:
-                    blocks.extend([head_b, tail_b])
-            else:
-                blocks.append(b)
+        expanded = self.expand(tree, 0, unknown)
+        toks, nodes = self.flatten_tree(expanded)
+        if not toks:
+            return None, unknown, "无可用块"
+        segs = self.partition(ch, expanded, toks, nodes)
+        blocks = self.segs_to_blocks(ch, segs)
         if not blocks:
             return None, unknown, "无可用块"
+        # 首/尾仍认不出 → 不出单码，进人工清单
+        if not blocks[0][1] or not blocks[-1][1]:
+            return None, unknown, "首尾认不出（无码）"
+        # 纯笔画码只给字表 规则=笔画 的字：兜底块不能构成整条码
+        if all(b[2] == "stroke" for b in blocks):
+            return None, unknown, "两侧都认不出（无码）"
         return blocks, unknown, "ok"
 
 
@@ -941,7 +1212,7 @@ def main():
     rep.append("  - `㐅` → 乂（`I`）：乂 的异写（块表（偏僻块）：乂 只按「叉」I）")
     rep.append("  - `𧘇` → 衣（`Y`）：衣字底")
     rep.append("  - 子树 `⿰𠄌⿺乀丿` → 衣（`Y`）：IDS 里拆散的衣字底（丧/展/畏），第一眼就是一整个衣")
-    rep.append("- 其余未识别部件**不硬凑**：跳过，只用认得出的块定首尾（规则卡 R6）。")
+    rep.append("- 其余未识别部件**不硬凑**：中置直接跳过；首/尾单侧未知按该字起笔/末笔的七类笔画码兜底（仍受首尾避单笔画约束），两端都认不出进人工清单、不出单码（规则卡 R6）。")
     rep.append("- `阝` 已收进块表（归类=偏旁块，名称 耳 `E`），不再靠别的多码来源。\n")
 
     rep.append("## 6. 无码字与人工暂定\n")

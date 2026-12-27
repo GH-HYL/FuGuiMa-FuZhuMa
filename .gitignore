@@ -1,4 +1,5 @@
 tools/data/ids.txt
+tools/data/strokes_cache/
 release/
 __pycache__/
 *.pyc
