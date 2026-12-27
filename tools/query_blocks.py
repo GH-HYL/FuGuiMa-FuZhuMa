@@ -45,10 +45,11 @@ def load_hints():
         if not line.strip() or line.startswith("#"):
             continue
         ch, rest = line.split("\t", 1)
-        m = re.match(r"\s*(\S*)\s+([A-Z]{1,2})\s+(.*)$", rest)
+        m = re.match(r"\s*(\S*)\s+([A-Z]{1,2}(?:/[A-Z]{1,2})*)\s+(.*)$", rest)
         if not m:
             continue
-        comps, code, names = m.group(1), m.group(2), m.group(3)
+        # 有两套码时每一列用 / 并排，字形列只取首选一套（斜杠前）来统计用字块
+        comps, code, names = m.group(1).split("/", 1)[0], m.group(2), m.group(3)
         rows[ch] = (comps, code, names)
         for b in comps:
             blocks[b] += 1

@@ -186,9 +186,9 @@ def _parse_hint_blocks(path: Path):
         ch, rest = line.split("\t", 1)
         parts = rest.split()
         if len(parts) >= 3:
-            out[ch] = parts[0]
+            out[ch] = parts[0].split("/", 1)[0]  # 两套码每列并排，字形取首选一套
         elif len(parts) >= 1:
-            out[ch] = "" if rest.startswith((" ", "\t")) else parts[0]
+            out[ch] = "" if rest.startswith((" ", "\t")) else parts[0].split("/", 1)[0]
     return out
 
 

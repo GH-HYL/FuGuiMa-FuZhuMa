@@ -328,7 +328,7 @@ def validate(sources_only: bool = False, check_rime: bool = False):
             err(f"码表 {ch} 是笔画字应只出 {want_codes}，实际 {table[ch]}")
 
     # ---------------- 派生：三列 / 一列提示 ----------------
-    hint_re = re.compile(r"^(.*) ([A-Z]{1,2}) (\S+)$")
+    hint_re = re.compile(r"^(.*) ([A-Z]{1,2}(?:/[A-Z]{1,2})*) (\S+)$")
     full = {}
     full_order = []
     if not L.HINTS_FULL.exists():
@@ -341,12 +341,18 @@ def validate(sources_only: bool = False, check_rime: bool = False):
                 err(f"三列提示:{lineno} 缺 TAB：{line!r}")
                 continue
             ch, rest = line.split("\t", 1)
+            # 三列，空格分开；有两套码的字每一列都用 / 并排写两套：口人/冂大 KR/XD 口人/下大
             m = hint_re.match(rest)
             if len(ch) != 1 or not m:
                 err(f"三列提示:{lineno} 格式非法：{line!r}")
                 continue
-            raw, code, disp = m.groups()
-            full[ch] = (raw, code, disp)
+            raw_c, code_c, disp_c = m.groups()
+            raws, codes_c, disps = raw_c.split("/"), code_c.split("/"), disp_c.split("/")
+            if not (len(raws) == len(codes_c) == len(disps)):
+                err(f"三列提示:{lineno} 三列斜杠套数不一致：{line!r}")
+                continue
+            sets = list(zip(raws, codes_c, disps))
+            full[ch] = sets
             full_order.append(ch)
         if full_order != order:
             missing = [c for c in order if c not in full]
@@ -357,11 +363,27 @@ def validate(sources_only: bool = False, check_rime: bool = False):
                 err(f"三列提示多字 {len(extra)} 个：{''.join(extra[:20])}")
             if not missing and not extra and len(full_order) == len(order):
                 err("三列提示顺序与 8105 不一致")
-        for ch, (raw, code, disp) in full.items():
-            if ch in table and table[ch] and code != table[ch][0]:
-                err(f"三列提示 {ch} 键位 {code} != 码表首选 {table[ch][0]}")
-            if not disp.strip():
-                err(f"三列提示 {ch} 第三列为空")
+        for ch, sets in full.items():
+            codes_in_set = [code for (_raw, code, _disp) in sets]
+            for _raw, code, disp in sets:
+                if ch in table and table[ch] and code not in table[ch]:
+                    err(f"三列提示 {ch} 键位 {code} 不在码表 {table[ch]} 里")
+                if not disp.strip():
+                    err(f"三列提示 {ch} 第三列为空")
+            if ch in table and table[ch] and codes_in_set:
+                if codes_in_set[0] != table[ch][0]:
+                    err(f"三列提示 {ch} 首选键位 {codes_in_set[0]} != 码表首选 {table[ch][0]}")
+                # 码表有几套（去反序），提示就应写几套
+                reps = []
+                seen = set()
+                for c in table[ch]:
+                    if c in seen:
+                        continue
+                    reps.append(c)
+                    seen.add(c)
+                    seen.add(c[::-1])
+                if set(codes_in_set) != set(reps) or len(codes_in_set) != len(sets):
+                    err(f"三列提示 {ch} 套数/键位与码表不一致：提示 {codes_in_set} vs 码表 {reps}")
 
     if not L.HINTS_1COL.exists():
         err(f"缺少一列提示：{L.HINTS_1COL.relative_to(L.ROOT)}")
@@ -386,7 +408,7 @@ def validate(sources_only: bool = False, check_rime: bool = False):
             err("一列提示缺字/多字/顺序与 8105 不一致")
         for ch, val in one.items():
             if ch in full:
-                disp = full[ch][2]
+                disp = "/".join(t[2] for t in full[ch])
                 if val != disp and not (not val.strip() and not disp.strip()):
                     err(f"一列提示 {ch} 与三列第 3 列不一致：{val!r} vs {disp!r}")
         if check_rime:

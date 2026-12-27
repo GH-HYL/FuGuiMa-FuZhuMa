@@ -288,7 +288,7 @@ function New-FgGroupNote {
     $lines += ''
     $lines += '本包文件（都直接在压缩包根目录）：'
     $lines += ("  aux_code/{0}-{1}.txt                    小写纯数据（字=码），给 rime-lua-aux-code / 手心类导入" -f $script:FgAuxBase, $Group.Key)
-    $lines += ("  拆解提示/富贵码-拆解提示-三列-{0}.txt   三列拆解提示（键位=首选码）" -f $Group.Short)
+    $lines += ("  拆解提示/富贵码-拆解提示-三列-{0}.txt   三列拆解提示（键位=首选码；有两套码的用 / 隔开）" -f $Group.Short)
     $lines += ("  码表/富贵码-v{0}-{1}.txt   完整码表（字=码，大写，带 # 文件头；万象 PRO / 其它平台）" -f $Version, (Get-FuguiGroupStem $Group))
     $lines += ("  文档/块查询表-{0}.md                 块→键→读音 查询" -f $Group.Short)
     $lines += '  说明.txt                                 本说明'

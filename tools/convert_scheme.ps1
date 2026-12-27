@@ -492,19 +492,22 @@ function Convert-FuguiChaifen3 {
         if ($tab -lt 1) { throw "三列提示行格式不对（缺 TAB）：$line" }
         $ch = $line.Substring(0, $tab)
         $val = $line.Substring($tab + 1)
-        # 格式固定为「字形 键位 名称」：从右往左取最后两个空格，比逐行跑正则快
+        # 格式固定为「字形 键位 名称」，有两套码的字每一列用 / 并排：口人/冂大 KR/XD 口人/下大
+        $i1 = $val.IndexOf(' ')
         $i2 = $val.LastIndexOf(' ')
-        $i1 = -1
-        if ($i2 -gt 0) { $i1 = $val.LastIndexOf(' ', $i2 - 1) }
-        if ($i1 -lt 0 -or $i2 -lt 0) { throw "三列提示行格式不对（应为 字形 键位 名称）：$line" }
+        if ($i1 -lt 0 -or $i2 -le $i1) { throw "三列提示行格式不对（应为 字形 键位 名称）：$line" }
         $comp = $val.Substring(0, $i1)
-        $oldKey = $val.Substring($i1 + 1, $i2 - $i1 - 1)
+        $keyCol = $val.Substring($i1 + 1, $i2 - $i1 - 1)
         $name = $val.Substring($i2 + 1)
-        if (-not $lookup.ContainsKey($oldKey)) { throw "三列提示行格式不对（应为 字形 键位 名称）：$line" }
-        $newKey = [string]$lookup[$oldKey]
-        $dataLines++
-        if ($newKey -ne $oldKey) { $changedLines++ }
-        $outLines.Add(("{0}`t{1} {2} {3}" -f $ch, $comp, $newKey, $name))
+        $newKeys = New-Object 'System.Collections.Generic.List[string]'
+        foreach ($oldKey in $keyCol.Split('/')) {
+            if (-not $lookup.ContainsKey($oldKey)) { throw "三列提示行格式不对（应为 字形 键位 名称）：$line" }
+            $newKey = [string]$lookup[$oldKey]
+            $dataLines++
+            if ($newKey -ne $oldKey) { $changedLines++ }
+            $newKeys.Add($newKey)
+        }
+        $outLines.Add(("{0}`t{1} {2} {3}" -f $ch, $comp, ($newKeys -join '/'), $name))
     }
     if ($headerOpen) { foreach ($h in $headerExtra) { $outLines.Add($h) } }
     if ($dataLines -eq 0) { throw "三列拆解提示没有数据行：$SourcePath" }

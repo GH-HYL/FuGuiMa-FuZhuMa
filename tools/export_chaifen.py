@@ -23,12 +23,12 @@ from pathlib import Path
 
 import fugui_lib as L
 
-HINT_RE = re.compile(r"^(.*) ([A-Z]{1,2}) (\S+)$")
+HINT_RE = re.compile(r"^(.*) ([A-Z]{1,2}(?:/[A-Z]{1,2})*) (\S+)$")
 DEFAULT_DEPLOYER = Path(r"C:\Program Files\Rime\weasel-0.18.0\WeaselDeployer.exe")
 
 HEADER_1COL = [
     "# 富贵码 · 拆解提示（Rime super_replacer 用；只保留第三列：咱们的汉字名称）",
-    "# 格式：字<TAB>名称字（如 打→手丁、是→日足；名称不是一级常用字时紧贴名音，如 剑→佥qiān刀）；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
+    "# 格式：字<TAB>名称字（如 打→手丁、是→日足；名称不是一级常用字时紧贴名音，如 剑→佥qiān刀）；有两套码的字两套都写，中间用 / 隔开（如 齿→止人/止上）；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
 ]
 
 
@@ -48,13 +48,13 @@ def read_hint_pairs(path: Path):
 
 
 def derive_onecol_from_full():
-    """从三列归档推导一列：取第 3 列咱们的汉字名称。"""
+    """从三列归档推导一列：取第 3 列咱们的汉字名称（两套码用 / 隔开）。"""
     expected = []
     for ch, full_val in read_hint_pairs(L.HINTS_FULL):
         m = HINT_RE.match(full_val)
         if not m:
             raise ValueError(f"三列提示 {ch} 格式无法解析：{full_val!r}")
-        disp = m.group(3)
+        disp = m.group(3)  # 两套码已在同一列用 / 隔开（口人/下大），原样取用
         expected.append((ch, disp if disp.strip() else " "))
     return expected
 

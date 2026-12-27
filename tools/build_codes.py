@@ -156,6 +156,18 @@ EXTRA_CODES = {
     "桌": ["RM"],   # 第二套码：日+木；默认 竖+木 UM/MU
 }
 
+# 第二套码（EXTRA_CODES）的提示文字：第 1 列字形、第 3 列名称（与 EXTRA_CODES 一一对应）
+EXTRA_DISP = {
+    "赢": "亡贝", "嬴": "亡女", "卿": "卯艮", "曳": "日撇",
+    "辩": "辛言", "辫": "辛丝", "辨": "辛刀", "央": "下大",
+    "齿": "止上", "亟": "口又", "桌": "日木",
+}
+EXTRA_GLYPH = {
+    "赢": "亡贝", "嬴": "亡女", "卿": "␣艮", "曳": "日丿",
+    "辩": "辛讠", "辫": "辛纟", "辨": "辛刂", "央": "冂大",
+    "齿": "止凵", "亟": "口又", "桌": "日木",
+}
+
 # 算法给不出码的单原子字：按 R5 笔画退路暂定（首笔+尾笔），待补字表 / 人工确认
 ATOM_FALLBACK = {}  # 乜/孑/孓 已入字表，笔画暂定清零
 
@@ -1051,12 +1063,12 @@ def build_hints(order, table, blocks_map, source, char_rows, block_name, name_py
 
     lines = [
         "# 富贵码 · 拆解提示（供 Rime 超级注释 / super_replacer 的 chaifen 规则使用）",
-        "# 格式：字<TAB>字形 键位 名称（三列，空格分开；键位=首选码）",
-        "# 第 1 列 字形：拆出来的两块原字形（扌/龰/⺍/亻/⺈…；显示不了的扩展区字形用占位符 ␣ 占位，不取近似）；第 2 列 键位：富贵码两码；第 3 列 名称：富贵码对应的正经名称字（扌→手、龰→足、⺍→点、亻→人、丷→点；笔画显示 横/竖/撇/点/捺/折/钩）；名称不是一级常用字时紧贴名音（如 佥qiān、隹zhuī），中间无空格",
+        "# 格式：字<TAB>字形 键位 名称（三列，空格分开；键位=首选码）；有两套码的字每一列都用 / 并排写两套（首选在前）",
+        "# 第 1 列 字形：拆出来的两块原字形（扌/龰/⺍/亻/⺈…；显示不了的扩展区字形用占位符 ␣ 占位，不取近似）；第 2 列 键位：富贵码两码；第 3 列 名称：富贵码对应的正经名称字（扌→手、龰→足、⺍→点、亻→人、丷→点；笔画显示 横/竖/撇/点/捺/折/钩）；名称不是一级常用字时紧贴名音（如 佥qiān、隹zhuī），中间无空格；有两套码的字三列各写 首选/次选（如 口人/冂大 KR/XD 口人/下大）",
     ]
     one_lines = [
         "# 富贵码 · 拆解提示（Rime super_replacer 用；只保留第三列：咱们的汉字名称）",
-        "# 格式：字<TAB>名称字（如 打→手丁、是→日足；名称不是一级常用字时紧贴名音，如 剑→佥qiān刀）；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
+        "# 格式：字<TAB>名称字（如 打→手丁、是→日足；名称不是一级常用字时紧贴名音，如 剑→佥qiān刀）；有两套码的字两套都写，中间用 / 隔开（如 齿→止人/止上）；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
     ]
     n = 0
     for ch in order:
@@ -1082,8 +1094,26 @@ def build_hints(order, table, blocks_map, source, char_rows, block_name, name_py
             disp = disp_block(bl[0][0]) + (disp_block(bl[-1][0]) if len(bl) > 1 else "")
         else:
             raw = disp = ch
-        lines.append(f"{ch}\t{raw} {code} {disp}")
-        one_lines.append(f"{ch}\t{disp if disp.strip() else ' '}")
+        # 两套码（第二套码/判断码 EXTRA_CODES，或含多音两收块 曾 C/Z、重 V/I）：两套都写，用 / 隔开
+        reps = []
+        seen_codes = set()
+        for c in codes:
+            if c in seen_codes:
+                continue
+            reps.append(c)
+            seen_codes.add(c)
+            seen_codes.add(c[::-1])
+        parts3 = [raw]
+        parts_code = [code]
+        parts1 = [disp if disp.strip() else " "]
+        for c2 in reps[1:]:
+            raw2 = safe_glyph(EXTRA_GLYPH[ch]) if ch in EXTRA_GLYPH else raw
+            disp2 = EXTRA_DISP[ch] if ch in EXTRA_DISP else disp
+            parts3.append(raw2)
+            parts_code.append(c2)
+            parts1.append(disp2 if disp2.strip() else " ")
+        lines.append(f"{ch}\t" + "/".join(parts3) + " " + "/".join(parts_code) + " " + "/".join(parts1))
+        one_lines.append(f"{ch}\t" + "/".join(parts1))
         n += 1
     OUT_HINTS_FULL.parent.mkdir(parents=True, exist_ok=True)
     OUT_HINTS_FULL.write_text("\n".join(lines) + "\n", encoding="utf-8")
