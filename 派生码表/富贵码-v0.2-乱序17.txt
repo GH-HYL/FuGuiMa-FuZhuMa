@@ -3226,8 +3226,6 @@
 炸=ZH
 烁=HL
 烁=LH
-烁=HY
-烁=YH
 炮=HB
 炮=BH
 炫=HX
@@ -3629,8 +3627,6 @@
 砰=HS
 砾=SL
 砾=LS
-砾=SY
-砾=YS
 础=SC
 础=CS
 破=SH
@@ -7843,8 +7839,6 @@
 泠=LS
 泺=SL
 泺=LS
-泺=SY
-泺=YS
 泖=SM
 泖=MS
 泫=SX
@@ -8115,8 +8109,6 @@
 柢=SM
 栎=ML
 栎=LM
-栎=MY
-栎=YM
 枸=MJ
 枸=JM
 柈=MB
@@ -8871,8 +8863,6 @@
 铂=BJ
 铄=JL
 铄=LJ
-铄=JY
-铄=YJ
 铆=JM
 铆=MJ
 铈=JS
@@ -10038,8 +10028,6 @@
 跗=FW
 跞=WL
 跞=LW
-跞=WY
-跞=YW
 跚=WF
 跚=FW
 跎=WT
@@ -13210,8 +13198,6 @@
 珅=SW
 𬍛=WL
 𬍛=LW
-𬍛=WY
-𬍛=YW
 珋=WM
 珋=MW
 玹=WX
@@ -13320,8 +13306,6 @@
 轷=HC
 轹=CL
 轹=LC
-轹=CY
-轹=YC
 轺=CZ
 轺=ZC
 昺=NB

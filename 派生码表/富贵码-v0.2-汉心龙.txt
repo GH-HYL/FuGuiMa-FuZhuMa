@@ -3226,8 +3226,6 @@
 炸=KM
 烁=MD
 烁=DM
-烁=MJ
-烁=JM
 炮=MI
 炮=IM
 炫=MC
@@ -3629,8 +3627,6 @@
 砰=WT
 砾=TD
 砾=DT
-砾=TJ
-砾=JT
 础=TS
 础=ST
 破=TW
@@ -7843,8 +7839,6 @@
 泠=DT
 泺=TD
 泺=DT
-泺=TJ
-泺=JT
 泖=TP
 泖=PT
 泫=TC
@@ -8115,8 +8109,6 @@
 柢=TP
 栎=PD
 栎=DP
-栎=PJ
-栎=JP
 枸=PE
 枸=EP
 柈=PI
@@ -8871,8 +8863,6 @@
 铂=IE
 铄=ED
 铄=DE
-铄=EJ
-铄=JE
 铆=EP
 铆=PE
 铈=ET
@@ -10038,8 +10028,6 @@
 跗=VN
 跞=ND
 跞=DN
-跞=NJ
-跞=JN
 跚=NX
 跚=XN
 跎=NO
@@ -13210,8 +13198,6 @@
 珅=TG
 𬍛=GD
 𬍛=DG
-𬍛=GJ
-𬍛=JG
 珋=GP
 珋=PG
 玹=GC
@@ -13320,8 +13306,6 @@
 轷=MS
 轹=SD
 轹=DS
-轹=SJ
-轹=JS
 轺=SK
 轺=KS
 昺=FI
