@@ -837,8 +837,10 @@ function Invoke-FgMain {
         # 拼接时别再补 v，否则会变成 vv0.3。
         $tag = "v$version"
         $clean = Invoke-FgGit @('status', '--porcelain')
-        if ($clean.Out) {
-            throw ("工作区有未提交的改动，先提交或还原再发布：`n" + $clean.Out)
+        # git 扫描不了某些未跟踪目录时会向 stderr 打 warning，和 stdout 合并后不该当成“工作区有改动”。
+        $dirty = @($clean.Out -split "`n" | Where-Object { $_.Trim() -and $_ -notmatch '^warning: ' })
+        if ($dirty.Count -gt 0) {
+            throw ("工作区有未提交的改动，先提交或还原再发布：`n" + ($dirty -join "`n"))
         }
         $remotes = Get-FgRemotes
         $auth = Assert-FgAuthAndRemotes -Remotes $remotes
