@@ -192,7 +192,7 @@ def main(argv=None):
     print("  1) 看上面差异是否全部符合预期；")
     print("  2) git diff + git commit（富贵码仓库）；")
     print("  3) python tools/export_chaifen.py --sync-rime --deploy")
-    print("  4) Rime 仓库 git commit；填 docs/02-设计流程/试打记录.md")
+    print("  4) Rime 仓库 git commit")
     return 0
 
 

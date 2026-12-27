@@ -269,6 +269,9 @@ CANDIDATE_SUGGEST = {
     "⑦": "CHISE 占位符（笔画/残件，非字）；尾端未知按末笔笔画兜底，避单笔画后回退到前一块（邋/躐/镴/鬣/𫚭 码不变）",
     "⑧": "CHISE 占位符（笔画/残件，非字）；忽略",
     "乑": "未识别；聚 尾端未知按末笔捺兜底 `取+捺 QN`",
+    "ユ": "中置未知（侯/候 按 亻+矢 `RU`）；按 R6 跳过，不影响首尾码、不补表",
+    "卌": "中置未知（舞 按 人+右 `RY`）；按 R6 跳过，不影响首尾码、不补表",
+    "龴": "中置未知（疑 按 匕+足 `BZ`）；按 R6 跳过，不影响首尾码、不补表",
     "㇉": "笔画占位符（竖折折钩）→ 归折 `V`（不再忽略）",
     "㇀": "笔画占位符（提）；忽略",
 }
@@ -1200,7 +1203,7 @@ def main():
         if comp in IDS_ALIAS:
             how = f"归一为 `{IDS_ALIAS[comp]}`（同形异写）"
         else:
-            how = CANDIDATE_SUGGEST.get(comp, "未识别（跳过）；待定名/近似或补表")
+            how = CANDIDATE_SUGGEST.get(comp, "未识别（跳过）；按 R6 处理，不补表")
         rep.append(f"| {comp} | {len(chs)} | {len(unknown_level1.get(comp, []))} | {ex} | {how} |")
     rep.append("")
 
