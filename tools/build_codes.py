@@ -1232,7 +1232,7 @@ def main():
     if pp_used:
         rep.append("- 偏僻块单码（该字本身就在偏僻部件表，按表键整字单码）：" + "、".join(f"{ch}=`{table[ch][0]}`" for ch in pp_used) + "。")
     rep.append("- 判断码 / 第二编码：`赢` + `WB`/`BW`、`嬴` + `WN`/`NW`；`卿` 默认 `ME`/`EM` + 第二编码 `MG`/`GM`（艮 `G`，与 卯 `ME` 重码时区分；原码保留）；`曳` 默认 `RG`/`GR`（日+钩） + 第二编码 `RP`/`PR`（日+撇）；`辩`/`辫`/`辨` 默认 `XX` + 判断码 `XY`/`YX`（言）、`XS`/`SX`（丝）、`XD`/`DX`（刀）。")
-    rep.append("- 字典行不作块：块表 作块=否 的 糸/攴/髟 只供查阅，生成器按 EDGE_SPLIT / COMPONENT_EXPAND / IDS 拆；`殳` 非常用字，按 `几`+`又` 拆（殷=`YY`、般=`VY`、投=`UY`…）。")
+    rep.append("- 字典行不作块：块表 作块=否 的 糸/攴/髟 只供查阅，生成器按 EDGE_SPLIT / COMPONENT_EXPAND / IDS 拆；`殳` 非常用字，按 `几`+`又` 拆（殷=`PY`、般=`VY`、投=`UY`…）。")
     rep.append("- 多音块已两收（块表「并收键」列）：`曾`（`C`/`Z`）、`重`（`V`/`I`）、`乐`（`L`/`Y`）；其余多音块/多音字待按 R10 逐个确认（长 只留 cháng→I）。")
 
     OUT_REPORT.write_text("\n".join(rep) + "\n", encoding="utf-8")
