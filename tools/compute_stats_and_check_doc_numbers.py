@@ -124,6 +124,7 @@ def compute_facts():
     put("bk_zuo", sum(1 for r in block if r["作块"] == "是"), "块表中「作块=是」行数", "同上")
     put("bk_no", sum(1 for r in block if r["作块"] == "否"), "块表中「作块=否」行数（字典行）", "同上")
     put("bk_pian_used", sum(1 for r in block if r["归类"] == "偏旁块" and r["作块"] == "是"), "块表中「归类=偏旁块」且「作块=是」行数", "同上")
+    put("bk_zheng_used", sum(1 for r in block if r["归类"] == "整字块" and r["作块"] == "是"), "块表中「归类=整字块」且「作块=是」行数", "同上")
     put("bk_dual", sum(1 for r in block if r["并收键"].strip()), "块表中「并收键」非空行数（多音两收）", "同上")
     put("bk_ben", sum(1 for r in block if r["取键"] == "本音"), "块表中「取键=本音」行数", "同上")
     put("bk_te", sum(1 for r in block if r["取键"] in ("近似", "方向", "自定义")), "块表中「取键=近似/方向/自定义」行数", "同上")
@@ -214,7 +215,7 @@ def compute_facts():
 RULES: list[tuple[str, list, str]] = [
     # ---- 根 README ----
     (r"\| 可用字块 \| (\d+) 个（整字 (\d+) \+ 偏旁 (\d+) \+ 偏僻 (\d+) \+ 笔画 (\d+)）",
-     ["bk_zuo", "bk_zheng", "bk_pian_used", "bk_pi", "bk_bihua"], "README 当前体量·可用字块"),
+     ["bk_zuo", "bk_zheng_used", "bk_pian_used", "bk_pi", "bk_bihua"], "README 当前体量·可用字块"),
     (r"\| 码表 \| ([\d,]+) 行（约 (\d+) KB），每字平均 ([\d.]+) 码", ["rows", "kb", "avg"], "README 当前体量·码表"),
     (r"\| 首选码 \| ([\d,]+) 字 (\d+) 位；(\d+) 字 (\d+) 位", ["pref2", None, "pref1", None], "README 当前体量·首选码"),
     (r"\| 一级 3500 \| 1 位 \| ([\d.]+)% \| ([\d.]+)% \| ([\d.]+)% \|", ["fu_lv1_1_pref", "fu_lv1_1_t3", "fu_lv1_1_flip"], "README 筛选表·一级 1 位"),
@@ -228,7 +229,7 @@ RULES: list[tuple[str, list, str]] = [
     (r"\*\*自然码辅码\*\*.*?8105 同音重码族 (\d+)（([\d.]+)%）；一级 \+1位 ([\d.]+)%、\+2位 ([\d.]+)%、翻页 ([\d.]+)%",
      ["zrm_dup_families", "zrm_dup_pct", "zrm_lv1_1_pref", "zrm_lv1_2_pref", "zrm_lv1_1_flip"], "README 对比表·自然码行"),
     (r"共 (\d+) 个可用字块，其中整字块 (\d+) 个.*?偏旁块 (\d+) 个、偏僻块 (\d+) 个、笔画块 (\d+) 个",
-     ["bk_zuo", "bk_zheng", "bk_pian_used", "bk_pi", "bk_bihua"], "README 优势3·体量"),
+     ["bk_zuo", "bk_zheng_used", "bk_pian_used", "bk_pi", "bk_bihua"], "README 优势3·体量"),
     (r"一级 \+2位 ([\d.]+)%，与自然码 ([\d.]+)%", ["fu_lv1_2_pref", "zrm_lv1_2_pref"], "README 优势4·一级+2位对比"),
     (r"一级 \+1位 ([\d.]+)% 对 ([\d.]+)%", ["fu_lv1_1_pref", "zrm_lv1_1_pref"], "README 劣势1·一级+1位对比"),
     # ---- docs/README.md ----
