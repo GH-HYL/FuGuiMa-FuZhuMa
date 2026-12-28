@@ -1098,8 +1098,8 @@ def build_hints(order, table, blocks_map, source, char_rows, block_name, name_py
         "# 第 1 列 字形：拆出来的两块原字形（扌/龰/⺍/亻/⺈…；显示不了的扩展区字形用占位符 ␣ 占位，不取近似）；第 2 列 键位：富贵码两码；第 3 列 名称：富贵码对应的正经名称字（扌→手、龰→足、⺍→点、亻→人、丷→点）；笔画字按字表第一笔+第二笔显示笔画字形与笔画名（十→一丨 横竖，口→丨㇕ 竖横折，单笔字一笔）；名称不是一级常用字时紧贴名音（如 佥qiān、隹zhuī），中间无空格；有两套码的字三列各写 首选/次选（如 口人/冂大 KR/XD 口人/下大）",
     ]
     one_lines = [
-        "# 富贵码 · 拆解提示（Rime super_replacer 用；只保留第三列：咱们的汉字名称）",
-        "# 格式：字<TAB>名称字（如 打→手丁、是→日足；名称不是一级常用字时紧贴名音，如 剑→佥qiān刀）；有两套码的字两套都写，中间用 / 隔开（如 齿→止人/止上）；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
+        "# 富贵码 · 拆解提示（Rime super_replacer 用；显示第一列＋第三列：字形 名称）",
+        "# 格式：字<TAB>字形 名称（如 打→扌丁 手丁、是→旦龰 旦足；名称不是一级常用字时紧贴名音，如 剑→佥刂 佥qiān刀）；有两套码的字两套都写，中间用 / 隔开（如 齿→止人/止凵 止人/止上）；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
     ]
     n = 0
     for ch in order:
@@ -1148,7 +1148,7 @@ def build_hints(order, table, blocks_map, source, char_rows, block_name, name_py
             parts_code.append(c2)
             parts1.append(disp2 if disp2.strip() else " ")
         lines.append(f"{ch}\t" + "/".join(parts3) + " " + "/".join(parts_code) + " " + "/".join(parts1))
-        one_lines.append(f"{ch}\t" + "/".join(parts1))
+        one_lines.append(f"{ch}\t" + "/".join(parts3) + " " + "/".join(parts1))
         n += 1
     OUT_HINTS_FULL.parent.mkdir(parents=True, exist_ok=True)
     OUT_HINTS_FULL.write_text("\n".join(lines) + "\n", encoding="utf-8")

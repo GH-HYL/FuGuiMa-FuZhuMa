@@ -411,9 +411,11 @@ def validate(sources_only: bool = False, check_rime: bool = False):
             err("一列提示缺字/多字/顺序与 8105 不一致")
         for ch, val in one.items():
             if ch in full:
+                raw = "/".join(t[0] for t in full[ch])
                 disp = "/".join(t[2] for t in full[ch])
-                if val != disp and not (not val.strip() and not disp.strip()):
-                    err(f"一列提示 {ch} 与三列第 3 列不一致：{val!r} vs {disp!r}")
+                want = raw + " " + (disp if disp.strip() else " ")
+                if val != want:
+                    err(f"一列提示 {ch} 与三列第 1 列＋第 3 列不一致：{val!r} vs {want!r}")
         if check_rime:
             rp = L.rime_chaifen()
             if not rp.exists():

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""富贵码 · 拆解提示导出/同步（三列归档 → 第三列名称为一列给 Rime）
+"""富贵码 · 拆解提示导出/同步（三列归档 → 第一列＋第三列给 Rime）
 
 何时用：拆解提示三列有变化、或需要核对/同步 Rime 的 lua/data/chaifen.txt 时用
 （--write-onecol / --sync-rime / --deploy）；它只做三列→一列→Rime 的核对与复制，不生成提示本体。
@@ -13,7 +13,7 @@
 
 说明：
 - 三列完整版（字<TAB>字形 键位 名称）只作工具区归档：tools/chaifen/富贵码-拆解提示-三列.txt
-- 一列版（字<TAB>名称字，即三列的第 3 列）给 Rime：tools/chaifen/富贵码-拆解提示-一列.txt
+- 一列版（字<TAB>字形 名称，即三列的第 1 列＋第 3 列）给 Rime：tools/chaifen/富贵码-拆解提示-一列.txt
 - Rime 的 lua/data/chaifen.txt 只能由本脚本从一列版复制，不手改。
 """
 from __future__ import annotations
@@ -30,8 +30,8 @@ HINT_RE = re.compile(r"^(.*) ([A-Z]{1,2}(?:/[A-Z]{1,2})*) (\S+)$")
 DEFAULT_DEPLOYER = Path(r"C:\Program Files\Rime\weasel-0.18.0\WeaselDeployer.exe")
 
 HEADER_1COL = [
-    "# 富贵码 · 拆解提示（Rime super_replacer 用；只保留第三列：咱们的汉字名称）",
-    "# 格式：字<TAB>名称字（如 打→手丁、是→日足；名称不是一级常用字时紧贴名音，如 剑→佥qiān刀）；有两套码的字两套都写，中间用 / 隔开（如 齿→止人/止上）；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
+    "# 富贵码 · 拆解提示（Rime super_replacer 用；显示第一列＋第三列：字形 名称）",
+    "# 格式：字<TAB>字形 名称（如 打→扌丁 手丁、是→旦龰 旦足；名称不是一级常用字时紧贴名音，如 剑→佥刂 佥qiān刀）；有两套码的字两套都写，中间用 / 隔开（如 齿→止人/止凵 止人/止上）；三列完整版见 tools/chaifen/富贵码-拆解提示-三列.txt",
 ]
 
 
@@ -51,14 +51,15 @@ def read_hint_pairs(path: Path):
 
 
 def derive_onecol_from_full():
-    """从三列归档推导一列：取第 3 列咱们的汉字名称（两套码用 / 隔开）。"""
+    """从三列归档推导一列：取第 1 列字形 + 第 3 列咱们的汉字名称（中间一个空格；两套码用 / 隔开）。"""
     expected = []
     for ch, full_val in read_hint_pairs(L.HINTS_FULL):
         m = HINT_RE.match(full_val)
         if not m:
             raise ValueError(f"三列提示 {ch} 格式无法解析：{full_val!r}")
-        disp = m.group(3)  # 两套码已在同一列用 / 隔开（口人/下大），原样取用
-        expected.append((ch, disp if disp.strip() else " "))
+        raw = m.group(1)  # 两套码已在同一列用 / 隔开（扌丁/扌木），原样取用
+        disp = m.group(3)
+        expected.append((ch, raw + " " + (disp if disp.strip() else " ")))
     return expected
 
 
@@ -115,7 +116,7 @@ def main(argv=None):
             return 1
         order_diff, diffs = compare_pairs(expected, actual)
         if order_diff or diffs:
-            print(f"[错误] 一列提示与三列第 3 列不一致：缺/多/顺序 {len(order_diff)}，值不同 {len(diffs)}")
+            print(f"[错误] 一列提示与三列第 1 列＋第 3 列不一致：缺/多/顺序 {len(order_diff)}，值不同 {len(diffs)}")
             for item in diffs[:8]:
                 print("   ", item)
             print("如需按三列重建：python tools/export_decomposition_hints_to_rime.py --write-onecol")
@@ -156,7 +157,7 @@ def main(argv=None):
         if order_diff or diffs:
             print("[错误] 写后核对失败，请检查 Rime 文件")
             return 1
-        print(f"已同步 Rime 拆解提示：{rime_path}（{len(want)} 条，仅第三列名称字）")
+        print(f"已同步 Rime 拆解提示：{rime_path}（{len(want)} 条，第一列字形＋第三列名称）")
         print("提醒：Rime 仓库的 lua/data/chaifen.txt 需另行 git commit。")
 
     if args.deploy:
