@@ -3451,6 +3451,8 @@
 珠=GK
 珠=KG
 班=GG
+班=GT
+班=TG
 素=VC
 素=CV
 匿=JF
@@ -5807,6 +5809,8 @@
 猿=JA
 颖=IJ
 颖=JI
+颖=IM
+颖=MI
 触=ES
 触=SE
 解=EY
@@ -10229,6 +10233,8 @@
 鲂=VJ
 颍=IJ
 颍=JI
+颍=IT
+颍=TI
 猢=AM
 猢=MA
 猹=AS

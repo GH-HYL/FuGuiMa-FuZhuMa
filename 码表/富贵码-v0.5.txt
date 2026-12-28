@@ -3449,6 +3449,8 @@
 珠=WV
 珠=VW
 班=WW
+班=WU
+班=UW
 素=FX
 素=XF
 匿=YR
@@ -5805,6 +5807,8 @@
 猿=YQ
 颖=BY
 颖=YB
+颖=BH
+颖=HB
 触=JI
 触=IJ
 解=JN
@@ -10227,6 +10231,8 @@
 鲂=FY
 颍=BY
 颍=YB
+颍=BU
+颍=UB
 猢=QH
 猢=HQ
 猹=QI
