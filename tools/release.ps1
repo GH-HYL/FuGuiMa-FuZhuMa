@@ -17,6 +17,12 @@
                 到 Gitee 与 GitHub → 两边都建 Release 并上传附件（Gitee 默认/先发）。
   4) 只发布     续跑：本地已有 tag 与正式包时，推 main 分支与 tag + 建 Release（可重复执行）。
 
+  3) / 4) 建 Release 前会先问一次「更新内容」（选填）：一行一条，可连续输入多行，
+  空行结束；直接回车（不输入）＝不写更新内容，Release 说明只列压缩包清单（每个 zip
+  注明「适配拼音键位方案：…」）；写了则说明里多一节「更新内容」。
+  由 AI 执行时：先看上一个 tag 到本版的提交差异（如 git log v0.3..v0.4 --oneline），
+  提炼成面向用户的条目填进去。
+
 打包方式：按「声母键位」分开压缩，只出各声母组的方案包，不合成一个大包，也不单独出文档包：
   压缩包名 = FuGuiMa-v<版本>[-dev]-<包内方案拼音，按常见使用热度排序>.zip，不带时间戳：
   FuGuiMa-v0.4-XiaoHe-ZiRanMa-WeiRuan-SouGou-GuoBiao-LanTian-WanXiang-ZiRanLong.zip
@@ -95,6 +101,27 @@ function Read-FgInput {
     $s = Read-Host
     if ($null -eq $s) { return '' }
     return $s.Trim()
+}
+
+function Read-FgChangelog {
+    # 选填的更新内容（写进 Release 说明的「更新内容」一节）。
+    # 一行一条，可连续输入多行；空行（直接回车）结束，也代表不写。
+    # 行首没有 Markdown 标记的自动补「- 」；输入内容原样保留，不做版本对比（由执行者/AI 自己对比后填入）。
+    Write-Host ''
+    Write-Host '更新内容（选填，写进 Release 说明的「更新内容」一节）：'
+    Write-Host '  · 一行一条，可连续输入多行；空行结束'
+    Write-Host '  · 直接回车（不输入）＝ 不写更新内容，Release 只列压缩包清单（每个 zip 注明适配的拼音键位方案）'
+    Write-Host '  · AI 执行时：先对比上一个 tag 到本版的提交差异（如 git log v0.3..v0.4 --oneline），提炼成面向用户的条目填进来'
+    $lines = @()
+    while ($true) {
+        $s = Read-Host
+        if ($null -eq $s) { break }
+        $t = $s.Trim()
+        if ($t -eq '') { break }
+        if ($t -notmatch '^([-*+]\s+|#{1,6}\s|\||>\s|\d+\.\s)') { $t = '- ' + $t }
+        $lines += $t
+    }
+    return $lines
 }
 
 function Get-FgRel {
@@ -208,6 +235,10 @@ function Show-FgHelp {
     Write-Host '   推 main 分支与 tag 到 gitee（默认/先发）与 github → 两边建 Release 并上传全部 zip。'
     Write-Host '4) 只发布：续跑用。本地已有 tag 且 release/ 里有正式包时，推 main 分支与 tag 并建 Release；'
     Write-Host '   已建的 Release 会沿用，同名附件会跳过，可重复执行。'
+    Write-Host ''
+    Write-Host 'Release 说明（更新日志）：3) / 4) 在确认前会问「更新内容」（选填，一行一条，空行结束；直接回车＝不写）。'
+    Write-Host '  写了：说明里多一节「更新内容」；不写：只列压缩包清单，每个 zip 后注明「适配拼音键位方案：…」。'
+    Write-Host '  由 AI 执行时：对比上一个 tag 到本版的 git 提交，把面向用户的更新条目填进去。'
     Write-Host ''
     Write-Host '打包规则：按声母键位分组、分开压缩、不合成一个大包；同键位方案共用一个包：'
     Write-Host '  （按常见使用热度排序；文件名 = FuGuiMa-v<版本>[-dev]-<包内方案拼音>.zip）'
@@ -738,18 +769,30 @@ function Publish-FgGithub {
 }
 
 function New-FgReleaseNotes {
-    param([string]$Version, [object[]]$Packages)
+    # Release 说明（更新日志）：
+    #   有更新内容（Changelog 非空）→ 多一节「更新内容」；
+    #   没有 → 只列压缩包清单（每个 zip 注明适配哪些拼音键位方案）。
+    param([string]$Version, [object[]]$Packages, [string[]]$Changelog = @())
     $lines = @()
     $lines += "富贵码 v$Version"
     $lines += ''
     $lines += '单字辅助码表：按「第一眼」拆成首块 + 尾块，各取 1 位（两码制），覆盖通用规范汉字表 8105 字；基准键位为小鹤双拼（zh→V、ch→I、sh→U）。'
     $lines += ''
-    $lines += '本版按声母键位分组、分开压缩（同键位方案共用一包，按常见使用热度排序；不合成一个大包）：'
+    if ($Changelog -and $Changelog.Count -gt 0) {
+        $lines += '### 更新内容'
+        $lines += ''
+        foreach ($c in $Changelog) { $lines += $c }
+        $lines += ''
+    }
+    $lines += '### 下载文件'
+    $lines += ''
+    $lines += '本版按声母键位分组、分开压缩（同键位拼音键位方案共用一包，按常见使用热度排序；不合成一个大包）：'
+    $lines += ''
     foreach ($p in $Packages) {
-        $lines += ("- {0}：{1}（{2}）" -f $p.ZipName, $p.Group.Name, (Format-FgGroupMembers $p.Group))
+        $lines += ("- {0} —— 适配拼音键位方案：{1}" -f $p.ZipName, (Format-FgGroupMembers $p.Group))
     }
     $lines += ''
-    $lines += '每个方案包只带本组的 码表（大写带 # 文件头，万象 PRO / 其它平台）、aux_code（小写纯数据，rime-lua-aux-code 等）、三列拆解提示、块查询表、说明.txt 与一个无后缀空白标记文件（多方案组以 -通用 结尾，单方案组就是方案名）；README、使用说明等文档与脚本留在仓库，不随包复制、不单独出文档包。'
+    $lines += '每个拼音键位方案包只带本组的 码表（大写带 # 文件头，万象 PRO / 其它平台）、aux_code（小写纯数据，rime-lua-aux-code 等）、三列拆解提示、块查询表、说明.txt 与一个无后缀空白标记文件（多方案组以 -通用 结尾，单方案组就是方案名）；README、使用说明等文档与脚本留在仓库，不随包复制、不单独出文档包。'
     $lines += '发布阶段产物；对外分发前请核对字表与底稿许可。'
     return ($lines -join "`n")
 }
@@ -770,6 +813,23 @@ function Get-FgFormalZipSet {
     if ($have.Count -eq 0) { return @() }
     if ($missing.Count -gt 0) { throw ("release\ 下正式包不齐，缺：{0}" -f ($missing -join '、')) }
     return $have
+}
+
+function Get-FgPackagesFromZipSet {
+    # 4) 只发布：把 release\ 里的正式 zip 反查回声母组，供 New-FgReleaseNotes 生成同一套说明
+    param([string]$Version, [string[]]$ZipPaths)
+    $groups = @(Get-FuguiSchemeGroups)
+    $out = @()
+    foreach ($z in $ZipPaths) {
+        $leaf = Split-Path -Leaf $z
+        $g = $null
+        foreach ($cand in $groups) {
+            if ((Get-FgZipName -Version $Version -Suffix '' -Group $cand) -eq $leaf) { $g = $cand; break }
+        }
+        if (-not $g) { throw ("release\ 里的包名对不上任何拼音键位方案组：{0}" -f $leaf) }
+        $out += [pscustomobject]@{ ZipName = $leaf; ZipPath = $z; Group = $g }
+    }
+    return $out
 }
 
 function Confirm-FgPlan {
@@ -847,12 +907,15 @@ function Invoke-FgMain {
         Assert-FgTagAbsent -Tag $tag -Remotes $remotes
         Write-Host ("[检查] 工作区干净；远端 gitee={0}/{1}、github={2}/{3}；令牌可用；tag {4} 不存在。" -f $remotes.Gitee.Owner, $remotes.Gitee.Repo, $remotes.Github.Owner, $remotes.Github.Repo, $tag)
 
+        $changelog = @(Read-FgChangelog)
         $stamp = Get-Date -Format $script:FgTsFmt
         $plan = Get-FgPlanLines -Version $version -Suffix '' -HeadLines @(
             ("将发布 {0}（tag {0}）到 Gitee（默认/先发）+ GitHub：" -f $tag),
             ("  派生码表：重新转化刷新 {0} 个声母组；步骤：打 tag → 打包 → 推 main 分支与 tag → 两边建 Release 传 zip" -f $groups.Count)
         )
         $plan += ("  远端：gitee {0} / github {1}" -f $remotes.Gitee.Url, $remotes.Github.Url)
+        if ($changelog.Count -gt 0) { $plan += ("  更新内容：{0} 行，写进 Release 说明的「更新内容」一节" -f $changelog.Count) }
+        else { $plan += '  更新内容：没填，Release 说明只列压缩包清单（每个 zip 注明适配的拼音键位方案）' }
         if (-not (Confirm-FgPlan -Lines $plan)) { Write-Host '已取消，什么都没改。'; return }
 
         $tr = Invoke-FgGit @('tag', $tag)
@@ -870,7 +933,7 @@ function Invoke-FgMain {
         Write-Host '[完成] 正式包：'
         Show-FgPackageResult -Packages $res
         $zips = @($res | ForEach-Object { $_.ZipPath })
-        $notes = New-FgReleaseNotes -Version $version -Packages $res
+        $notes = New-FgReleaseNotes -Version $version -Packages $res -Changelog $changelog
         try {
             Push-FgBranch -Remote $remotes.Gitee
             Push-FgBranch -Remote $remotes.Github
@@ -904,15 +967,17 @@ function Invoke-FgPublishExisting {
     $remotes = Get-FgRemotes
     $auth = Assert-FgAuthAndRemotes -Remotes $remotes
     $total = (@($zipSet) | ForEach-Object { (Get-Item -LiteralPath $_).Length } | Measure-Object -Sum).Sum
+    $changelog = @(Read-FgChangelog)
     $plan = @(
         ("将把 main 分支、已有 tag {0} 与 {1} 个正式包（{2:N1} KB）推到 Gitee（默认/先发）+ GitHub 并建 Release：" -f $tag, $zipSet.Count, ($total / 1024)),
         ("  包：{0}" -f (Get-FgGroupBrief)),
         ("  远端：gitee {0} / github {1}；已建 Release 会沿用、同名附件跳过，可重复执行" -f $remotes.Gitee.Url, $remotes.Github.Url)
     )
+    if ($changelog.Count -gt 0) { $plan += ("  更新内容：{0} 行，写进 Release 说明的「更新内容」一节" -f $changelog.Count) }
+    else { $plan += '  更新内容：没填，Release 说明只列压缩包清单（每个 zip 注明适配的拼音键位方案）' }
     if (-not (Confirm-FgPlan -Lines $plan)) { Write-Host '已取消，什么都没改。'; return }
-    $notesLines = @("富贵码 v$version", '', '本版按声母键位分组、分开压缩（同键位方案共用一包）：', '')
-    foreach ($z in $zipSet) { $notesLines += ("- " + (Split-Path -Leaf $z)) }
-    $notes = $notesLines -join "`n"
+    $pkgs = @(Get-FgPackagesFromZipSet -Version $version -ZipPaths $zipSet)
+    $notes = New-FgReleaseNotes -Version $version -Packages $pkgs -Changelog $changelog
     Push-FgBranch -Remote $remotes.Gitee
     Push-FgBranch -Remote $remotes.Github
     Push-FgTag -Tag $tag -Remote $remotes.Gitee
