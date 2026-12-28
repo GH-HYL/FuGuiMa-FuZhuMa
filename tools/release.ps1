@@ -59,7 +59,7 @@
   - 定版发布前先把 git 干净、两个远端、两个令牌、tag 是否存在全核一遍；
     缺东西在打 tag 之前就死，令牌还会先调 API 验一次，校验失败不动仓库。
   - 推送/建 Release 失败时本地 tag 与正式包会留着；修好后选 4) 只发布 继续
-    （已建好的 Release / 已上传的附件会沿用或跳过，可重复执行）。
+    （已建好的 Release 会沿用并更新说明；已上传的附件跳过，可重复执行）。
   - release/ 已写进 .gitignore，打包不会把工作区弄脏；派生码表/ 入库追踪（内容应由脚本生成）。
 #>
 [CmdletBinding()]
@@ -234,7 +234,7 @@ function Show-FgHelp {
     Write-Host '   然后打 tag v<版本> → 刷新 派生码表\ 并分别打包正式包 →'
     Write-Host '   推 main 分支与 tag 到 gitee（默认/先发）与 github → 两边建 Release 并上传全部 zip。'
     Write-Host '4) 只发布：续跑用。本地已有 tag 且 release/ 里有正式包时，推 main 分支与 tag 并建 Release；'
-    Write-Host '   已建的 Release 会沿用，同名附件会跳过，可重复执行。'
+    Write-Host '   已建的 Release 会沿用并更新说明（更新日志），同名附件会跳过，可重复执行。'
     Write-Host ''
     Write-Host 'Release 说明（更新日志）：3) / 4) 在确认前会问「更新内容」（选填，一行一条，空行结束；直接回车＝不写）。'
     Write-Host '  写了：说明里多一节「更新内容」；不写：只列压缩包清单，每个 zip 后注明「适配拼音键位方案：…」。'
@@ -642,7 +642,7 @@ function Push-FgBranch {
     if ($r.Code -ne 0) { throw ("推送分支 {0} 到 {1} 失败：{2}" -f $branch, $Remote.Name, $r.Out) }
 }
 
-# ---- Release 发布（Gitee 优先，再 GitHub；可重复执行：已有 Release/附件会沿用或跳过） ----
+# ---- Release 发布（Gitee 优先，再 GitHub；可重复执行：已有 Release 沿用并更新说明，已有附件跳过） ----
 
 function Publish-FgGitee {
     param([string]$Version, [object]$Remote, [string]$Token, [string[]]$ZipPaths, [string]$Notes)
@@ -676,6 +676,21 @@ function Publish-FgGitee {
         }
     } else {
         $state = '已建'
+    }
+
+    # 已存在的 Release：同步更新名称与说明（更新日志），避免 Gitee / GitHub 两边正文不一致
+    if ($state -ne '已建') {
+        $patchForm = @(
+            ('access_token=' + $esc),
+            ('name=' + [Uri]::EscapeDataString($tag)),
+            ('body=' + [Uri]::EscapeDataString($Notes))
+        ) -join '&'
+        $patchBytes = [Text.Encoding]::UTF8.GetBytes($patchForm)
+        $pr = Invoke-FgHttp -Method 'PATCH' -Url "$api/releases/$rid" -Body $patchBytes -ContentType 'application/x-www-form-urlencoded; charset=UTF-8'
+        if ($pr.Code -ne 200) {
+            throw ("更新 Gitee Release 说明失败，HTTP {0}：{1}" -f $pr.Code, (Get-FgBrief $pr.Text))
+        }
+        $state = '已存在，已更新说明'
     }
 
     $chk = Invoke-FgHttp -Method 'GET' -Url ("$api/releases/{0}?access_token={1}" -f $rid, $esc)
@@ -740,6 +755,17 @@ function Publish-FgGithub {
     } else {
         $state = '已建'
         $relUrl = $data.html_url
+    }
+
+    # 已存在的 Release：同步更新名称与说明（更新日志），避免 Gitee / GitHub 两边正文不一致
+    if ($state -ne '已建') {
+        $patchPayload = @{ name = $tag; body = $Notes } | ConvertTo-Json -Depth 5
+        $patchBytes = [Text.Encoding]::UTF8.GetBytes($patchPayload)
+        $pr = Invoke-FgHttp -Method 'PATCH' -Url "$api/releases/$rid" -Body $patchBytes -ContentType 'application/json; charset=UTF-8' -Accept $accept -Headers $headers
+        if ($pr.Code -ne 200) {
+            throw ("更新 GitHub Release 说明失败，HTTP {0}：{1}" -f $pr.Code, (Get-FgBrief $pr.Text))
+        }
+        $state = '已存在，已更新说明'
     }
 
     $listResp = Invoke-FgHttp -Method 'GET' -Url ("$api/releases/{0}/assets" -f $rid) -Accept $accept -Headers $headers
@@ -971,7 +997,7 @@ function Invoke-FgPublishExisting {
     $plan = @(
         ("将把 main 分支、已有 tag {0} 与 {1} 个正式包（{2:N1} KB）推到 Gitee（默认/先发）+ GitHub 并建 Release：" -f $tag, $zipSet.Count, ($total / 1024)),
         ("  包：{0}" -f (Get-FgGroupBrief)),
-        ("  远端：gitee {0} / github {1}；已建 Release 会沿用、同名附件跳过，可重复执行" -f $remotes.Gitee.Url, $remotes.Github.Url)
+        ("  远端：gitee {0} / github {1}；已建 Release 会沿用并更新说明（更新日志）、同名附件跳过，可重复执行" -f $remotes.Gitee.Url, $remotes.Github.Url)
     )
     if ($changelog.Count -gt 0) { $plan += ("  更新内容：{0} 行，写进 Release 说明的「更新内容」一节" -f $changelog.Count) }
     else { $plan += '  更新内容：没填，Release 说明只列压缩包清单（每个 zip 注明适配的拼音键位方案）' }
