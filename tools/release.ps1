@@ -816,7 +816,14 @@ function New-FgReleaseNotes {
     $lines += '本版按声母键位分组、分开压缩（同键位拼音键位方案共用一包，按常见使用热度排序；不合成一个大包）：'
     $lines += ''
     foreach ($p in $Packages) {
-        $lines += ("- {0} —— 适配拼音键位方案：{1}" -f $p.ZipName, (Format-FgGroupMembers $p.Group))
+        $memberNames = Format-FgGroupMembers $p.Group
+        if (@($p.Group.Members).Count -gt 1) {
+            # 多方案长列表：换行 + 缩进（行尾两空格 = Markdown 硬换行；续行缩进 2 空格挂在列表项下）
+            $lines += ("- {0}  " -f $p.ZipName)
+            $lines += ("  适配拼音键位方案：{0}" -f $memberNames)
+        } else {
+            $lines += ("- {0} —— 适配拼音键位方案：{1}" -f $p.ZipName, $memberNames)
+        }
     }
     $lines += ''
     $lines += '每个拼音键位方案包只带本组的 码表（大写带 # 文件头，万象 PRO / 其它平台）、aux_code（小写纯数据，rime-lua-aux-code 等）、三列拆解提示、块查询表、说明.txt 与一个无后缀空白标记文件（多方案组以 -通用 结尾，单方案组就是方案名）；README、使用说明等文档与脚本留在仓库，不随包复制、不单独出文档包。'
