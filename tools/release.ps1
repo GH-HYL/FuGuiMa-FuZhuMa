@@ -682,6 +682,7 @@ function Publish-FgGitee {
     if ($state -ne '已建') {
         $patchForm = @(
             ('access_token=' + $esc),
+            ('tag_name=' + [Uri]::EscapeDataString($tag)),
             ('name=' + [Uri]::EscapeDataString($tag)),
             ('body=' + [Uri]::EscapeDataString($Notes))
         ) -join '&'
