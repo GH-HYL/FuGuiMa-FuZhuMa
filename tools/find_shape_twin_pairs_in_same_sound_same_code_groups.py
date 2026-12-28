@@ -2,6 +2,9 @@
 # -*- coding: utf-8 -*-
 """富贵码 · 同音同码里的「骨架形近」重码对（只读统计）
 
+何时用：排查同音同码重码族里是否混着「整个结构很像、只差一个组件」的形近字（如 赢/嬴、颖/颍、班/斑），
+结果只供人工判断哪些字值得补第二套判断码；只读统计，不改码表。
+
 背景：同音同码重码族里，有一类字是「整个结构很像、只差一个组件」，
 比如 赢 / 嬴（都是 亡口月?凡 的架子，中间只差 贝 / 女，首选码同为 WF）。
 这类重码是形状本身造成的，不是取码漏了信息。
@@ -16,9 +19,9 @@
    `--min-shared 1` 会放宽到所有同骨架一叶之差的配对，数量会大很多，主要都是普通形声字。
 
 用法：
-  python tools/shape_twins.py
-  python tools/shape_twins.py --min-shared 1
-  python tools/shape_twins.py --tsv tools/reports/shape_twins.tsv
+  python tools/find_shape_twin_pairs_in_same_sound_same_code_groups.py
+  python tools/find_shape_twin_pairs_in_same_sound_same_code_groups.py --min-shared 1
+  python tools/find_shape_twin_pairs_in_same_sound_same_code_groups.py --tsv tools/reports/find_shape_twin_pairs_in_same_sound_same_code_groups.tsv
 """
 from __future__ import annotations
 
@@ -28,8 +31,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from eval_codes import load_8105, load_scheme, norm_syl, DEFAULT_FUGUI
-from fugui_lib import DATA
+from evaluate_code_table_and_write_eval_report import load_8105, load_scheme, norm_syl, DEFAULT_FUGUI
+from fuguima_shared_config_and_tsv_io import DATA
 
 IDS_PATH = DATA / "ids.txt"
 IDEOGRAPHIC_DESC = "⿰⿱⿲⿳⿴⿵⿶⿷⿸⿹⿺⿻"

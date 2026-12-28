@@ -1,14 +1,17 @@
 # -*- coding: utf-8 -*-
 """富贵码 · 真源与产物一致性校验（只读，不改任何文件）
 
+何时用：改完两本真源表/生成器后跑（rebuild_all_outputs_and_show_git_diff.py 会自动先调 --sources-only、
+生成后再调全量校验）；--check-rime 另核对 Rime 的 lua/data/chaifen.txt 是否与一列提示一致；只读校验。
+
 真源（第80批起）只有两本账：
 - docs/09-块体系/块表.tsv —— 一个字形一行（块的身份）
 - docs/09-块体系/字表.tsv —— 一个字一行（字的自身码）
 
 用法：
-    python tools/validate_sources.py                 # 校验两本真源 + 生成器配置 + 码表/提示产物
-    python tools/validate_sources.py --sources-only  # 只校验真源表与生成器配置
-    python tools/validate_sources.py --check-rime    # 另核对 Rime lua/data/chaifen.txt 是否与一列提示一致
+    python tools/validate_source_tables_and_generated_outputs.py                 # 校验两本真源 + 生成器配置 + 码表/提示产物
+    python tools/validate_source_tables_and_generated_outputs.py --sources-only  # 只校验真源表与生成器配置
+    python tools/validate_source_tables_and_generated_outputs.py --check-rime    # 另核对 Rime lua/data/chaifen.txt 是否与一列提示一致
 
 退出码：0 = 无错误（警告不影响）；1 = 有错误。
 """
@@ -20,13 +23,13 @@ import re
 import sys
 import unicodedata
 
-import fugui_lib as L
+import fuguima_shared_config_and_tsv_io as L
 
 
-def _load_build_codes():
+def _load_build_code_table_and_decomposition_hints():
     """延迟导入生成器，确保脚本从 tools/ 下任意位置运行都能找到同目录模块。"""
-    import build_codes
-    return build_codes
+    import build_code_table_and_decomposition_hints
+    return build_code_table_and_decomposition_hints
 
 
 # 带调拼音（名音列）：只允许带声调的拼音字母；必须至少含一个带调字母
@@ -262,7 +265,7 @@ def validate(sources_only: bool = False, check_rime: bool = False):
 
     # ---------------- 生成器人工配置 ----------------
     try:
-        B = _load_build_codes()
+        B = _load_build_code_table_and_decomposition_hints()
         for name, d in (("OVERRIDES", B.OVERRIDES), ("EXTRA_CODES", B.EXTRA_CODES)):
             for ch, codes in d.items():
                 if ch not in level:
@@ -300,7 +303,7 @@ def validate(sources_only: bool = False, check_rime: bool = False):
             if ch in bihua_codes:
                 err(f"EXTRA_CODES 的 {ch} 已在字表笔画行（笔画字的码由字表笔画行定，不再叠加附加码）")
     except Exception as e:
-        err(f"生成器配置检查失败（导入 build_codes）：{e}")
+        err(f"生成器配置检查失败（导入 build_code_table_and_decomposition_hints）：{e}")
 
     if sources_only:
         return errors, warnings

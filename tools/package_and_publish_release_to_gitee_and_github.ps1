@@ -2,11 +2,14 @@
 <#
 富贵码 · 码表打包 / 发布脚本（交互式，中文）
 
+何时用：定版发版时由维护者手动运行（交互式选 1/2/3/4），日常改码表不用它。
+它会刷新派生码表、按声母组打包 zip、打 tag、推 main 与 tag 到 Gitee 和 GitHub，并在两边建 Release 上传附件。
+
 ⚠️ 本脚本是开发者手动用的打包发布工具，和 rebuild / 校验 / 评测这些脚本不是一回事。
    不带参数运行，按屏幕上的 1/2/3/4 选；不会一运行就打包或发布。
 
 用法：
-  pwsh -File tools/release.ps1
+  pwsh -File tools/package_and_publish_release_to_gitee_and_github.ps1
 
 第一问是「这一轮做到哪一步」：
   1) 演练       只做检查与预演：核对文件、打印将要刷新与打包的清单，
@@ -36,7 +39,7 @@
     文档/块查询表-<组简称>.md
     说明.txt
     空白标记文件（0 字节、无后缀：多方案组为 中文-中文…-通用，单方案组就是方案名如 全拼）
-  README、使用说明、一列拆解提示、争议字清单与 tools\convert_scheme.ps1 等脚本都留在仓库里，
+  README、使用说明、一列拆解提示、争议字清单与 tools\convert_code_table_to_all_pinyin_layouts.ps1 等脚本都留在仓库里，
   不随包复制、也不单独出文档压缩包。
 
 版本号从 码表\富贵码-v<版本>.txt 读，脚本不改号；要发新版先把码表升到新版本号。
@@ -45,7 +48,7 @@
   github.com  → GitHub  令牌 GITHUB_TOKEN 或 ~/.git-credentials
   git 侧默认已配：remote.pushDefault = gitee，branch.main.pushRemote = gitee。
 
-转换脚本 tools\convert_scheme.ps1 是工程辅助脚本（不是发布专用）：
+转换脚本 tools\convert_code_table_to_all_pinyin_layouts.ps1 是工程辅助脚本（不是发布专用）：
   它把各声母组的码表生成到仓库根目录 派生码表\ 下（可单独随时跑）。
   打包前本脚本会调同一套转换重新生成一遍 派生码表\（9 个声母组），
   再按声母组分别打包。派生码表\ 里的文件也入库追踪，命名与包内 码表/ 一致：
@@ -82,7 +85,7 @@ $script:FgAuxBase = 'fuguima'
 # 点源复用转换脚本里的方案表、声母分组与转换函数（它检测到被点源时不会执行自己的交互入口）
 $script:FuguiRoot = $script:FgRoot
 $script:FuguiToolsDir = $script:FgTools
-. (Join-Path $script:FgTools 'convert_scheme.ps1')
+. (Join-Path $script:FgTools 'convert_code_table_to_all_pinyin_layouts.ps1')
 
 # ---- 基础工具 ----------------------------------------------------------------
 
@@ -184,7 +187,7 @@ function Get-FgRequiredFiles {
         @{ Rel = 'tools\chaifen\富贵码-拆解提示-一列.txt'; Desc = '一列拆解提示' },
         @{ Rel = 'README.md'; Desc = 'README' },
         @{ Rel = '块查询表.md'; Desc = '块查询表' },
-        @{ Rel = 'tools\convert_scheme.ps1'; Desc = '键位转换脚本' }
+        @{ Rel = 'tools\convert_code_table_to_all_pinyin_layouts.ps1'; Desc = '键位转换脚本' }
     )
     $out = @()
     foreach ($item in $items) {

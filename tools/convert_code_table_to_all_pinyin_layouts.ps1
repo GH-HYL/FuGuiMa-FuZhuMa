@@ -2,6 +2,9 @@
 <#
 富贵码 · 双拼 / 全拼键位转换（工程辅助脚本 · 交互式）
 
+何时用：基准小鹤码表（码表\富贵码-v<版本>.txt）改动后必须跑 -All 刷新 派生码表\，并用 -Check 校验一致；
+发布脚本打包前也会调用它。只读基准码表，只写 派生码表\，不改基准表。
+
 用途：
   富贵码的码表字母来自「块的名称声母」，基准键位是小鹤双拼：
     zh → V，ch → I，sh → U（其余声母、零声母首字母就是它自己的字母）。
@@ -18,28 +21,28 @@
     多方案共用的组以 -通用 结尾；只有一个方案的组就是方案名本身，不带 -通用：
       富贵码-v0.6-小鹤-自然码-微软-搜狗-国标-蓝天-万象-自然龙-通用.txt
       富贵码-v0.6-全拼.txt、富贵码-v0.6-智能ABC.txt …
-  打包发布（tools\release.ps1）时会重新调用这里的转换刷新 派生码表\，再按声母组分别打包。
+  打包发布（tools\package_and_publish_release_to_gitee_and_github.ps1）时会重新调用这里的转换刷新 派生码表\，再按声母组分别打包。
 
 用法：
-  pwsh -File tools/convert_scheme.ps1
+  pwsh -File tools/convert_code_table_to_all_pinyin_layouts.ps1
       不带参数：进交互菜单。可选单个方案 → 看映射预演 → 确认后写到 派生码表\；
       也可输入 a 一次刷新全部内置方案。
-  pwsh -File tools/convert_scheme.ps1 -List
+  pwsh -File tools/convert_code_table_to_all_pinyin_layouts.ps1 -List
       只列出内置方案与键位。
-  pwsh -File tools/convert_scheme.ps1 -All
+  pwsh -File tools/convert_code_table_to_all_pinyin_layouts.ps1 -All
       非交互刷新 派生码表\ 里全部内置方案（打包发布也走这一步）。
-  pwsh -File tools/convert_scheme.ps1 -Check
+  pwsh -File tools/convert_code_table_to_all_pinyin_layouts.ps1 -Check
       只读校验：用当前基准码表重算各声母组预期内容，与 派生码表\ 现文件比对；
       一致 exit 0，有缺失/不一致/多余文件则逐组列出并 exit 1（不写文件）。
-  pwsh -File tools/convert_scheme.ps1 -Target 全拼
+  pwsh -File tools/convert_code_table_to_all_pinyin_layouts.ps1 -Target 全拼
       只转一个方案，默认写到 派生码表\富贵码-v<版本>-全拼.txt（多方案组才带 -通用，如 …-自然龙-通用.txt）。
-  pwsh -File tools/convert_scheme.ps1 -Target 智能ABC -OutputPath D:\out\fugui-abc.txt -Force
+  pwsh -File tools/convert_code_table_to_all_pinyin_layouts.ps1 -Target 智能ABC -OutputPath D:\out\fugui-abc.txt -Force
 
 说明：
   - 源表固定按小鹤键位（V=zh、I=ch、U=sh）解读；重复转换请始终从原表转，
     不要拿已经转过的文件再转。
   - 键位对照取自万象 PRO 的 wanxiang_algebra.yaml）。
-  - 本脚本也被 tools\release.ps1 点源复用（Get-FuguiSchemes / Build-FuguiAllDerived /
+  - 本脚本也被 tools\package_and_publish_release_to_gitee_and_github.ps1 点源复用（Get-FuguiSchemes / Build-FuguiAllDerived /
     Convert-FuguiTable / Convert-FuguiChaifen3 / Convert-FuguiBlockTable / Convert-FuguiPlainLower）。
 #>
 [CmdletBinding()]
@@ -329,7 +332,7 @@ function Convert-FuguiTable {
     }
     $srcNote = $SourceLabel
     if (-not $srcNote) { $srcNote = Split-Path -Leaf $SourcePath }
-    $headerExtra += ("# 转换: tools/convert_scheme.ps1 ← {0}（派生文件，勿手改）" -f $srcNote)
+    $headerExtra += ("# 转换: tools/convert_code_table_to_all_pinyin_layouts.ps1 ← {0}（派生文件，勿手改）" -f $srcNote)
 
     # 同键位方案：只换文件名 + 文件头标注，数据行原样搬过去（不逐行转）
     if (Test-FuguiSameKeys -Map $Map) {
@@ -453,7 +456,7 @@ function Convert-FuguiChaifen3 {
     } else {
         $headerExtra += ("# 键位: {0}（与小鹤双拼同键位，字母不变）" -f $SchemeLabel)
     }
-    $headerExtra += ("# 转换: tools/convert_scheme.ps1 ← {0}（派生文件，勿手改）" -f $SourceLabel)
+    $headerExtra += ("# 转换: tools/convert_code_table_to_all_pinyin_layouts.ps1 ← {0}（派生文件，勿手改）" -f $SourceLabel)
 
     # 同键位方案：数据行原样，只改文件头标注
     if (Test-FuguiSameKeys -Map $Map) {
@@ -763,7 +766,7 @@ function Build-FuguiGroupDerived {
 
 function Build-FuguiAllDerived {
     # 刷新 派生码表\：按声母分组，每组只生成一张码表（同键位方案不再复制多份）。
-    # 打包发布（release.ps1）也调用这里重新生成。
+    # 打包发布（package_and_publish_release_to_gitee_and_github.ps1）也调用这里重新生成。
     param([string]$SourcePath = '', [switch]$Quiet)
     if (-not $SourcePath) { $SourcePath = Get-FuguiBaseTablePath }
     if (-not (Test-Path -LiteralPath $SourcePath -PathType Leaf)) { throw "找不到源码表：$SourcePath" }

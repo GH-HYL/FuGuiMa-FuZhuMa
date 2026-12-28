@@ -1,9 +1,13 @@
 # -*- coding: utf-8 -*-
 """富贵码 · 字块变更单执行器（唯一允许改两本真源/排除清单的入口）
 
+何时用：需要增/改/删块表（docs/09-块体系/块表.tsv）或字表（docs/09-块体系/字表.tsv）的行时，
+先写好 tools/changes/第XX批-*.json 变更单，再用本脚本执行；不要手改真源 TSV。
+它只负责两本真源表与常见整取排除清单，改完必须再跑 rebuild_all_outputs_and_show_git_diff.py 生成派生文件。
+
 用法：
-    python tools/apply_change.py tools/changes/第XX批-示例.json --dry-run
-    python tools/apply_change.py tools/changes/第XX批-示例.json
+    python tools/apply_change_order_to_source_tables.py tools/changes/第XX批-示例.json --dry-run
+    python tools/apply_change_order_to_source_tables.py tools/changes/第XX批-示例.json
 
 变更单（JSON）格式：
 {
@@ -24,8 +28,8 @@
 
 行为：
 - 逐个操作在内存中执行；任何一步失败（匹配 0 行 / 匹配多行 / 新增重复 / 字段非法）整张变更单不落盘。
-- 全部改成后先写临时结果，再跑 validate_sources.py --sources-only；校验不过自动回滚全部文件。
-- 只负责两本真源表；改完必须自行运行 `python tools/rebuild.py` 生成派生文件并看差异。
+- 全部改成后先写临时结果，再跑 validate_source_tables_and_generated_outputs.py --sources-only；校验不过自动回滚全部文件。
+- 只负责两本真源表；改完必须自行运行 `python tools/rebuild_all_outputs_and_show_git_diff.py` 生成派生文件并看差异。
 """
 from __future__ import annotations
 
@@ -34,8 +38,8 @@ import json
 import sys
 from pathlib import Path
 
-import fugui_lib as L
-import validate_sources
+import fuguima_shared_config_and_tsv_io as L
+import validate_source_tables_and_generated_outputs
 
 
 # 表规格：label, 路径, 列, 主键列, op 前缀
@@ -193,8 +197,8 @@ def _parse_hint_blocks(path: Path):
 
 
 def _simulate_table():
-    """按当前源表（apply_change 已在内存改好或尚未写盘时调用的临时副本）重算码表与拆法。"""
-    import build_codes as B
+    """按当前源表（apply_change_order_to_source_tables 已在内存改好或尚未写盘时调用的临时副本）重算码表与拆法。"""
+    import build_code_table_and_decomposition_hints as B
 
     order, level = B.load_8105()
     forms = B.load_ids()
@@ -250,7 +254,7 @@ def _preview_impact(tables, exclude_lines):
 
     try:
         file_table, old_rows = _parse_code_table(L.CODE_TABLE)
-        import build_codes as B
+        import build_code_table_and_decomposition_hints as B
         old_sim_table, old_blocks = _simulate_table()
         old_table = old_sim_table if not file_table else {**old_sim_table, **file_table}
         if not old_table:
@@ -361,7 +365,7 @@ def main(argv=None):
     try:
         for p, data in pending:
             L.atomic_write_bytes(p, data)
-        errors, warnings = validate_sources.validate(sources_only=True)
+        errors, warnings = validate_source_tables_and_generated_outputs.validate(sources_only=True)
         for w in warnings:
             print(f"[警告] {w}")
         if errors:
@@ -375,7 +379,7 @@ def main(argv=None):
         return 1
 
     print(f"已写入 {len(pending)} 个源文件，源表校验通过。")
-    print("下一步：python tools/rebuild.py（重建码表/提示并看差异）")
+    print("下一步：python tools/rebuild_all_outputs_and_show_git_diff.py（重建码表/提示并看差异）")
     return 0
 
 

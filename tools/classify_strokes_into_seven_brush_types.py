@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """笔顺中心线 → 七类笔画（横H 竖U 撇P 捺N 折V 钩G 点D）
 
-只用 hanzi-writer-data 的 medians（中心线折线）+ strokes（轮廓路径，用来量粗细/胖瘦）。
-供 tools/build_codes.py 的「单侧未知笔画兜底」给末笔/起笔定七类笔画码用（只读分类器，不写码表）。
-数据不随仓库分发：由 build_codes.py 按需下载到 tools/data/strokes_cache/。
+何时用：被 build_code_table_and_decomposition_hints.py 导入，给「单侧未知笔画兜底」判定末笔/起笔的
+七类笔画码用；不单独运行，只读单字笔画数据，不写码表。
+输入：hanzi-writer-data 单字 JSON 的 medians（中心线折线）+ strokes（轮廓路径，用来量粗细/胖瘦）。
+数据不随仓库分发：由生成器按需下载到 tools/data/strokes_cache/。
 坐标系：数据是 1024 字体坐标、y 向上；这里统一换成屏幕坐标（y 向下）。
 """
 import json

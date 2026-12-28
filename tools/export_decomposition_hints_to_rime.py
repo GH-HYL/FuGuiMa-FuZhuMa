@@ -1,12 +1,15 @@
 # -*- coding: utf-8 -*-
 """富贵码 · 拆解提示导出/同步（三列归档 → 第三列名称为一列给 Rime）
 
+何时用：拆解提示三列有变化、或需要核对/同步 Rime 的 lua/data/chaifen.txt 时用
+（--write-onecol / --sync-rime / --deploy）；它只做三列→一列→Rime 的核对与复制，不生成提示本体。
+
 用法：
-    python tools/export_chaifen.py                      # 只核对：三列 → 一列 → Rime（不改文件）
-    python tools/export_chaifen.py --write-onecol       # 一列文件缺失/不一致时，按三列重写
-    python tools/export_chaifen.py --sync-rime          # 把一列写入 %APPDATA%/Rime/lua/data/chaifen.txt
-    python tools/export_chaifen.py --sync-rime --deploy # 同步后调 WeaselDeployer /deploy
-    python tools/export_chaifen.py --rime-dir D:/Rime --sync-rime
+    python tools/export_decomposition_hints_to_rime.py                      # 只核对：三列 → 一列 → Rime（不改文件）
+    python tools/export_decomposition_hints_to_rime.py --write-onecol       # 一列文件缺失/不一致时，按三列重写
+    python tools/export_decomposition_hints_to_rime.py --sync-rime          # 把一列写入 %APPDATA%/Rime/lua/data/chaifen.txt
+    python tools/export_decomposition_hints_to_rime.py --sync-rime --deploy # 同步后调 WeaselDeployer /deploy
+    python tools/export_decomposition_hints_to_rime.py --rime-dir D:/Rime --sync-rime
 
 说明：
 - 三列完整版（字<TAB>字形 键位 名称）只作工具区归档：tools/chaifen/富贵码-拆解提示-三列.txt
@@ -21,7 +24,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import fugui_lib as L
+import fuguima_shared_config_and_tsv_io as L
 
 HINT_RE = re.compile(r"^(.*) ([A-Z]{1,2}(?:/[A-Z]{1,2})*) (\S+)$")
 DEFAULT_DEPLOYER = Path(r"C:\Program Files\Rime\weasel-0.18.0\WeaselDeployer.exe")
@@ -115,7 +118,7 @@ def main(argv=None):
             print(f"[错误] 一列提示与三列第 3 列不一致：缺/多/顺序 {len(order_diff)}，值不同 {len(diffs)}")
             for item in diffs[:8]:
                 print("   ", item)
-            print("如需按三列重建：python tools/export_chaifen.py --write-onecol")
+            print("如需按三列重建：python tools/export_decomposition_hints_to_rime.py --write-onecol")
             return 1
         print(f"工具区一列提示核对通过（{len(expected)} 条）")
 

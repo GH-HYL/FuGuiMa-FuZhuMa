@@ -1,18 +1,22 @@
 # -*- coding: utf-8 -*-
 """富贵码 · 一键重建与变更差异审计
 
+何时用：改完源表/生成器后必跑的总入口（字块调整九步流程第⑤步）：
+固定顺序串起「校验源表 → 生成码表/提示 → 生成块查询表 → 全量校验 → 对比 git 差异」；
+加 --eval 重算阶段 5 评测，加 --check-determinism 复核两次生成逐字节一致。
+
 用法：
-    python tools/rebuild.py                # 校验源表 → 生成码表/提示 → 全量校验 → 对比 HEAD 差异
-    python tools/rebuild.py --eval         # 另重算阶段 5 评测报告（改码/改笔画后必跑）
-    python tools/rebuild.py --baseline main
-    python tools/rebuild.py --check-determinism   # 连跑两次生成并核对产物字节一致
-    python tools/rebuild.py --diff-out tools/reports/差异.md
+    python tools/rebuild_all_outputs_and_show_git_diff.py                # 校验源表 → 生成码表/提示 → 全量校验 → 对比 HEAD 差异
+    python tools/rebuild_all_outputs_and_show_git_diff.py --eval         # 另重算阶段 5 评测报告（改码/改笔画后必跑）
+    python tools/rebuild_all_outputs_and_show_git_diff.py --baseline main
+    python tools/rebuild_all_outputs_and_show_git_diff.py --check-determinism   # 连跑两次生成并核对产物字节一致
+    python tools/rebuild_all_outputs_and_show_git_diff.py --diff-out tools/reports/差异.md
 
 顺序固定，任何一步失败立即停（不拿有错的产物继续）：
-1. validate_sources.py --sources-only
-3. tools/build_codes.py
-4. tools/build_block_table.py
-5. validate_sources.py（源表+派生全量）
+1. validate_source_tables_and_generated_outputs.py --sources-only
+3. tools/build_code_table_and_decomposition_hints.py
+4. tools/build_block_lookup_table_markdown.py
+5. validate_source_tables_and_generated_outputs.py（源表+派生全量）
 6. 与 git baseline（默认 HEAD）比较码表/三列提示差异并打印
 """
 from __future__ import annotations
@@ -23,8 +27,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-import fugui_lib as L
-import validate_sources
+import fuguima_shared_config_and_tsv_io as L
+import validate_source_tables_and_generated_outputs
 
 PY = sys.executable
 
@@ -78,7 +82,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     # 0) 源表预检
-    errors, warnings = validate_sources.validate(sources_only=True)
+    errors, warnings = validate_source_tables_and_generated_outputs.validate(sources_only=True)
     for w in warnings:
         print(f"[警告] {w}")
     if errors:
@@ -97,14 +101,14 @@ def main(argv=None):
     old_hint = load_hints_from_text(old_hint_raw) if old_hint_raw else None
 
     # 2) 重建
-    run_step("生成码表与拆解提示", [PY, str(L.ROOT / "tools" / "build_codes.py")])
-    run_step("重建块查询表", [PY, str(L.ROOT / "tools" / "build_block_table.py")])
+    run_step("生成码表与拆解提示", [PY, str(L.ROOT / "tools" / "build_code_table_and_decomposition_hints.py")])
+    run_step("重建块查询表", [PY, str(L.ROOT / "tools" / "build_block_lookup_table_markdown.py")])
 
     outputs = [L.CODE_TABLE, L.DISPUTE_MD, L.HINTS_FULL, L.HINTS_1COL, L.ROOT / "块查询表.md"]
     if args.check_determinism:
         before = {p: L.sha256_path(p) for p in outputs if p.exists()}
-        run_step("确定性复跑 build_codes.py", [PY, str(L.ROOT / "tools" / "build_codes.py")])
-        run_step("确定性复跑 build_block_table.py", [PY, str(L.ROOT / "tools" / "build_block_table.py")])
+        run_step("确定性复跑 build_code_table_and_decomposition_hints.py", [PY, str(L.ROOT / "tools" / "build_code_table_and_decomposition_hints.py")])
+        run_step("确定性复跑 build_block_lookup_table_markdown.py", [PY, str(L.ROOT / "tools" / "build_block_lookup_table_markdown.py")])
         after = {p: L.sha256_path(p) for p in outputs if p.exists()}
         bad = [p for p in before if before[p] != after.get(p)]
         if bad:
@@ -114,7 +118,7 @@ def main(argv=None):
 
     # 3) 全量校验
     print("\n== 全量校验 ==")
-    errors, warnings = validate_sources.validate(sources_only=False, check_rime=False)
+    errors, warnings = validate_source_tables_and_generated_outputs.validate(sources_only=False, check_rime=False)
     for w in warnings:
         print(f"[警告] {w}")
     for e in errors:
@@ -186,12 +190,12 @@ def main(argv=None):
         print(f"差异报告已写出：{out}")
 
     if args.eval:
-        run_step("重算阶段 5 评测", [PY, str(L.ROOT / "tools" / "eval_codes.py")])
+        run_step("重算阶段 5 评测", [PY, str(L.ROOT / "tools" / "evaluate_code_table_and_write_eval_report.py")])
 
     print("\n完成。建议顺序：")
     print("  1) 看上面差异是否全部符合预期；")
     print("  2) git diff + git commit（富贵码仓库）；")
-    print("  3) python tools/export_chaifen.py --sync-rime --deploy")
+    print("  3) python tools/export_decomposition_hints_to_rime.py --sync-rime --deploy")
     print("  4) Rime 仓库 git commit")
     return 0
 

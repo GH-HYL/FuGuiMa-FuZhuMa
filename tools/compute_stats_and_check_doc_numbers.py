@@ -2,6 +2,9 @@
 # -*- coding: utf-8 -*-
 """富贵码 · 统计计算与文档数据核对（只读报表，不改任何文件）
 
+何时用：改完码表/文档后跑（字块调整九步流程④），核对现行 md 文档里的统计数字、比率、版本号是否过期；
+只打印核对结果，不自动改文档，需按报表自己去更新正文。
+
 用途：调整字块 / 码表之后，文档（尤其 README.md）里的统计数字、比率、版本号容易过期。
 本脚本负责「统计计算 + 核对 + 汇报」，不负责改文档；由 AI 按报表去更新正文。
 
@@ -15,9 +18,9 @@
 以日期开头的流水行、「首轮基线」历史小节。
 
 用法：
-  python tools/report_stats.py                 # 公式 + 当前值 + 需更新位置（详细）
-  python tools/report_stats.py --values-only   # 只看公式与当前值
-  python tools/report_stats.py --quiet         # 只打印汇总与需更新位置
+  python tools/compute_stats_and_check_doc_numbers.py                 # 公式 + 当前值 + 需更新位置（详细）
+  python tools/compute_stats_and_check_doc_numbers.py --values-only   # 只看公式与当前值
+  python tools/compute_stats_and_check_doc_numbers.py --quiet         # 只打印汇总与需更新位置
 退出码：有待更新位置返回 1，否则 0。
 """
 from __future__ import annotations
@@ -28,7 +31,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import fugui_lib as L
+import fuguima_shared_config_and_tsv_io as L
 
 ROOT = L.ROOT
 REPORT_EVAL = ROOT / "docs" / "02-设计流程" / "评测报告-v0.6.md"

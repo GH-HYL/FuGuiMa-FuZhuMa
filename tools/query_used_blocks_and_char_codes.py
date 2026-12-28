@@ -2,14 +2,16 @@
 # -*- coding: utf-8 -*-
 """富贵码 · 实际拆解块查询（只读）
 
+何时用：拆字/查码时用——查某个部件实际被哪些拆解块包含（按 --has 查、--list 看用量排行），
+或查某个单字的码与拆解（--char）；只读，不改任何表。
 查的是「拆字时真正用到的块」（来自 tools/chaifen/富贵码-拆解提示-三列.txt 的 8105 条拆解），
 不是只查块表——很多一级整取块不在块表里但实际在拆字里当块用。
 
 用法：
-  python tools/query_blocks.py --has 扌         # 实际用块里，IDS 含「扌」的块（含该块自身=扌）
-  python tools/query_blocks.py --has 手         # 换成部件「手」同理
-  python tools/query_blocks.py --list --top 30  # 实际用块按用字数 Top N
-  python tools/query_blocks.py --char 势         # 查单个字的码与拆解
+  python tools/query_used_blocks_and_char_codes.py --has 扌         # 实际用块里，IDS 含「扌」的块（含该块自身=扌）
+  python tools/query_used_blocks_and_char_codes.py --has 手         # 换成部件「手」同理
+  python tools/query_used_blocks_and_char_codes.py --list --top 30  # 实际用块按用字数 Top N
+  python tools/query_used_blocks_and_char_codes.py --char 势         # 查单个字的码与拆解
 """
 from __future__ import annotations
 
@@ -20,7 +22,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import fugui_lib as L
+import fuguima_shared_config_and_tsv_io as L
 
 
 def load_ids() -> dict[str, str]:

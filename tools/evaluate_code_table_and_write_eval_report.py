@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
 """富贵码 · 阶段 5 评测基线（v0.6）
 
+何时用：码表或拆法改动后由 rebuild_all_outputs_and_show_git_diff.py --eval 调用（也可单独运行），
+重算阶段 5 评测报告并检验四条阈值；只读码表，只写评测报告。
 只读脚本：按《评测口径》跑三套对照（纯双拼 / 自然码原表 / 富贵码）的静态与单字动态基线，
 外加万象词库的二字词纯双拼基线。不修改码表，不做任何 git 操作。
 
 用法：
-    python tools/eval_codes.py
-    python tools/eval_codes.py --rime-dir "C:/Users/Administrator/AppData/Roaming/rime/dicts" \
+    python tools/evaluate_code_table_and_write_eval_report.py
+    python tools/evaluate_code_table_and_write_eval_report.py --rime-dir "C:/Users/Administrator/AppData/Roaming/rime/dicts" \
         --zrm tools/data/ZRM-wanxiang.txt --fugui 码表/富贵码-v0.6.txt --out docs/02-设计流程/评测报告-v0.6.md
 
 口径：
@@ -265,7 +267,7 @@ def main():
     L = []
     A = L.append
     A("# 阶段 5 · 评测报告 v0.6（首轮基线）\n")
-    A("> 生成脚本：`tools/eval_codes.py`（只读，不修改码表）。")
+    A("> 生成脚本：`tools/evaluate_code_table_and_write_eval_report.py`（只读，不修改码表）。")
     A("> 口径见 [评测口径](评测口径.md)；阈值已拍板并全部达标（见口径 §4），本报告只给数字。\n")
     A("## 1. 数据与版本\n")
     A("| 项 | 值 |")

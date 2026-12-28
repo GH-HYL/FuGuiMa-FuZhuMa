@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
 """富贵码 · 生成器（阶段 4）
 
+何时用：改完块表/字表/生成器规则后由 rebuild_all_outputs_and_show_git_diff.py 自动调用（也可单独运行），
+按规则卡与两本真源表批量生成 码表、争议字清单、三列/一列拆解提示；这些生成物一律不要手改。
+
 按《拆字规则卡》R1～R12 + 两本真源表，给《通用规范汉字表》8105 批量生成两码初稿。
 
 用法：
-    python tools/build_codes.py
+    python tools/build_code_table_and_decomposition_hints.py
 
 输入：
     docs/09-块体系/块表.tsv   （一个字形一行：名称 / 名音 / 键 / 并收键 / 取键 / 归类 / 作块 …）
@@ -14,7 +17,7 @@
     tools/data/常见整取排除.txt          （一级常用字里不作整取块的排除清单；现行只留 戌）
     tools/data/strokes_cache/*.json       （笔顺中心线，单侧未知笔画兜底取末笔/起笔用；hanzi-writer-data，
                                            不随仓库分发，缺失时按需自动下载）
-    tools/stroke_class.py                 （笔顺中心线 → 七类笔画分类器）
+    tools/classify_strokes_into_seven_brush_types.py                 （笔顺中心线 → 七类笔画分类器）
 
 拆字流程（规则卡 §2 / 09-拆字自动化方案）：
     1. 字表 规则=笔画 / 字表 规则=自身拆法 / OVERRIDES 先走人工表，不进自动拆；
@@ -43,7 +46,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from stroke_class import classify_char  # noqa: E402
+from classify_strokes_into_seven_brush_types import classify_char  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "tools" / "data"
@@ -1240,7 +1243,7 @@ def main():
         "# name: 富贵码 v0.6",
         "# 字表: 通用规范汉字表 8105（一级 3500 / 二级 3000 / 三级 1605）",
         "# 规则: 两码制（首+尾；笔画字取第一笔+第二笔笔画码，单笔字一位），两码并收反序行；多音两收（并收键）",
-        "# 生成: tools/build_codes.py（勿手改；改表/规则后重跑）",
+        "# 生成: tools/build_code_table_and_decomposition_hints.py（勿手改；改表/规则后重跑）",
         "# 拆字底稿: cjkvi-ids / CHISE IDS（GPLv2，仅作初稿底稿；分发前核许可）",
         "# 格式: 字=码；一字多行按优先级：首尾 → 反序 → 判断码 / 第二编码",
     ]
@@ -1273,7 +1276,7 @@ def main():
     # ---------------- 写争议字清单
     rep = []
     rep.append("# 争议字清单 · v0.6（自动生成，待人过目）\n")
-    rep.append("> 本文件由 `tools/build_codes.py` 自动写出，每次重跑覆盖；**不要手改**——裁决后写回规则卡/两本真源表（块表、字表）或脚本顶部的人工配置，再重跑。\n")
+    rep.append("> 本文件由 `tools/build_code_table_and_decomposition_hints.py` 自动写出，每次重跑覆盖；**不要手改**——裁决后写回规则卡/两本真源表（块表、字表）或脚本顶部的人工配置，再重跑。\n")
     rep.append("## 1. 总览\n")
     rep.append(f"- 目标字表：通用规范汉字表 **8105** 字（一级 3500 / 二级 3000 / 三级 1605）")
     rep.append(f"- 有码字数：**{n_covered} / {n_total}**（一级 {by_level[1][0]}/{by_level[1][1]}，二级 {by_level[2][0]}/{by_level[2][1]}，三级 {by_level[3][0]}/{by_level[3][1]}）")

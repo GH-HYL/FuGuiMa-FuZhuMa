@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """富贵码 · 字块维护公共库（只做读写与基础校验，不含业务裁决）
 
+何时用：被 tools/ 下其他脚本 import 使用，不单独运行；集中定义仓库路径常量、TSV 读写
+（保留原换行符与字段顺序）、原子写入、哈希工具与封闭取值。
 所有脚本共用这里的路径、TSV 读写（保留原换行符与字段顺序）、原子写入、哈希工具。
 """
 from __future__ import annotations
@@ -32,7 +34,7 @@ CHAR_TSV = ROOT / "docs" / "09-块体系" / "字表.tsv"
 BLOCK_COLS = ["字形", "名称", "名音", "键", "并收键", "取键", "归类", "作块", "规范主部首", "依据", "状态", "备注"]
 CHAR_COLS = ["字", "规则", "自身拆法", "自身两码", "自身反序", "等级", "第一笔", "第二笔", "笔顺", "状态", "备注"]
 
-# 封闭取值（validate_sources.py 与 09-块体系/README.md 共用这一份）
+# 封闭取值（validate_source_tables_and_generated_outputs.py 与 09-块体系/README.md 共用这一份）
 BLOCK_QUJIAN = ["本音", "近似", "方向", "自定义"]
 BLOCK_GUILEI = ["整字块", "偏旁块", "偏僻块", "笔画块"]
 BLOCK_ZUOKUAI = ["是", "否"]

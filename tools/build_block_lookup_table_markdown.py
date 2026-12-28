@@ -2,6 +2,9 @@
 # -*- coding: utf-8 -*-
 """生成 块查询表.md（仓库根目录，纯查询表；给人查阅）。
 
+何时用：块表/字表改动后由 rebuild_all_outputs_and_show_git_diff.py 自动调用（也可单独运行），
+重新生成仓库根目录的 块查询表.md；只读两本真源表与生成器实际拆解统计，只写这一份 Markdown。
+
 数据来源：docs/09-块体系/块表.tsv（块的真源）+ 字表.tsv（自身码）+ 生成器实拆统计（用字数/例字）。
 版式：
 - 开头「笔画区」：七类笔画按固定顺序 横 → 竖 → 撇 → 捺 → 折 → 钩 → 点；一行一类，字形列放同一笔画的各种写法。
@@ -23,7 +26,7 @@ from pypinyin import lazy_pinyin, pinyin, Style
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import build_codes as B  # 两本真源读取 + 实际用块统计都走生成器
+import build_code_table_and_decomposition_hints as B  # 两本真源读取 + 实际用块统计都走生成器
 
 # 带声调拼音（字音列）：多音字按需选读音；例外人工定
 TONE_OVERRIDE = {"毌": "guàn", "子": "zǐ", "了": "liǎo", "的": "dí"}
