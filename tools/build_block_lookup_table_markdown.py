@@ -6,7 +6,7 @@
 重新生成仓库根目录的 块查询表.md；只读块表/字表/改版清单与生成器实际拆解统计，只写这一份 Markdown。
 
 数据来源：
-- docs/09-块体系/块表.tsv（真源）+ 补充块表.tsv（展示层新增的块行，如 夬 名称=央，字段同块表）
+- docs/09-块体系/块表.tsv（真源）+ 补充块表.tsv（展示层补充块行，字段同块表；现为空，夬 已并入块表）
 - docs/09-块体系/取简清单.tsv（取简区：字形 / 首块取简 / 尾块取简 / 理由）
 - docs/09-块体系/偏僻例外清单.tsv（块名是二级及以下但算常见的例外）
 - docs/09-块体系/例字对照.tsv（0 次字形的例字）
@@ -468,8 +468,8 @@ for name in name_order:
         q = next(qujian_by_glyph[r["字形"]] for r in rs if r["字形"] in qujian_by_glyph)
         root_head, root_tail = q["首块取简"], q["尾块取简"]
         orig_key = rs[0]["键"]
-        head_key = coder.py_key(root_head) if root_head else ""
-        tail_key = coder.py_key(root_tail) if root_tail else ""
+        head_key = (B.ROOT_KEYS.get(root_head) or coder.py_key(root_head)) if root_head else ""
+        tail_key = (B.ROOT_KEYS.get(root_tail) or coder.py_key(root_tail)) if root_tail else ""
         if head_key and tail_key and head_key != tail_key:
             disp_key = f"{orig_key}/{head_key}·{tail_key}"   # 首块尾块取简根不同：原键/首块取简键·尾块取简键
         else:
