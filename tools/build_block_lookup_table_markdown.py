@@ -467,8 +467,8 @@ for name in name_order:
         continue                      # 笔画区
     rs = by_name[name]
     cnt = sum(use.get(r["字形"], 0) for r in rs)
-    if cnt == 0 and not any(r["字形"] in qujian_by_glyph for r in rs):
-        continue                      # 整行 0 次不列（取简区的除外）
+    if cnt == 0 and not any(r["字形"] in qujian_by_glyph for r in rs) and not any(glyph_ex(r["字形"]) for r in rs):
+        continue                      # 整行 0 次不列（取简区、及有真实例字的手动字形除外）
     if any(r["字形"] in qujian_by_glyph for r in rs):
         q = next(qujian_by_glyph[r["字形"]] for r in rs if r["字形"] in qujian_by_glyph)
         root_head, root_tail = q["首块取简"], q["尾块取简"]
