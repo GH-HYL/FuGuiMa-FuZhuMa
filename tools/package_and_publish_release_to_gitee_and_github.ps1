@@ -37,6 +37,7 @@
     拆解提示/富贵码-拆解提示-三列-<组简称>.txt
     码表/富贵码-v<版本>-<方案名或 多方案名-通用>.txt
     文档/块查询表-<组简称>.md
+    文档/安装方式.md
     说明.txt
     空白标记文件（0 字节、无后缀：多方案组为 中文-中文…-通用，单方案组就是方案名如 全拼）
   README、使用说明、一列拆解提示、争议字清单与 tools\convert_code_table_to_all_pinyin_layouts.ps1 等脚本都留在仓库里，
@@ -187,6 +188,7 @@ function Get-FgRequiredFiles {
         @{ Rel = 'tools\chaifen\富贵码-拆解提示-一列.txt'; Desc = '一列拆解提示' },
         @{ Rel = 'README.md'; Desc = 'README' },
         @{ Rel = '块查询表.md'; Desc = '块查询表' },
+        @{ Rel = '安装方式.md'; Desc = '安装方式' },
         @{ Rel = 'tools\convert_code_table_to_all_pinyin_layouts.ps1'; Desc = '键位转换脚本' }
     )
     $out = @()
@@ -325,6 +327,7 @@ function New-FgGroupNote {
     $lines += ("  拆解提示/富贵码-拆解提示-三列-{0}.txt   三列拆解提示（键位=首选码；有两套码的用 / 隔开）" -f $Group.Short)
     $lines += ("  码表/富贵码-v{0}-{1}.txt   完整码表（字=码，大写，带 # 文件头；万象 PRO / 其它平台）" -f $Version, (Get-FuguiGroupStem $Group))
     $lines += ("  文档/块查询表-{0}.md                 块→键→读音 查询" -f $Group.Short)
+    $lines += '  文档/安装方式.md                   安装与挂接说明（Rime 小狼毫 / 清风 WindInput）'
     $lines += '  说明.txt                                 本说明'
     $lines += ("  {0}   空白标记文件（0 字节、无后缀，名字列出本包适用方案）" -f (Get-FgGroupMarkerName $Group))
     $lines += ''
@@ -411,6 +414,9 @@ function New-FgPackages {
             $label = $sc.Name + '键位'
             $null = Convert-FuguiChaifen3 -SourcePath $h3src -Map $sc.Map -OutputPath (Join-Path $pkgDir ("拆解提示\富贵码-拆解提示-三列-" + $g.Short + ".txt")) -SchemeLabel $label -SourceLabel '拆解提示\富贵码-拆解提示-三列.txt'
             $null = Convert-FuguiBlockTable -SourcePath $btsrc -Map $sc.Map -OutputPath (Join-Path $pkgDir ("文档\块查询表-" + $g.Short + ".md")) -SchemeLabel $label
+            $instSrc = Join-Path $script:FgRoot '安装方式.md'
+            $instText = [IO.File]::ReadAllText($instSrc, [Text.Encoding]::UTF8).Replace('(块查询表.md)', '(块查询表-' + $g.Short + '.md)')
+            [IO.File]::WriteAllText((Join-Path $pkgDir '文档\安装方式.md'), $instText, (New-Object System.Text.UTF8Encoding($false)))
             [IO.File]::WriteAllText((Join-Path $pkgDir '说明.txt'), (New-FgGroupNote -Version $Version -Group $g), (New-Object System.Text.UTF8Encoding($false)))
             # 空白标记文件：0 字节、无后缀、中文-中文…-通用（列出本包适用方案）
             [IO.File]::WriteAllBytes((Join-Path $pkgDir (Get-FgGroupMarkerName $g)), $emptyBytes)
@@ -468,7 +474,7 @@ function Show-FgDryRun {
     Write-Host ''
     Write-Host '[演一遍] 只演不练，没有写任何文件、没有碰仓库：'
     foreach ($l in $lines) { Write-Host $l }
-    Write-Host '  每包内容（直接放根目录，无顶层文件夹）：aux_code、拆解提示三列、码表、块查询表、说明.txt、空白标记文件；不含 README 与 tools/ 脚本'
+    Write-Host '  每包内容（直接放根目录，无顶层文件夹）：aux_code、拆解提示三列、码表、文档（块查询表 + 安装方式）、说明.txt、空白标记文件；不含 README 与 tools/ 脚本'
     Write-Host '  本次未执行：刷新 派生码表\、清空 release/、压缩 zip、打 tag、推送、建 Release。'
 }
 
