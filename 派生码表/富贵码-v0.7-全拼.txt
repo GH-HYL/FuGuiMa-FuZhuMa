@@ -871,8 +871,8 @@
 廷=RJ
 舌=QK
 舌=KQ
-竹=PH
-竹=HP
+竹=RG
+竹=GR
 迁=ZQ
 迁=QZ
 乔=PD
@@ -1013,8 +1013,8 @@
 次=QS
 产=WC
 产=CW
-决=SD
-决=DS
+决=SY
+决=YS
 亥=WR
 亥=RW
 充=WE
@@ -1087,8 +1087,7 @@
 设=YY
 访=YF
 访=FY
-诀=YD
-诀=DY
+诀=YY
 寻=ZC
 寻=CZ
 那=DE
@@ -1265,8 +1264,8 @@
 壳=RS
 志=SX
 志=XS
-块=TD
-块=DT
+块=TY
+块=YT
 扭=SC
 扭=CS
 声=SS
@@ -1706,8 +1705,8 @@
 忧=YX
 忱=XY
 忱=YX
-快=XD
-快=DX
+快=XY
+快=YX
 完=BY
 完=YB
 宋=BM
@@ -2540,6 +2539,8 @@
 详=YY
 建=JY
 建=YJ
+建=JE
+建=EJ
 肃=ZH
 肃=HZ
 录=ZS
@@ -2997,6 +2998,8 @@
 卸=ER
 缸=FG
 缸=GF
+缸=SG
+缸=GS
 拜=SF
 拜=FS
 看=SM
@@ -3088,6 +3091,8 @@
 衍=DR
 律=RY
 律=YR
+律=RE
+律=ER
 很=RG
 很=GR
 须=PY
@@ -3279,6 +3284,8 @@
 浓=NS
 津=SY
 津=YS
+津=SE
+津=ES
 恃=XS
 恃=SX
 恒=XD
@@ -3769,8 +3776,10 @@
 铃=LJ
 铅=JK
 铅=KJ
-缺=FD
-缺=DF
+缺=FY
+缺=YF
+缺=SY
+缺=YS
 氧=QY
 氧=YQ
 氨=QA
@@ -4169,6 +4178,8 @@
 祟=SC
 陶=EF
 陶=FE
+陶=ES
+陶=SE
 陷=EJ
 陷=JE
 陪=EK
@@ -4253,6 +4264,7 @@
 教=WX
 掏=SF
 掏=FS
+掏=SS
 掐=SJ
 掐=JS
 掠=SJ
@@ -4308,6 +4320,8 @@
 菜=CC
 萄=CF
 萄=FC
+萄=CS
+萄=SC
 菊=CM
 菊=MC
 菩=CK
@@ -4734,6 +4748,7 @@
 渔=YS
 淘=SF
 淘=FS
+淘=SS
 淳=SX
 淳=XS
 液=SY
@@ -4792,6 +4807,8 @@
 窒=ZX
 窑=XF
 窑=FX
+窑=XS
+窑=SX
 密=BS
 密=SB
 谋=YM
@@ -4856,6 +4873,8 @@
 骑=QM
 绰=SZ
 绰=ZS
+绳=SM
+绳=MS
 绳=SD
 绳=DS
 维=SZ
@@ -5454,6 +5473,8 @@
 谢=SY
 谣=YF
 谣=FY
+谣=YS
+谣=SY
 谤=YP
 谤=PY
 谦=YJ
@@ -5522,6 +5543,8 @@
 魂=GY
 肆=CY
 肆=YC
+肆=CE
+肆=EC
 摄=SN
 摄=NS
 摸=SM
@@ -5542,6 +5565,7 @@
 搬=BS
 摇=SF
 摇=FS
+摇=SS
 搞=SG
 搞=GS
 塘=TT
@@ -5786,6 +5810,8 @@
 愈=XY
 遥=ZF
 遥=FZ
+遥=ZS
+遥=SZ
 腻=YE
 腻=EY
 腰=YY
@@ -6059,6 +6085,8 @@
 蜻=QC
 蜡=CX
 蜡=XC
+蝇=CM
+蝇=MC
 蝇=CD
 蝇=DC
 蜘=CZ
@@ -6202,6 +6230,8 @@
 谭=ZY
 肇=HY
 肇=YH
+肇=HE
+肇=EH
 褐=YR
 褐=RY
 褪=YT
@@ -6382,6 +6412,8 @@
 篇=BZ
 僵=RJ
 僵=JR
+僵=RT
+僵=TR
 躺=SS
 僻=RP
 僻=PR
@@ -6616,6 +6648,8 @@
 避=PZ
 缰=SJ
 缰=JS
+缰=ST
+缰=TS
 缴=SW
 缴=WS
 戴=GG
@@ -6784,6 +6818,9 @@
 爆=BH
 疆=GJ
 疆=JG
+疆=GT
+疆=TG
+鬓=BB
 鬓=CB
 鬓=BC
 壤=TY
@@ -6835,6 +6872,8 @@
 瓤=GW
 罐=FZ
 罐=ZF
+罐=SZ
+罐=ZS
 矗=ZZ
 乂=PN
 乂=NP
@@ -7141,8 +7180,8 @@
 坞=WT
 抃=SX
 抃=XS
-抉=SD
-抉=DS
+抉=SY
+抉=YS
 㧐=SS
 芫=CY
 芫=YC
@@ -7485,8 +7524,8 @@
 玢=FW
 玥=WY
 玥=YW
-玦=WD
-玦=DW
+玦=WY
+玦=YW
 盂=YM
 盂=MY
 忝=TX
@@ -7829,8 +7868,8 @@
 炘=JH
 炝=HC
 炝=CH
-炔=HD
-炔=DH
+炔=HY
+炔=YH
 泔=SG
 泔=GS
 沭=SS
@@ -8525,8 +8564,7 @@
 衽=RY
 衿=YJ
 衿=JY
-袂=YD
-袂=DY
+袂=YY
 祛=SQ
 祛=QS
 祜=SG
@@ -9470,6 +9508,8 @@
 啁=ZK
 啕=KF
 啕=FK
+啕=KS
+啕=SK
 唿=KH
 唿=HK
 啐=KZ
@@ -9720,6 +9760,8 @@
 淠=CS
 涸=SG
 涸=GS
+渑=SM
+渑=MS
 渑=SD
 渑=DS
 淦=SJ
@@ -9882,6 +9924,8 @@
 琚=JW
 辇=FC
 辇=CF
+鼋=YM
+鼋=MY
 鼋=YD
 鼋=DY
 揳=SQ
@@ -10445,6 +10489,8 @@
 骜=MF
 韫=WM
 韫=MW
+髡=BW
+髡=WB
 髡=CW
 髡=WC
 塬=TY
@@ -10760,6 +10806,8 @@
 敫=WB
 徭=RF
 徭=FR
+徭=RS
+徭=SR
 愆=YX
 愆=XY
 艄=ZX
@@ -10806,6 +10854,8 @@
 鲐=TY
 肄=BY
 肄=YB
+肄=BE
+肄=EB
 鹐=BN
 鹐=NB
 飕=FY
@@ -10982,6 +11032,8 @@
 璈=WW
 瑶=WF
 瑶=FW
+瑶=WS
+瑶=SW
 瑭=WT
 瑭=TW
 獒=FQ
@@ -10995,6 +11047,8 @@
 韬=YW
 叆=YA
 叆=AY
+髦=BM
+髦=MB
 髦=CM
 髦=MC
 摽=SP
@@ -11193,6 +11247,8 @@
 赙=CB
 罂=BF
 罂=FB
+罂=BS
+罂=SB
 骷=GG
 骶=GS
 骶=SG
@@ -11443,8 +11499,12 @@
 璇=XW
 奭=DB
 奭=BD
+髯=BR
+髯=RB
 髯=CR
 髯=RC
+髫=BZ
+髫=ZB
 髫=CZ
 髫=ZC
 撷=SY
@@ -11788,10 +11848,16 @@
 聱=EF
 螯=FC
 螯=CF
+髻=BJ
+髻=JB
 髻=CJ
 髻=JC
+髭=BC
+髭=CB
 髭=CC
 髭=CC
+髹=BX
+髹=XB
 髹=CX
 髹=XC
 擀=SG
@@ -12123,6 +12189,7 @@
 觳=YS
 罄=SF
 罄=FS
+罄=SS
 擢=SZ
 擢=ZS
 薹=CZ
@@ -12219,6 +12286,8 @@
 镫=DJ
 罅=FH
 罅=HF
+罅=SH
+罅=HS
 黏=SZ
 黏=ZS
 簌=ZQ
@@ -12332,8 +12401,12 @@
 鏊=JF
 鳌=FY
 鳌=YF
+鬈=BJ
+鬈=JB
 鬈=CJ
 鬈=JC
+鬃=BZ
+鬃=ZB
 鬃=CZ
 鬃=ZC
 瞽=GM
@@ -12360,6 +12433,8 @@
 蹙=ZQ
 礓=SJ
 礓=JS
+礓=ST
+礓=TS
 燹=SH
 燹=HS
 餮=DS
@@ -12419,6 +12494,8 @@
 鳏=SY
 鳐=YF
 鳐=FY
+鳐=YS
+鳐=SY
 癞=BL
 癞=LB
 癔=BY
@@ -12439,6 +12516,8 @@
 彝=CH
 邋=ZC
 邋=CZ
+鬏=BQ
+鬏=QB
 鬏=CQ
 鬏=QC
 攉=SH
@@ -12564,6 +12643,8 @@
 曦=HR
 躅=ZS
 躅=SZ
+鼍=KM
+鼍=MK
 鼍=KD
 鼍=DK
 巉=ST
@@ -12656,6 +12737,8 @@
 饔=SW
 鬻=ZG
 鬻=GZ
+鬟=BY
+鬟=YB
 鬟=CY
 鬟=YC
 趱=ZZ
@@ -12687,6 +12770,8 @@
 襻=PY
 纛=DX
 纛=XD
+鬣=BC
+鬣=CB
 鬣=CC
 攮=SN
 攮=NS
@@ -12976,8 +13061,8 @@
 纻=ZS
 𬘘=SY
 𬘘=YS
-𫘝=MD
-𫘝=DM
+𫘝=MY
+𫘝=YM
 纼=SY
 纼=YS
 玤=WF
@@ -13248,6 +13333,8 @@
 垵=AT
 垏=TY
 垏=YT
+垏=TE
+垏=ET
 拶=SX
 拶=XS
 荖=CL
@@ -13304,8 +13391,8 @@
 砆=FS
 砑=SY
 砑=YS
-砄=SD
-砄=DS
+砄=SY
+砄=YS
 耏=EP
 耏=PE
 奓=DD
@@ -13547,6 +13634,8 @@
 珫=CW
 珒=WY
 珒=YW
+珒=WE
+珒=EW
 𬍤=WX
 𬍤=XW
 珢=WG
@@ -13660,6 +13749,8 @@
 蚄=FC
 蚆=CB
 蚆=BC
+𫑡=ME
+𫑡=EM
 𫑡=KE
 𫑡=EK
 帱=JS
@@ -13928,6 +14019,8 @@
 萣=DC
 䓨=CF
 䓨=FC
+䓨=CS
+䓨=SC
 菉=CL
 菉=LC
 䓛=CQ
@@ -14094,8 +14187,8 @@
 猊=EQ
 猄=QJ
 猄=JQ
-觖=JD
-觖=DJ
+觖=JY
+觖=YJ
 𠅤=WS
 𠅤=SW
 庱=GW
@@ -14210,8 +14303,12 @@
 𬴂=FM
 𫘦=MF
 𫘦=FM
+𫘦=MS
+𫘦=SM
 绹=SF
 绹=FS
+绹=SS
+绹=SS
 𫟅=SJ
 𫟅=JS
 𬘯=SX
@@ -14593,6 +14690,8 @@
 瑑=SW
 遘=ZR
 遘=RZ
+髢=BY
+髢=YB
 髢=CY
 髢=YC
 塥=TG
@@ -14767,6 +14866,8 @@
 雊=ZJ
 猺=QF
 猺=FQ
+猺=QS
+猺=SQ
 飔=FS
 飔=SF
 觟=JT
@@ -14859,6 +14960,8 @@
 嫄=YN
 媱=NF
 媱=FN
+媱=NS
+媱=SN
 戤=YG
 戤=GY
 勠=YL
@@ -15460,6 +15563,8 @@
 璬=WW
 璮=WD
 璮=DW
+髽=BZ
+髽=ZB
 髽=CZ
 髽=ZC
 擿=SG
@@ -15719,6 +15824,8 @@
 彟=YX
 嬿=NY
 嬿=YN
+鬒=BZ
+鬒=ZB
 鬒=CZ
 鬒=ZC
 蘘=CY
@@ -15751,6 +15858,8 @@
 瀱=DS
 瀹=SY
 瀹=YS
+瀹=SC
+瀹=CS
 瀼=SY
 瀼=YS
 瀵=SG
@@ -15769,6 +15878,8 @@
 𤫉=YW
 瓖=WY
 瓖=YW
+鬘=BM
+鬘=MB
 鬘=CM
 鬘=MC
 趯=ZZ
@@ -15776,6 +15887,8 @@
 𬺓=CC
 罍=TF
 罍=FT
+罍=TS
+罍=ST
 鼱=SQ
 鼱=QS
 鳠=YY
@@ -15787,6 +15900,8 @@
 爟=ZH
 爚=HY
 爚=YH
+爚=HC
+爚=CH
 灈=SZ
 灈=ZS
 韂=GY
@@ -15804,12 +15919,16 @@
 皭=JB
 龢=YH
 龢=HY
+龢=CH
+龢=HC
 鳤=YG
 鳤=GY
 亹=WQ
 亹=QW
 籥=ZY
 籥=YZ
+籥=ZC
+籥=CZ
 鼷=SD
 鼷=DS
 𫚭=YC

@@ -63,6 +63,7 @@ OUT_HINTS_FULL = HINTS_DIR / "富贵码-拆解提示-三列.txt"
 OUT_HINTS_1COL = HINTS_DIR / "富贵码-拆解提示-一列.txt"
 # 常见整取块排除清单（每行一个字；列在清单里的字不再自动作为一级整取块，改按 IDS 继续拆）
 NO_BLOCK_COMMON_TXT = DATA / "常见整取排除.txt"
+QUJIAN_TSV = ROOT / "docs" / "09-块体系" / "取简清单.tsv"
 # 单侧未知笔画兜底用的笔顺数据（与 ids.txt 同：不随仓库分发，缺失时自动下载缓存）
 STROKES_DIR = DATA / "strokes_cache"
 STROKE_DATA_URL = "https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/{}.json"
@@ -141,7 +142,7 @@ COMPONENT_EXPAND = {
     "袅": ["鸟", "衣"],
     "攴": ["又"],
     "阜": ["十"],
-    "黾": ["口", "电"],
+    # 黾：2026-12-29 用户定进取简区 → 照常当块拆（原键 M），另出取简码（首块 口 K / 尾块 电 D）
 }
 
 # 重码族判断码 / 第二编码（规则卡 R9：发现重码可补第二编码，原码不废、不新增拆解规则）
@@ -361,6 +362,20 @@ def load_ids():
     return forms
 
 
+def load_qujian():
+    """取简清单（docs/09-块体系/取简清单.tsv）：字形 → (首块取简, 尾块取简)。空串表示该位置没有取简根。"""
+    if not QUJIAN_TSV.exists():
+        return {}
+    out = {}
+    for r in read_tsv(QUJIAN_TSV):
+        out[r["字形"]] = (r["首块取简"].strip(), r["尾块取简"].strip())
+    return out
+
+
+QUJIAN = load_qujian()
+ROOT_KEYS = {}   # 取简根的键：块表 字形→键、名称→键（如 长→I、撇→P）
+
+
 def load_tables():
     """读两本真源账（块表 + 字表），不在这里做任何按字特判。
     返回 (base_keys, base_self, rad_keys, pp_keys, block_name, name_py, char_rows)。
@@ -376,9 +391,11 @@ def load_tables():
     block_name, name_py = {}, {}
     for r in block_rows:
         g, nm, k = r["字形"], r["名称"], r["键"]
+        ROOT_KEYS.setdefault(g, k)
+        ROOT_KEYS.setdefault(nm, k)
         block_name[g] = nm
         name_py.setdefault(nm, r["名音"].split("；")[0])
-        if r["作块"] != "是":
+        if r["作块"] != "是" and g not in QUJIAN:
             continue
         if r["归类"] == "整字块":
             keys = [k]
@@ -845,6 +862,44 @@ def make_codes(blocks):
     return codes
 
 
+def make_qujian_alt_codes(blocks, coder):
+    """取简字块第二套码：拆字照常拆出该块（第一套码按原键）；再按位置取简根出码——
+    作首块用「首块取简」、作尾块用「尾块取简」（没作过首块/尾块的不出）；返回第二套码列表（含反序）。"""
+    if not blocks or not QUJIAN:
+        return []
+    out = []
+
+    def collect(new_blocks):
+        for c in make_codes(new_blocks):
+            if c not in out:
+                out.append(c)
+
+    def rkey(root):
+        return ROOT_KEYS.get(root) or coder.py_key(root)
+
+    first, last = blocks[0], blocks[-1]
+    if len(blocks) == 1:
+        g = first[0]
+        if g in QUJIAN:
+            h, t = QUJIAN[g]
+            for root in (h, t):
+                if root:
+                    collect([(g, [rkey(root)], first[2])])
+        return out
+    h_root = QUJIAN.get(first[0], ("", ""))[0]
+    t_root = QUJIAN.get(last[0], ("", ""))[1]
+    if h_root:
+        nb = [(first[0], [rkey(h_root)], first[2])] + list(blocks[1:])
+        collect(nb)
+    if t_root:
+        nb = list(blocks[:-1]) + [(last[0], [rkey(t_root)], last[2])]
+        collect(nb)
+    if h_root and t_root:
+        nb = [(first[0], [rkey(h_root)], first[2])] + list(blocks[1:-1]) + [(last[0], [rkey(t_root)], last[2])]
+        collect(nb)
+    return out
+
+
 # ---------------------------------------------------------------- 拆解提示（Rime 超级注释）
 
 # 人工覆盖字的显示拆解（第三列：第一眼名称字）
@@ -1212,6 +1267,9 @@ def main():
         if blocks:
             blocks = trim_stroke_tail(blocks)
             codes = make_codes(blocks)
+            for c in make_qujian_alt_codes(blocks, coder):
+                if c not in codes:
+                    codes.append(c)
             for extra in EXTRA_CODES.get(ch, []):
                 for c in (extra, extra[::-1] if len(extra) == 2 else None):
                     if c and c not in codes:
