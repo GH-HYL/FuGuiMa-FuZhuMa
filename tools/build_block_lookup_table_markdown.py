@@ -55,14 +55,7 @@ TOP_SINGLE = 30   # 常见区：单字形行按次数展示前多少个
 # ②完全不像、只是借名的（廾 卅 龷 叫草、匚 冂 ⺆ 凵 彐 ⺕ 㐄 方向框、冖 盖、龺 十、
 # 豸 犬、㠯 吕、朿 市、冘 尢尣 尤、疋 疌 足）。
 DEFORM_GLYPHS = {
-    # 草
-    "艸", "艹",
-    # 日 / 木 / 人 / 刀 / 文 / 火 / 宝 / 病 / 走 / 将 / 建 / 登 / 采 / 四 / 西 / 丝 / 内 / 豕 / 臣 / 东 / 卯 / 尸 / 戊 / 又 / 足 / 丰 / 乃 / 牛 / 歹 / 右 / 厂 / 央
-    "⺜", "朩", "𠂉", "𠂊", "亠", "攵", "夂", "夊", "攴", "灬", "宀", "疒", "辶", "辵",
-    "丬", "廴", "癶", "釆", "罒", "覀", "襾", "糸", "禸", "𧰨", "𦣞", "𫠣", "𠂎",
-    "𠃜", "戉", "ス", "龰", "龶", "𠃓", "𠂒", "歺", "𠂇", "𠂆", "夬",
-    # 片 / 五 / 爪 / 小
-    "爿", "𫝀", "爫", "⺌",
+    "艸", "艹", "⺜", "朩", "𠂉", "灬", "辵", "覀", "襾", "糸", "禸", "𧰨", "𦣞", "𫠣", "𠂎", "𠃜", "戉", "ス", "龶", "𠃓", "𠂒", "歺", "𠂇", "𠂆", "夬", "爿", "𫝀"
 }
 # 变形字形的补说（块表「依据」为空时用）
 DEFORM_NOTE = {
@@ -413,6 +406,8 @@ for r in blocks:
     by_name[r["名称"]].append(r)
 
 qujian_by_glyph = {r["字形"]: r for r in qujian_rows}
+# 统计不出首块用例、但确实作首块的取简字形（髟：提示里记成 镸，按 ids 补算不到）
+QJ_FORCE_HEAD = {"髟"}
 
 
 def san_basis(b):
@@ -457,7 +452,7 @@ def row_lizi(rs):
         ex = glyph_ex(g)
         if ex:
             lines.append(f"{g}→{ex}")
-    return "<br>".join(lines) or DASH
+    return "；".join(lines) or DASH
 
 
 zones = {"取简": [], "变形": [], "偏僻": [], "常见": []}
@@ -479,7 +474,7 @@ for name in name_order:
             disp_key = f"{orig_key}/{head_key}·{tail_key}"   # 首块尾块取简根不同：原键/首块取简键·尾块取简键
         else:
             disp_key = f"{orig_key}/{tail_key or head_key}"
-        used_head = any(head_use.get(r["字形"], 0) > 0 for r in rs)
+        used_head = any(head_use.get(r["字形"], 0) > 0 for r in rs) or q["字形"] in QJ_FORCE_HEAD
         he = next((head_ex[r["字形"]] for r in rs if head_ex.get(r["字形"])), "")
         te = next((tail_ex[r["字形"]] for r in rs if tail_ex.get(r["字形"])), "")
         qg = q["字形"]
@@ -488,7 +483,9 @@ for name in name_order:
             q_lizi_lines.append(f"{qg}→{he}")
         if te:
             q_lizi_lines.append(f"{qg}→{te}")
-        qj_lizi = "<br>".join(q_lizi_lines) or (next((lizi_manual[r["字形"]]["例字"] for r in rs if r["字形"] in lizi_manual), DASH))
+        if not q_lizi_lines and qg in lizi_manual and glyph_ex(qg):
+            q_lizi_lines.append(f"{qg}→{glyph_ex(qg)}")
+        qj_lizi = "；".join(q_lizi_lines) or DASH
         zones["取简"].append({
             "name": name,
             "glyphs": "　".join(r["字形"] for r in rs if glyph_ex(r["字形"])),
@@ -558,7 +555,7 @@ out.append("> · **字块**＝一个块名一行，第一列列该块名下全�
 out.append("> · **块名**＝给这块起的叫法（唯一，同名同格的若干字形并在一行）；**块音**＝块名的带调拼音（块表「名音」）；**键**＝码表里取的字母（并收键写作 `主键/并收键`；取简区写作 `原键/取简键`）。")
 out.append("> · **次数**＝该行全部字形用字数之和。用字数＝8105 字首选拆解提示里，该字形作为首块或尾块出现的字数（同字只算一次；不算它自己；中间块不计；不分级）。")
 out.append("> · **取键说明**＝变形字形为什么这么叫；借了块名但不算变形的（如 曰、囗、廾）写明「不算变形」；没有说明的填 `—`。")
-out.append("> · **例字**＝第一列每个字形各占一行，写成 `字形→例字`（一格内换行）；脚本拆不出字头的字形（如竹字头）在 `docs/09-块体系/例字对照.tsv` 手动维护，表里有就优先用表里的；没有例字的字形不列。")
+out.append("> · **例字**＝第一列每个字形各写一条 `字形→例字`，多个字形用 `；` 隔开（Markdown 表格单元格不支持回车换行）；脚本拆不出字头的字形（如竹字头）在 `docs/09-块体系/例字对照.tsv` 手动维护，表里有就优先用表里的；没有例字的字形不列。")
 out.append("> · **排序**：各区按 次数 多→少；同次数按 键 A→Z → 块音 → 字形。")
 out.append("> · **整行 0 次不列**（取简区的除外）；常见区里第一列有多个字形的行全部展示，单字形行按次数取前 %d 个。\n" % TOP_SINGLE)
 
@@ -575,7 +572,7 @@ out.append("\n## 二、取简区（%d）\n" % len(zones["取简"]))
 out.append("> 不认识读音的生僻字块：拆字时先正常拆出这个块，再按位置取简根（多作尾块取尾根）。")
 out.append("> · **键**写作 `原键/取简键`：由取简字块组成的字有两套编码——第一套按块表原键（块名读音），第二套按取简根的键（如 聿 `Y/E`）；两套都收。首块、尾块取简根不同的写作 `原键/首块取简键·尾块取简键`（如 黾 `M/K·D`）。")
 out.append("> · **首块取简**只在该字形确实作首块用时才填，没作过首块的留空。")
-out.append("> · **例字**：写成 `字形→例字`（一格内换行）；作首块（首码）和作尾块（尾码）都有 → 展示两行（首码例字、尾码例字）；只作尾块 → 只展示一行尾码例字。")
+out.append("> · **例字**：写成 `字形→例字`，多个用 `；` 隔开；作首块（首码）和作尾块（尾码）都有 → 写两条（首码例字；尾码例字）；只作尾块 → 只写一条尾码例字。")
 out.append("| 字块 | 块名 | 块音 | 键 | 次数 | 首块取简 | 尾块取简 | 理由 | 例字 |")
 out.append("|---|---|---|---|---|---|---|---|---|")
 for x in zones["取简"]:
