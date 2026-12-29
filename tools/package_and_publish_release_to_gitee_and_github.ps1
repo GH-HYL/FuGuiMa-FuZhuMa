@@ -664,11 +664,22 @@ function Publish-FgGitee {
     Write-Host ("[Gitee] 发布 Release {0} ..." -f $tag)
     $branch = (Invoke-FgGit @('rev-parse', '--abbrev-ref', 'HEAD')).Out.Trim()
     if (-not $branch -or $branch -eq 'HEAD') { $branch = 'main' }
+    $releaseName = $tag
+    if ($ReplaceAssets) {
+        # Gitee 删单个附件接口会 500：改为删整个 Release 后按原 tag / 名称 / 正文重建，再全量重传
+        $exResp = Invoke-FgHttp -Method 'GET' -Url ("$api/releases/tags/{0}?access_token={1}" -f [Uri]::EscapeDataString($tag), $esc)
+        $ex = ConvertFrom-FgJson $exResp.Text
+        if ($exResp.Code -ne 200 -or -not $ex -or -not $ex.id) { throw ("Gitee 上找不到 Release {0}，无法原地覆盖（HTTP {1}）" -f $tag, $exResp.Code) }
+        if (-not $Notes) { $Notes = [string]$ex.body }
+        if ($ex.name) { $releaseName = [string]$ex.name }
+        $delR = Invoke-FgHttp -Method 'DELETE' -Url ("$api/releases/$($ex.id)?access_token=$esc")
+        if ($delR.Code -lt 200 -or $delR.Code -ge 300) { throw ("删除 Gitee 旧 Release {0}（id={1}）失败，HTTP {2}：{3}" -f $tag, $ex.id, $delR.Code, (Get-FgBrief $delR.Text)) }
+    }
     $form = @(
         ('access_token=' + $esc),
         ('tag_name=' + [Uri]::EscapeDataString($tag)),
         ('target_commitish=' + [Uri]::EscapeDataString($branch)),
-        ('name=' + [Uri]::EscapeDataString($tag)),
+        ('name=' + [Uri]::EscapeDataString($releaseName)),
         ('body=' + [Uri]::EscapeDataString($Notes))
     ) -join '&'
     $bodyBytes = [Text.Encoding]::UTF8.GetBytes($form)
