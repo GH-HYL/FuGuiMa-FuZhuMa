@@ -462,8 +462,8 @@ for name in name_order:
         continue                      # 笔画区
     rs = by_name[name]
     cnt = sum(use.get(r["字形"], 0) for r in rs)
-    if cnt == 0 and not any(r["字形"] in qujian_by_glyph for r in rs) and not any(glyph_ex(r["字形"]) for r in rs):
-        continue                      # 整行 0 次不列（取简区、及有真实例字的手动字形除外）
+    if cnt == 0:
+        continue                      # 整行 0 次不列
     if any(r["字形"] in qujian_by_glyph for r in rs):
         q = next(qujian_by_glyph[r["字形"]] for r in rs if r["字形"] in qujian_by_glyph)
         root_head, root_tail = q["首块取简"], q["尾块取简"]
@@ -550,7 +550,7 @@ out = []
 out.append("# 富贵码 · 块查询表\n")
 out.append("> 分区：笔画区 → 取简区 → 偏僻区 → 变形区 → 常见区，一个块名只在一区。")
 out.append("> 列义：字块（该块全部字形）→ 块名 → 块音 → 键 → 次数 → 取键说明 → 意思 → 例字。")
-out.append("> 说法：次数＝该字形作首块或尾块的字数；例字＝`字形→例字`，多个用 `；` 隔开，没例字的字形不列；`（变形）`＝变形字形；整行 0 次不列（取简区除外）。\n")
+out.append("> 说法：次数＝该字形作首块或尾块的字数；例字＝`字形→例字`，多个用 `；` 隔开，没例字的字形不列；`（变形）`＝变形字形；整行 0 次不列。\n")
 
 out.append("## 一、笔画区\n")
 out.append("> 横 竖 撇 捺 折 钩 点，按此顺序。乙 是字不是笔画，按读音取键 `Y`，不在本区。\n")
