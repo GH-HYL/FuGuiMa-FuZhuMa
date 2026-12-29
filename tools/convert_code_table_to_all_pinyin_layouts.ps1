@@ -584,7 +584,7 @@ function Convert-FuguiBlockTable {
     }
     $outLines = New-Object 'System.Collections.Generic.List[string]'
     $lookup = New-FuguiCodeLookup -Map $Map
-    $keyIdx = -1
+    $keyCols = @()
     $replaced = 0
     $titleDone = $false
     $dataRows = 0
@@ -597,33 +597,37 @@ function Convert-FuguiBlockTable {
                 if ($c.Trim() -notmatch '^:?-{2,}:?$') { $isSep = $false; break }
             }
             if ($isSep) { $outLines.Add($line); continue }
-            $hdr = -1
+            $isHeader = $false
+            $found = @()
             for ($j = 0; $j -lt $cells.Length; $j++) {
-                if ($cells[$j].Trim() -eq '键') { $hdr = $j; break }
+                $h = $cells[$j].Trim()
+                if ($h -eq '字块' -or $h -eq '字形（各种写法）') { $isHeader = $true }
+                if ($h -eq '键' -or $h -eq '本音键' -or $h -eq '特殊键') { $found += $j }
             }
-            if ($hdr -ge 0) {
-                $keyIdx = $hdr
-                $outLines.Add($line)
-                continue
-            }
-            if ($keyIdx -ge 0 -and $keyIdx -lt $cells.Length) {
-                $oldKey = $cells[$keyIdx].Trim()
-                if ($oldKey -match '^[A-Z]$') {
-                    $dataRows++
-                    $newKey = [string]$lookup[$oldKey]
-                    if ($newKey -ne $oldKey) {
-                        $segs = $line.Split('|')
-                        if (($keyIdx + 1) -lt $segs.Length) {
-                            $segs[$keyIdx + 1] = [regex]::Replace($segs[$keyIdx + 1], '[A-Z]', $newKey)
-                            $line = ($segs -join '|')
-                            $replaced++
+            if ($isHeader) { $keyCols = $found; $outLines.Add($line); continue }
+            if ($keyCols.Count -gt 0) {
+                $segs = $line.Split('|')
+                $rowCounted = $false
+                foreach ($idx in $keyCols) {
+                    if (($idx + 1) -lt $segs.Length) {
+                        $cell = $segs[$idx + 1]
+                        $ct = $cell.Trim()
+                        if ($ct.Length -gt 0) {
+                            if (-not $rowCounted) { $dataRows++; $rowCounted = $true }
+                            $sb = New-Object System.Text.StringBuilder
+                            foreach ($chr in $cell.ToCharArray()) {
+                                $cs = [string]$chr
+                                if ($cs -cmatch '^[A-Z]$') { [void]$sb.Append([string]$lookup[$cs]) } else { [void]$sb.Append($cs) }
+                            }
+                            $newCell = $sb.ToString()
+                            if ($newCell -ne $cell) { $segs[$idx + 1] = $newCell; $replaced++ }
                         }
                     }
                 }
+                $line = ($segs -join '|')
             }
             $outLines.Add($line)
         } else {
-            $keyIdx = -1
             if (-not $titleDone -and $trim.StartsWith('# ')) {
                 $outLines.Add($line)
                 $outLines.Add('')
@@ -633,10 +637,6 @@ function Convert-FuguiBlockTable {
                 $outLines.Add($line)
             }
         }
-    }
-    if (-not $titleDone) {
-        $outLines.Insert(0, $note)
-        $outLines.Insert(1, '')
     }
     if ($dataRows -eq 0) { throw "块查询表里没有找到键位列：$SourcePath" }
     $text = ($outLines -join $nl)
