@@ -10,7 +10,7 @@
     python tools/build_code_table_and_decomposition_hints.py
 
 输入：
-    docs/09-块体系/块表.tsv   （一个字形一行：名称 / 名音 / 键 / 并收键 / 取键 / 归类 / 作块 …）
+    docs/09-块体系/块表.tsv   （一个字形一行：名称 / 名音 / 键 / 并收键 / 取键 / 归类 …）
     docs/09-块体系/字表.tsv   （一个字一行：自身拆法 / 自身两码 / 自身反序；或 规则=笔画 的笔画字）
     tools/data/8105.tsv       （等级 \t 字）
     tools/data/ids.txt                    （cjkvi-ids 的 CHISE IDS；GPLv2，不入库，脚本会自动下载）
@@ -91,7 +91,7 @@ IDS_ALIAS = {
     "丌": "廾",   # 丌 = 一+撇+竖，与 廾 同形（畀/痹/亓/淠/箅；同 鼻=自+廾 先例）
     "囬": "囗",   # 面 尾只认口/囗（面=厂+口 先例）
     "𠦝": "龺",   # 朝 左旁，龺→十 U
-    "㐅": "乂",   # 乂 的异写（块表（偏僻块）：乂 只按「叉」I 一码）
+    "㐅": "乂",   # 乂 的异写（块表（生僻块）：乂 只按「叉」I 一码）
     "𧘇": "衣",   # 衣字底（衤/衣 归族）
     "𭕄": "⺍",   # 学字头的 IDS 写法（块表 ⺍=点 D）
     "㇉": "乛",   # 笔画占位符 竖折折钩 → 折 V（丂=一+折；乚 归「钩」G，㇉ 仍归折，改指 乛）
@@ -122,15 +122,14 @@ IDS_SUBTREE = {
     "⿱竹𢎨": "⿱竹弟",  # 第 = 竹+弟 → VD（只换 第，不改 弟 自身）
 }
 
-# 字典行（块表 作块=否 的 糸/攴/髟 三行）：不进 base_keys/rad_keys/pp_keys，不进块解析；
-# 糸 见 EDGE_SPLIT、攴 见 COMPONENT_EXPAND、髟 按 IDS ⿰镸彡 继续拆
+# 位置取块 / 展开部件：糸 见 EDGE_SPLIT、攴 见 COMPONENT_EXPAND、髟 按 IDS ⿰镸彡 继续拆
 # 按位置取块的部件（2026-12-26 用户定）：作首块位只取前者，作尾块位只取后者；中间块不参与首尾取码
 # 糸：移出块表；作首块拆 幺 Y，作尾块拆 小 X（8105 里 20 字全是尾块）
 EDGE_SPLIT = {
     "糸": ("幺", "小"),
 }
 
-# 作块时按指定部件展开的部件（自身拆法另走 OVERRIDES / IDS / 字表自身两码）
+# 拆字时按指定部件展开的部件（自身拆法另走 OVERRIDES / IDS / 字表自身两码）
 # 耒：作块开头取 丰、结尾取 木（自身 丰+八）；凫/枭/袅：IDS ④ 占位符丢了鸟，按 鸟+X 展开
 # 攴/阜/黾：2026-12-26 用户定移出块表（阜/黾 仍在字表，本字自身码不变）——
 #   攴 都拆 又 Y；阜 当块按 十 U；黾 作首块按 口 K、作尾块按 电 D
@@ -203,7 +202,7 @@ OVERRIDES = {
     "噩": ["WK"],  # 王 贯穿四口 → 王 W + 尾口 K
     "甩": ["YG"],  # 月 Y + 钩 G（竖弯钩 乚→钩 G）
     "养": ["DU"],  # 两点 丷 独立成基础块叫「点」D，养=点+竖 DU/UD（最后一笔是竖；尾块避单笔画例外）
-    "聿": ["ZF"],  # 聿 入偏僻基本块；自身拆 左(彐)+丰 ZF（不按折+竖）
+    "聿": ["ZF"],  # 聿 入生僻基本块；自身拆 左(彐)+丰 ZF（不按折+竖）
     "耒": ["FB"],  # 不作整块；自身仍 丰+八 FB（作块时按 COMPONENT_EXPAND 开头丰/结尾木）
     "敖": ["FW"],  # 不作整块；自身 丰+文 FW（作块时开头丰/结尾文，见 COMPONENT_EXPAND）
     "凫": ["NJ"],  # 不作整块；自身 鸟+几（IDS ④ 丢鸟，人工补）
@@ -278,18 +277,18 @@ OVERRIDE_NOTES = {
     "噩": "已定：王 贯穿四口 → 王 `W` + 尾口 `K` `WK`/`KW`（各家 `wk`）",
     "甩": "已定：月 `Y` + 钩 `G`（竖弯钩）`YG`/`GY`",
     "养": "已定：两点 丷=点 `D` + 竖 `U` `DU`/`UD`（养 最后一笔是竖；尾块避单笔画规则例外，不取 夫）",
-    "聿": "已定：偏僻基本块 Y；自身拆 左(彐)+丰 `ZF`/`FZ`（不拆 折+竖）",
+    "聿": "已定：生僻基本块 Y；自身拆 左(彐)+丰 `ZF`/`FZ`（不拆 折+竖）",
     "耒": "已定：不作整块；自身仍 丰+八 `FB`/`BF`；作块开头取丰、结尾取木（见 COMPONENT_EXPAND）",
     "敖": "已定：不作整块；自身 丰+文 `FW`/`WF`；作块开头取丰、结尾取文（见 COMPONENT_EXPAND）",
     "凫": "已定：不作整块；拆 鸟+几 `NJ`/`JN`（IDS ④ 占位符丢了鸟）",
     "枭": "已定：不作整块；拆 鸟+木 `NM`/`MN`（IDS ④ 占位符丢了鸟）",
     "袅": "已定：不作整块；拆 鸟+衣 `NY`/`YN`（IDS ④ 占位符丢了鸟）",
     "廿": "已定：不作块（作块按草字头 艹→草 `C`，见 IDS_ALIAS）；自身 草+横 `CH`/`HC`",
-    "丏": "已定：偏僻块作块仍 丐 `G`；自身 丐+竖 `GU`/`UG`",
-    "卅": "已定：偏僻块作块仍 草 `C`；自身 川+横 `IH`/`HI`",
-    "丞": "已定：偏僻块作块仍 丞 `I`；自身 水+横 `UH`/`HU`",
-    "佥": "已定：偏僻块作块仍 佥 `Q`；自身 人+横 `RH`/`HR`",
-    "禺": "已定：偏僻块作块仍 禺 `Y`；自身 田+内 `TN`/`NT`",
+    "丏": "已定：生僻块作块仍 丐 `G`；自身 丐+竖 `GU`/`UG`",
+    "卅": "已定：生僻块作块仍 草 `C`；自身 川+横 `IH`/`HI`",
+    "丞": "已定：生僻块作块仍 丞 `I`；自身 水+横 `UH`/`HU`",
+    "佥": "已定：生僻块作块仍 佥 `Q`；自身 人+横 `RH`/`HR`",
+    "禺": "已定：生僻块作块仍 禺 `Y`；自身 田+内 `TN`/`NT`",
     "毌": "已定：不作块；自身仍 母 `M` + 竖 `U` `MU`/`UM`",
     "年": "已定：不作块；自身仍 人(𠂉) `R` + 竖 `U` `RU`/`UR`",
     "孑": "已定：孑 同 子 = 了 `L` + 横 `H` `LH`/`HL`；不作块",
@@ -384,8 +383,8 @@ def load_tables():
     返回 (base_keys, base_self, rad_keys, pp_keys, block_name, name_py, char_rows)。
     - base_keys：整字块字形 → [键]（有并收键则两项）
     - base_self：字表 规则=自身拆法 的字 → 自身两码 + 反序
-    - rad_keys：偏旁块 + 笔画块 字形 → [键]（作块=否 的字典行不收）
-    - pp_keys：偏僻块字形 → [键]
+    - rad_keys：偏旁块 + 笔画块 字形 → [键]
+    - pp_keys：生僻块字形 → [键]
     - block_name：字形 → 名称；name_py：名称 → 名音（多音取第一读）
     """
     block_rows = read_tsv(BLOCK_TSV)
@@ -398,8 +397,6 @@ def load_tables():
         ROOT_KEYS.setdefault(nm, k)
         block_name[g] = nm
         name_py.setdefault(nm, r["名音"].split("；")[0])
-        if r["作块"] != "是" and g not in QUJIAN:
-            continue
         if r["归类"] == "整字块":
             keys = [k]
             if r["并收键"]:
@@ -407,7 +404,7 @@ def load_tables():
             base_keys[g] = keys
         elif r["归类"] in ("偏旁块", "笔画块"):
             rad_keys[g] = [k]
-        elif r["归类"] == "偏僻块":
+        elif r["归类"] == "生僻块":
             pp_keys[g] = [k]
     base_self = {}
     for r in char_rows:
@@ -573,7 +570,7 @@ class Coder:
         return self._py[ch]
 
     def is_block(self, c):
-        """是否可整取块：块表 作块=是（整字/偏旁/偏僻块），或一级常用字且不在排除清单。"""
+        """是否可整取块：块表里的块（整字/偏旁/生僻块），或一级常用字且不在排除清单。"""
         c = IDS_ALIAS.get(c, c)
         if c in EDGE_SPLIT or c in COMPONENT_EXPAND:
             return False
@@ -602,8 +599,8 @@ class Coder:
     # ---------- IDS 展开成叶子树 ----------
     def expand(self, node, depth, unknown):
         """返回 ('leaf', 字形, 状态 block/edge/unknown) 或 ('node', 运算符, 子节点列表)。
-        - 字典行 EDGE_SPLIT（糸）保留为 edge 叶子，收口时按位置取块；
-        - COMPONENT_EXPAND（耒/攴/阜/黾…）展开成多叶子（∥ 节点，不参与整格合并）；
+        - EDGE_SPLIT（糸）保留为 edge 叶子，收口时按位置取块；
+        - COMPONENT_EXPAND（耒/攴/阜…）展开成多叶子（∥ 节点，不参与整格合并）；
         - 可整取块 → block；否则递归拆它的 IDS；仍拆不出 → unknown。"""
         if node[0] == "leaf":
             x = IDS_ALIAS.get(node[1], node[1])
@@ -809,7 +806,7 @@ class Coder:
 
     def analyse(self, ch):
         """返回 (blocks, unknowns, status)。blocks 按默认顺序（左→右/上→下/外→内）。"""
-        # 字本身就在块表偏僻块里（乂/丏 等）：按表键直接整字单码，不再按笔画拆
+        # 字本身就在块表生僻块里（乂/丏 等）：按表键直接整字单码，不再按笔画拆
         if ch in self.pp_keys:
             return [(ch, self.pp_keys[ch], "pp")], set(), "ok"
         base_form = self.forms.get(ch)
@@ -1037,7 +1034,7 @@ def bihua_hint_parts(row):
 
 def make_hint_ctx(char_rows, block_name, name_py, levels):
     """拆解提示/块查询表共用的取名与字形函数集合。"""
-    # 别名括号判定的「名字集合」：所有块名称 + 字表里的字（不含偏旁/偏僻字形本身）
+    # 别名括号判定的「名字集合」：所有块名称 + 字表里的字（不含偏旁/生僻字形本身）
     name_set = set(block_name.values()) | {r["字"] for r in char_rows}
     # 拆解词元里的「一」按字本身显示（当块时显示「横」）
     BASE_SELF_DISP = {"一"}
@@ -1397,7 +1394,7 @@ def main():
     rep.append(f"- 有码字数：**{n_covered} / {n_total}**（一级 {by_level[1][0]}/{by_level[1][1]}，二级 {by_level[2][0]}/{by_level[2][1]}，三级 {by_level[3][0]}/{by_level[3][1]}）")
     rep.append(f"- 码表行数：**{total_rows}** 行（`字=码`）；每字码数 {min(code_counts)}～{max(code_counts)}，平均 {total_rows / max(1, len(code_counts)):.2f}")
     rep.append(f"- 首码长度：单字母码 **{len(single_codes)}** 字（一级 {len(single_lv1)}、二级 {len(single_codes) - len(single_lv1) - sum(1 for ch in single_codes if level[ch] == 3)}、三级 {sum(1 for ch in single_codes if level[ch] == 3)}）")
-    rep.append(f"- 生成来源：笔画字 {src_cnt.get('bihua', 0)}、字表直用 {src_cnt.get('base', 0)}、IDS 算法 {src_cnt.get('ids', 0)}、人工覆盖 {src_cnt.get('override', 0)}、独体字笔画暂定 {src_cnt.get('atom', 0)}、偏僻块单码 {src_cnt.get('pp', 0)}")
+    rep.append(f"- 生成来源：笔画字 {src_cnt.get('bihua', 0)}、字表直用 {src_cnt.get('base', 0)}、IDS 算法 {src_cnt.get('ids', 0)}、人工覆盖 {src_cnt.get('override', 0)}、独体字笔画暂定 {src_cnt.get('atom', 0)}、生僻块单码 {src_cnt.get('pp', 0)}")
     rep.append(f"- 与 21 个已定字核对：**{ok21} / 21** 首码一致（含 王 的并行码 `GH`、赢/嬴 判断码另收）\n")
 
     if errs:
@@ -1437,7 +1434,7 @@ def main():
     rep.append("  - `丷`（两点）、`⺍`（三点）已独立列为块，都叫「点」→ `D`（不再按 八 `B` / 学 `X` 近似）：半 = 丷 + 丰 `DF`、首 = 丷 + 自 `DZ`、兴 = ⺍ + 八 `DB`；`𦍌` 不像羊、不近似成羊（子树拆 `丷+王`）：盖 = 丷 + 皿 `DM`、美 = 丷 + 大 `DD`")
     rep.append("  - `囬` → 囗（`K`）：面 = 厂 + 口 的先例（尾只认口）")
     rep.append("  - `𠦝` → 龺（`U`）：朝 左旁的写法，龺→十 `U`")
-    rep.append("  - `㐅` → 乂（`I`）：乂 的异写（块表（偏僻块）：乂 只按「叉」I）")
+    rep.append("  - `㐅` → 乂（`I`）：乂 的异写（块表（生僻块）：乂 只按「叉」I）")
     rep.append("  - `𧘇` → 衣（`Y`）：衣字底")
     rep.append("  - 子树 `⿰𠄌⿺乀丿` → 衣（`Y`）：IDS 里拆散的衣字底（丧/展/畏），第一眼就是一整个衣")
     rep.append("- 其余未识别部件**不硬凑**：中置直接跳过；首/尾单侧未知按该字起笔/末笔的七类笔画码兜底（仍受首尾避单笔画约束），两端都认不出进人工清单、不出单码（规则卡 R6）。")
@@ -1458,9 +1455,9 @@ def main():
         rep.append(f"- 人工覆盖：{ch} = `{OVERRIDES[ch][0]}`（{OVERRIDE_NOTES.get(ch, '')}）")
     pp_used = [ch for ch in order if source.get(ch) == "pp"]
     if pp_used:
-        rep.append("- 偏僻块单码（该字本身就在偏僻部件表，按表键整字单码）：" + "、".join(f"{ch}=`{table[ch][0]}`" for ch in pp_used) + "。")
+        rep.append("- 生僻块单码（该字本身就在生僻部件表，按表键整字单码）：" + "、".join(f"{ch}=`{table[ch][0]}`" for ch in pp_used) + "。")
     rep.append("- 判断码 / 第二编码：`赢` + `WB`/`BW`、`嬴` + `WN`/`NW`；`卿` 默认 `ME`/`EM` + 第二编码 `MG`/`GM`（艮 `G`，与 卯 `ME` 重码时区分；原码保留）；`曳` 默认 `RG`/`GR`（日+钩） + 第二编码 `RP`/`PR`（日+撇）；`辩`/`辫`/`辨` 默认 `XX` + 判断码 `XY`/`YX`（言）、`XS`/`SX`（丝）、`XD`/`DX`（刀）；`齿` 默认 `VR`/`RV`（止+人） + 第二套码 `VU`/`UV`（止+凵）；`亟` 默认 `LH`/`HL`（了+横） + 第二套码 `KY`/`YK`（口+又）；`桌` 默认 `UM`/`MU`（竖+木） + 第二套码 `RM`/`MR`（日+木）；`颖`/`颍` 默认 `BY`/`YB`（匕+页） + 判断码 `BH`/`HB`（匕+禾）、`BU`/`UB`（匕+水）；`班` 默认 `WW` + 判断码 `WU`/`UW`（王+竖）。")
-    rep.append("- 字典行不作块：块表 作块=否 的 糸/攴/阜 只供查阅，生成器按 EDGE_SPLIT / COMPONENT_EXPAND / IDS 拆；髟/黾 已改作块=是（取简字块 7 个：隹 缶 髟 聿 黾 畺 龠，拆字照常拆出、原键一套 + 取简根一套都收）；`殳` 非常用字，按 `几`+`又` 拆（殷=`PY`、般=`VY`、投=`UY`…）。")
+    rep.append("- 位置取块 / 展开：糸 按 EDGE_SPLIT（作首块 幺、作尾块 小）、攴 / 阜 按 COMPONENT_EXPAND（攴→又、阜→十）；取简字块 7 个：隹 缶 髟 聿 黾 畺 龠，拆字照常拆出、原键一套 + 取简根一套都收；`殳` 非常用字，按 `几`+`又` 拆（殷=`PY`、般=`VY`、投=`UY`…）。")
     rep.append("- 多音块两收（块表「并收键」列）：`曾`（`C`/`Z`）、`重`（`V`/`I`）；`乐` 按第一反应只取 `lè`（`L`），不两收（长 只留 cháng→I）；R10 多音复核已收口。")
 
     OUT_REPORT.write_text("\n".join(rep) + "\n", encoding="utf-8")

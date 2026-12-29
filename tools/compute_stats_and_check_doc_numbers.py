@@ -119,12 +119,8 @@ def compute_facts():
     # 块表（docs/09-块体系/块表.tsv）
     block = _read_tsv(L.BLOCK_TSV)
     put("bk_total", len(block), "块表.tsv 数据行数（去表头）", "docs/09-块体系/块表.tsv")
-    for key, cat in (("bk_zheng", "整字块"), ("bk_pian", "偏旁块"), ("bk_pi", "偏僻块"), ("bk_bihua", "笔画块")):
+    for key, cat in (("bk_zheng", "整字块"), ("bk_pian", "偏旁块"), ("bk_pi", "生僻块"), ("bk_bihua", "笔画块")):
         put(key, sum(1 for r in block if r["归类"] == cat), f"块表中「归类={cat}」行数", "同上")
-    put("bk_zuo", sum(1 for r in block if r["作块"] == "是"), "块表中「作块=是」行数", "同上")
-    put("bk_no", sum(1 for r in block if r["作块"] == "否"), "块表中「作块=否」行数（字典行）", "同上")
-    put("bk_pian_used", sum(1 for r in block if r["归类"] == "偏旁块" and r["作块"] == "是"), "块表中「归类=偏旁块」且「作块=是」行数", "同上")
-    put("bk_zheng_used", sum(1 for r in block if r["归类"] == "整字块" and r["作块"] == "是"), "块表中「归类=整字块」且「作块=是」行数", "同上")
     put("bk_dual", sum(1 for r in block if r["并收键"].strip()), "块表中「并收键」非空行数（多音两收）", "同上")
     put("bk_ben", sum(1 for r in block if r["取键"] == "本音"), "块表中「取键=本音」行数", "同上")
     put("bk_te", sum(1 for r in block if r["取键"] in ("近似", "方向", "自定义")), "块表中「取键=近似/方向/自定义」行数", "同上")
@@ -177,9 +173,9 @@ def compute_facts():
 
     # 争议字清单里的生成来源分布
     disp = L.DISPUTE_MD.read_text(encoding="utf-8") if L.DISPUTE_MD.exists() else ""
-    m = re.search(r"生成来源：笔画字\s*(\d+)、字表直用\s*(\d+)、IDS 算法\s*(\d+)、人工覆盖\s*(\d+)、独体字笔画暂定\s*(\d+)、偏僻块单码\s*(\d+)", disp)
+    m = re.search(r"生成来源：笔画字\s*(\d+)、字表直用\s*(\d+)、IDS 算法\s*(\d+)、人工覆盖\s*(\d+)、独体字笔画暂定\s*(\d+)、生僻块单码\s*(\d+)", disp)
     for key, name, idx in (("src_bihua", "笔画字", 1), ("src_base", "字表直用", 2), ("src_ids", "IDS 算法", 3),
-                           ("src_override", "人工覆盖", 4), ("src_atom", "独体字笔画暂定", 5), ("src_pp", "偏僻块单码", 6)):
+                           ("src_override", "人工覆盖", 4), ("src_atom", "独体字笔画暂定", 5), ("src_pp", "生僻块单码", 6)):
         put(key, m.group(idx) if m else "?", f"争议字清单「生成来源」一段的{name}数", "码表/争议字清单-v0.7.md")
 
     # 评测报告
@@ -214,8 +210,8 @@ def compute_facts():
 # 正则里每个捕获组按顺序对应 keys 里的项；值为 None 的组只匹配不核对（如 8105、字面量）。
 RULES: list[tuple[str, list, str]] = [
     # ---- 根 README ----
-    (r"\| 可用字块 \| (\d+) 个（整字 (\d+) \+ 偏旁 (\d+) \+ 偏僻 (\d+) \+ 笔画 (\d+)）",
-     ["bk_zuo", "bk_zheng_used", "bk_pian_used", "bk_pi", "bk_bihua"], "README 当前体量·可用字块"),
+    (r"\| 可用字块 \| (\d+) 个（整字 (\d+) \+ 偏旁 (\d+) \+ 生僻 (\d+) \+ 笔画 (\d+)）",
+     ["bk_total", "bk_zheng", "bk_pian", "bk_pi", "bk_bihua"], "README 当前体量·可用字块"),
     (r"\| 码表 \| ([\d,]+) 行（约 (\d+) KB），每字平均 ([\d.]+) 码", ["rows", "kb", "avg"], "README 当前体量·码表"),
     (r"\| 首选码 \| ([\d,]+) 字 (\d+) 位；(\d+) 字 (\d+) 位", ["pref2", None, "pref1", None], "README 当前体量·首选码"),
     (r"\| 一级 3500 \| 1 位 \| ([\d.]+)% \| ([\d.]+)% \| ([\d.]+)% \|", ["fu_lv1_1_pref", "fu_lv1_1_t3", "fu_lv1_1_flip"], "README 筛选表·一级 1 位"),
@@ -228,30 +224,30 @@ RULES: list[tuple[str, list, str]] = [
      ["fu_dup_families", "fu_dup_pct", "fu_lv1_1_pref", "fu_lv1_2_pref", "fu_lv1_1_flip"], "README 对比表·富贵码行"),
     (r"\*\*自然码辅码\*\*.*?8105 同音重码族 (\d+)（([\d.]+)%）；一级 \+1位 ([\d.]+)%、\+2位 ([\d.]+)%、翻页 ([\d.]+)%",
      ["zrm_dup_families", "zrm_dup_pct", "zrm_lv1_1_pref", "zrm_lv1_2_pref", "zrm_lv1_1_flip"], "README 对比表·自然码行"),
-    (r"共 (\d+) 个可用字块，其中整字块 (\d+) 个.*?偏旁块 (\d+) 个、偏僻块 (\d+) 个、笔画块 (\d+) 个",
-     ["bk_zuo", "bk_zheng_used", "bk_pian_used", "bk_pi", "bk_bihua"], "README 优势3·体量"),
+    (r"共 (\d+) 个可用字块，其中整字块 (\d+) 个.*?偏旁块 (\d+) 个、生僻块 (\d+) 个、笔画块 (\d+) 个",
+     ["bk_total", "bk_zheng", "bk_pian", "bk_pi", "bk_bihua"], "README 优势3·体量"),
     (r"一级 \+2位 ([\d.]+)%，与自然码 ([\d.]+)%", ["fu_lv1_2_pref", "zrm_lv1_2_pref"], "README 优势4·一级+2位对比"),
     (r"一级 \+1位 ([\d.]+)% 对 ([\d.]+)%", ["fu_lv1_1_pref", "zrm_lv1_1_pref"], "README 劣势1·一级+1位对比"),
     # ---- docs/README.md ----
-    (r"拆字规则卡 v(2\.\d+)（R1～R12 \+ 笔画七类 \+ 笔画字）；块表 (\d+) 行（整字块 (\d+) / 偏旁块 (\d+) / 偏僻块 (\d+) / 笔画块 (\d+)；作块=是 (\d+)、字典行 (\d+)）、字表 (\d+) 行（自身拆法 (\d+) / 笔画 (\d+)）",
-     ["rule_ver", "bk_total", "bk_zheng", "bk_pian", "bk_pi", "bk_bihua", "bk_zuo", "bk_no", "ch_total", "ch_self", "ch_bihua"], "docs/README 当前状态·规则"),
+    (r"拆字规则卡 v(2\.\d+)（R1～R12 \+ 笔画七类 \+ 笔画字）；块表 (\d+) 行（整字块 (\d+) / 偏旁块 (\d+) / 生僻块 (\d+) / 笔画块 (\d+)）、字表 (\d+) 行（自身拆法 (\d+) / 笔画 (\d+)）",
+     ["rule_ver", "bk_total", "bk_zheng", "bk_pian", "bk_pi", "bk_bihua", "ch_total", "ch_self", "ch_bihua"], "docs/README 当前状态·规则"),
     (r"有码，([\d,]+) 行；每字 1～2 位辅码（首选码 2 位 ([\d,]+) 字、1 位 (\d+) 字）", ["rows", "pref2", "pref1"], "docs/README 当前状态·码表"),
     (r"静态同音重码族 (\d+) / (\d+) 字（([\d.]+)%）", ["fu_dup_families", "fu_dup_chars", "fu_dup_pct"], "docs/README 当前状态·评测"),
-    (r"块表\.tsv\]\(09-块体系/块表\.tsv\)（(\d+) 行：整字块 (\d+) \+ 偏旁块 (\d+) \+ 偏僻块 (\d+) \+ 笔画块 (\d+)）",
+    (r"块表\.tsv\]\(09-块体系/块表\.tsv\)（(\d+) 行：整字块 (\d+) \+ 偏旁块 (\d+) \+ 生僻块 (\d+) \+ 笔画块 (\d+)）",
      ["bk_total", "bk_zheng", "bk_pian", "bk_pi", "bk_bihua"], "docs/README 09 块表"),
     (r"字表\.tsv\]\(09-块体系/字表\.tsv\)（(\d+) 行：自身拆法 (\d+) \+ 笔画 (\d+)）",
      ["ch_total", "ch_self", "ch_bihua"], "docs/README 09 字表"),
     # ---- 02-设计流程 ----
     (r"有码 8105/8105，码表 (\d+) 行；改字块走", ["rows"], "00-流程总览 §阶段4"),
-    (r"块表 (\d+) 行（整字块 (\d+) / 偏旁块 (\d+) / 偏僻块 (\d+) / 笔画块 (\d+)；作块=是 (\d+)、字典行 (\d+)）、字表 (\d+) 行（自身拆法 (\d+) / 笔画 (\d+)；一级 95 / 二级 7）",
-     ["bk_total", "bk_zheng", "bk_pian", "bk_pi", "bk_bihua", "bk_zuo", "bk_no", "ch_total", "ch_self", "ch_bihua"], "00-流程总览 当前进度·数据"),
+    (r"块表 (\d+) 行（整字块 (\d+) / 偏旁块 (\d+) / 生僻块 (\d+) / 笔画块 (\d+)）、字表 (\d+) 行（自身拆法 (\d+) / 笔画 (\d+)；一级 95 / 二级 7）",
+     ["bk_total", "bk_zheng", "bk_pian", "bk_pi", "bk_bihua", "ch_total", "ch_self", "ch_bihua"], "00-流程总览 当前进度·数据"),
     (r"有码 8105/8105，(\d+) 行，首码单字母 (\d+) 字", ["rows", "single"], "00-流程总览 当前进度·码表"),
     (r"一级 3500 \+1 位首选 ([\d.]+)% / \+2 位 ([\d.]+)% / \+1 位翻页 ([\d.]+)%；8105 \+2 位首选 ([\d.]+)%",
      ["fu_lv1_1_pref", "fu_lv1_2_pref", "fu_lv1_1_flip", "fu_all_2_pref"], "00-流程总览 当前进度·评测"),
     (r"\*\*(\d+) 行\*\*（每字平均 ([\d.]+) 码）", ["rows", "avg"], "05-生成码表 当前产物·码表"),
-    (r"来源分布：笔画字 (\d+)、字表直用 (\d+)、IDS 算法 (\d+)、人工覆盖 (\d+)、独体字笔画暂定 (\d+)、偏僻块单码 (\d+)",
+    (r"来源分布：笔画字 (\d+)、字表直用 (\d+)、IDS 算法 (\d+)、人工覆盖 (\d+)、独体字笔画暂定 (\d+)、生僻块单码 (\d+)",
      ["src_bihua", "src_base", "src_ids", "src_override", "src_atom", "src_pp"], "05-生成码表 当前口径·来源分布"),
-    (r"一个字形一行（(\d+) 行 = 整字块 (\d+) \+ 偏旁块 (\d+) \+ 偏僻块 (\d+) \+ 笔画块 (\d+)）",
+    (r"一个字形一行（(\d+) 行 = 整字块 (\d+) \+ 偏旁块 (\d+) \+ 生僻块 (\d+) \+ 笔画块 (\d+)）",
      ["bk_total", "bk_zheng", "bk_pian", "bk_pi", "bk_bihua"], "08 规矩 §1.2 块表"),
     (r"一个字一行（(\d+) 行 = 自身拆法 (\d+) \+ 笔画 (\d+)）", ["ch_total", "ch_self", "ch_bihua"], "08 规矩 §1.2 字表"),
     (r"当前复核\*\*（现行码表）：一级 \+1 位 ([\d.]+)% / \+2 位 ([\d.]+)% / \+1 位翻页 ([\d.]+)%；8105 \+2 位 ([\d.]+)%",
@@ -266,7 +262,7 @@ RULES: list[tuple[str, list, str]] = [
     (r"8105 全量 \+1 位 自然码 ([\d.]+)% / 富贵码 ([\d.]+)%，\+2 位 ([\d.]+)% / ([\d.]+)%；一级 3500 \+1 位 ([\d.]+)% / ([\d.]+)%，\+2 位 ([\d.]+)% / ([\d.]+)%",
      ["zrm_all_1_pref", "fu_all_1_pref", "zrm_all_2_pref", "fu_all_2_pref", "zrm_lv1_1_pref", "fu_lv1_1_pref", "zrm_lv1_2_pref", "fu_lv1_2_pref"], "03-考量04 动态首选率"),
     (r"8105 字，([\d,]+) 行；一字多行", ["rows"], "03-考量05 自有码表"),
-    (r"`归类=偏僻块` \*\*(\d+) 行\*\*", ["bk_pi"], "06-偏旁 03 偏僻块"),
+    (r"`归类=生僻块` \*\*(\d+) 行\*\*", ["bk_pi"], "06-偏旁 03 生僻块"),
     # ---- 规则卡版本 ----
     (r"拆字规则卡(?:\.md\))?\s*v(2\.\d+)", ["rule_ver"], "规则卡版本·规则卡引用"),
     (r"规则卡 v(2\.\d+)(?![\d～])", ["rule_ver"], "规则卡版本·规则卡 v"),

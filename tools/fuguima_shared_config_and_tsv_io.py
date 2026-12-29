@@ -31,13 +31,12 @@ HINTS_1COL = CHAIFEN_DIR / "富贵码-拆解提示-一列.txt"
 # 口径见 docs/09-块体系/README.md。
 BLOCK_TSV = ROOT / "docs" / "09-块体系" / "块表.tsv"
 CHAR_TSV = ROOT / "docs" / "09-块体系" / "字表.tsv"
-BLOCK_COLS = ["字形", "名称", "名音", "键", "并收键", "取键", "归类", "作块", "规范主部首", "依据", "状态", "备注"]
+BLOCK_COLS = ["字形", "名称", "名音", "键", "并收键", "取键", "归类", "规范主部首", "依据", "状态", "备注"]
 CHAR_COLS = ["字", "规则", "自身拆法", "自身两码", "自身反序", "等级", "第一笔", "第二笔", "笔顺", "状态", "备注"]
 
 # 封闭取值（validate_source_tables_and_generated_outputs.py 与 09-块体系/README.md 共用这一份）
 BLOCK_QUJIAN = ["本音", "近似", "方向", "自定义"]
-BLOCK_GUILEI = ["整字块", "偏旁块", "偏僻块", "笔画块"]
-BLOCK_ZUOKUAI = ["是", "否"]
+BLOCK_GUILEI = ["整字块", "偏旁块", "生僻块", "笔画块"]
 BLOCK_STATUS = ["✅ 已定", "✅ 已审"]
 CHAR_RULE = ["自身拆法", "笔画"]
 

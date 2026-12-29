@@ -120,7 +120,7 @@ def validate(sources_only: bool = False, check_rime: bool = False):
     # ---------------- 块表 ----------------
     block_by_glyph = {}
     name_to = {}          # 名称 → 键（同名必须同键）
-    block_keys = {}       # 作块=是 的字形 → 键（给生成器配置检查用）
+    block_keys = {}       # 块表字形 → 键（给生成器配置检查用）
     for i, r in enumerate(block_rows, 2):
         g, nm = r["字形"], r["名称"]
         tag = f"块表:{i}({g}/{nm})"
@@ -152,8 +152,6 @@ def validate(sources_only: bool = False, check_rime: bool = False):
             err(f"{tag} 取键非法：{r['取键']!r}")
         if r["归类"] not in L.BLOCK_GUILEI:
             err(f"{tag} 归类非法：{r['归类']!r}")
-        if r["作块"] not in L.BLOCK_ZUOKUAI:
-            err(f"{tag} 作块列应为 是/否：{r['作块']!r}")
         if r["状态"] not in L.BLOCK_STATUS:
             err(f"{tag} 状态非法：{r['状态']!r}")
         if r["状态"] == "✅ 已审":
@@ -179,16 +177,13 @@ def validate(sources_only: bool = False, check_rime: bool = False):
                 err(f"{tag} 笔画块名称应为七类笔画名：{nm!r}")
             if bsk:
                 err(f"{tag} 笔画块不该有并收键")
-        if r["归类"] == "整字块" and r["作块"] == "否":
-            warn(f"{tag} 整字块标了作块=否（字典行一般只出现在偏旁块）")
         if nm:
             # 同名必须同键；名音允许不同（多音名称按字形实际叫法写，如 爪 zhǎo / 爪字头 zhuǎ）
             cur = name_to.get(nm)
             if cur and cur != r["键"]:
                 err(f"{tag} 同名「{nm}」键不一致：{cur} vs {r['键']}")
             name_to.setdefault(nm, r["键"])
-        if r["作块"] == "是":
-            block_keys[g] = r["键"]
+        block_keys[g] = r["键"]
 
     # ---------------- 字表 ----------------
     char_by = {}
@@ -263,7 +258,7 @@ def validate(sources_only: bool = False, check_rime: bool = False):
                 elif level[s] != 1:
                     warn(f"常见整取排除.txt:{lineno} {s} 不是一级字（排除无效）")
                 if s in block_keys:
-                    warn(f"常见整取排除.txt:{lineno} {s} 已在块表作块（排除无效）")
+                    warn(f"常见整取排除.txt:{lineno} {s} 已在块表（排除无效）")
         except Exception as e:
             err(f"常见整取排除.txt 读取失败：{e}")
 
@@ -299,7 +294,7 @@ def validate(sources_only: bool = False, check_rime: bool = False):
                 continue
             for p in pair:
                 if p not in level and p not in block_keys:
-                    err(f"EDGE_SPLIT[{ch}] 部件 {p} 不在 8105/块表（作块=是）")
+                    err(f"EDGE_SPLIT[{ch}] 部件 {p} 不在 8105/块表")
         for ch in getattr(B, "OVERRIDES", {}):
             if ch in bihua_codes:
                 err(f"OVERRIDES 的 {ch} 已在字表笔画行（笔画字一律走笔画规则，OVERRIDES 不生效）")
