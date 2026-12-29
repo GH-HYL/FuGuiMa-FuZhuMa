@@ -22,8 +22,8 @@ CHANGES_DIR = ROOT / "tools" / "changes"
 DATA_8105 = DATA / "8105.tsv"
 NO_BLOCK_COMMON_TXT = DATA / "常见整取排除.txt"
 
-CODE_TABLE = ROOT / "码表" / "富贵码-v0.7.txt"
-DISPUTE_MD = ROOT / "码表" / "争议字清单-v0.7.md"
+CODE_TABLE = ROOT / "码表" / "富贵码-v0.8.txt"
+DISPUTE_MD = ROOT / "码表" / "争议字清单-v0.8.md"
 HINTS_FULL = CHAIFEN_DIR / "富贵码-拆解提示-三列.txt"
 HINTS_1COL = CHAIFEN_DIR / "富贵码-拆解提示-一列.txt"
 
@@ -163,7 +163,7 @@ def load_8105_order():
 
 
 def parse_code_table_text(text: str):
-    """解析 富贵码-v0.7.txt（注释行 + 字=码），返回 (dict[字, list[码]], 码行数)。"""
+    """解析 富贵码-v0.8.txt（注释行 + 字=码），返回 (dict[字, list[码]], 码行数)。"""
     out: dict[str, list[str]] = {}
     n = 0
     for lineno, line in enumerate(text.splitlines(), 1):
