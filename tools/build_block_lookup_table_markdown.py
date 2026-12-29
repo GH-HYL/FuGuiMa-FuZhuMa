@@ -7,7 +7,7 @@
 
 数据来源：
 - docs/09-块体系/块表.tsv（真源）+ 补充块表.tsv（展示层补充块行，字段同块表；现为空，夬 已并入块表）
-- docs/09-块体系/特殊处理清单.tsv（特殊处理区：字形 / 本音 / 键（本音键/特殊键）/ 特殊处理 / 理由）
+- docs/09-块体系/特殊处理清单.tsv（特殊处理区：字形 / 本音 / 本音键 / 特殊处理 / 特殊根 / 特殊键 / 理由）
 - docs/09-块体系/取简清单.tsv（简化 7 块的简化根，供特殊处理区例字用）
 - docs/09-块体系/偏僻例外清单.tsv（块名是二级及以下但算常见的例外）
 - docs/09-块体系/例字对照.tsv（0 次字形的例字）
@@ -562,20 +562,21 @@ for r in special_rows:
         lizi = f"{g}→{ex}" if ex else ""
     zones["特殊"].append({
         "glyphs": g,
-        "name": g,
         "name_py": r["本音"],
-        "key": r["键"],
-        "count": special_usage(g),
+        "bkey": r["本音键"],
         "special": r["特殊处理"],
+        "root": r["特殊根"],
+        "skey": r["特殊键"],
+        "count": special_usage(g),
         "why": r["理由"],
         "lizi": lizi,
-        "sort_key": r["键"].split("/")[0],
+        "sort_key": r["本音键"],
         "sort_py": strip_marks(r["本音"]),
         "sort_glyph": g,
     })
 
 for z in zones:
-    zones[z].sort(key=lambda x: (-x["count"], x.get("sort_key", x["key"]), x["sort_py"], x["sort_glyph"]))
+    zones[z].sort(key=lambda x: (-x["count"], x.get("sort_key", x.get("key", "")), x["sort_py"], x["sort_glyph"]))
 
 common_all = zones["常见"]
 common_multi = [x for x in common_all if x["n_glyphs"] > 1]
@@ -587,7 +588,7 @@ common_show = sorted(common_multi + common_single_show, key=lambda x: (-x["count
 out = []
 out.append("# 富贵码 · 块查询表\n")
 out.append("> 分区：笔画区 → 特殊处理区 → 偏僻区 → 变形区 → 常见区，一个块名只在一区。")
-out.append("> 列义：字块 → 块名 → 块音（特殊处理区为 本音）→ 键 → 次数 → 例字；只有变形区多一列「取键说明」，只写变形字形，写成 `字形→为什么`；特殊处理区列见区内说明。")
+out.append("> 列义：字块 → 块名 → 块音 → 键 → 次数 → 例字；只有变形区多一列「取键说明」（只写变形字形，`字形→为什么`）；特殊处理区的列与本区读法见区内说明。")
 out.append("> 说法：次数＝该字形作首块或尾块的字数；例字＝`字形→例字`，多个用 `；` 隔开，没例字的字形不列；`（变形）`＝变形字形；整行 0 次不列；没数据的格子留空。\n")
 out.append("> **键位说明：本表以小鹤双拼为例。特殊声母键位：V=ZH、I=CH、U=SH**（其余声母取拼音首字母，零声母取拼音首字母）。\n")
 
@@ -600,12 +601,12 @@ for glyphs, _meaning, nm, key, py_ in stroke_rows():
 out.append("")
 
 out.append("\n## 二、特殊处理区（%d）\n" % len(zones["特殊"]))
-out.append("> 有自己本音、又做了特殊处理（简化 / 近似）的块：本音一套码、特殊处理一套码，两套都收；两套键相同的（冘、爿）编码去重只出一套码，提示仍是本字、近似两套。")
-out.append("> 键＝`本音键/特殊键`；首尾特殊根不同写 `首根·尾根`（如 黾 `K·D`）。简化＝原本不认识、不好认，简化成认得的字；近似＝找像的或转化的。本区按字形单独列，含 0 次的字典行（攴，供查阅）。\n")
-out.append("| 字块 | 块名 | 本音 | 键 | 次数 | 特殊处理 | 理由 | 例字 |")
-out.append("|---|---|---|---|---|---|---|---|")
+out.append("> 有自己本音、又做了特殊处理（简化 / 近似）的块：本音一套码、特殊处理一套码，两套都收；两套键相同的（冘 近似 尤、爿 近似 片，特殊键＝本音键）编码去重只出一套码，提示仍是本字、近似两套。")
+out.append("> 读法：字块 → 本音 / 本音键 → 特殊处理（简化＝原本不认识、不好认，简化成认得的字；近似＝找像的或转化的）/ 特殊根 / 特殊键 → 次数 → 理由 → 例字。特殊根、特殊键按位置不同写 `首 … · 尾 …`。本区按字形单独列，含 0 次的字典行（攴，供查阅）。\n")
+out.append("| 字块 | 本音 | 本音键 | 特殊处理 | 特殊根 | 特殊键 | 次数 | 理由 | 例字 |")
+out.append("|---|---|---|---|---|---|---|---|---|")
 for x in zones["特殊"]:
-    out.append(f"| {esc(x['glyphs'])} | {esc(x['name'])} | {esc(x['name_py'])} | {esc(x['key'])} | {x['count']} | {esc(x['special'])} | {esc(x['why'])} | {esc(x['lizi'])} |")
+    out.append(f"| {esc(x['glyphs'])} | {esc(x['name_py'])} | {esc(x['bkey'])} | {esc(x['special'])} | {esc(x['root'])} | {esc(x['skey'])} | {x['count']} | {esc(x['why'])} | {esc(x['lizi'])} |")
 out.append("")
 
 out.append("\n## 三、偏僻区（%d）\n" % len(zones["偏僻"]))
