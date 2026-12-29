@@ -441,8 +441,9 @@ def row_reason(rs, name, key, second_key):
 
 def glyph_ex(g):
     """某个字形配的例字：手改对照表（例字对照.tsv）优先，其次生成器实拆统计（该字形第一次作首/尾块的字）；没有留空。"""
-    if g in lizi_manual and lizi_manual[g].get("例字", "").strip():
-        return lizi_manual[g]["例字"].strip()
+    if g in lizi_manual:
+        ex = lizi_manual[g].get("例字", "").strip()
+        return "" if ex in ("", DASH, "无", "不列") else ex   # 表里写空/— 表示不列（真实字形对不上，不硬配）
     if use.get(g, 0) > 0 and examples.get(g):
         return examples[g][0]
     return ""
