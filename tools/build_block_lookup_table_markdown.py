@@ -543,23 +543,41 @@ for name in name_order:
     else:
         zones["常见"].append(item)
 
+def special_examples(g):
+    """例字：作首块、作尾块都用到 → 首、尾各给一个；只一端用到 → 一个。
+    不在块表的字形（圭）按 ids 顶层部件补算首/尾用例。"""
+    if g in block_glyphs:
+        he = head_ex.get(g, "")
+        te = tail_ex.get(g, "")
+    else:
+        he = te = ""
+        for ch in _order8105:
+            if ch == g:
+                continue
+            parts = ids_top_parts(_forms8105.get(ch, ""))
+            if len(parts) >= 2:
+                if not he and parts[0] == g:
+                    he = ch
+                if not te and parts[-1] == g:
+                    te = ch
+            if he and te:
+                break
+    lines = []
+    if he:
+        lines.append(f"{g}→{he}")
+    if te:
+        lines.append(f"{g}→{te}")
+    if not lines:
+        ex = glyph_ex(g)
+        if ex:
+            lines.append(f"{g}→{ex}")
+    return "；".join(lines)
+
+
 # 特殊处理区：字形逐个成行（有本音 + 做了简化 / 近似；本音一套码 + 特殊处理一套码）
 for r in special_rows:
     g = r["字形"]
-    if g in qujian_by_glyph:
-        he = head_ex.get(g, "")
-        te = tail_ex.get(g, "")
-        lines = []
-        if he:
-            lines.append(f"{g}→{he}")
-        if te:
-            lines.append(f"{g}→{te}")
-        if not lines and glyph_ex(g):
-            lines.append(f"{g}→{glyph_ex(g)}")
-        lizi = "；".join(lines)
-    else:
-        ex = glyph_ex(g)
-        lizi = f"{g}→{ex}" if ex else ""
+    lizi = special_examples(g)
     zones["特殊"].append({
         "glyphs": g,
         "name_py": r["本音"],
@@ -602,7 +620,7 @@ out.append("")
 
 out.append("\n## 二、特殊处理区（%d）\n" % len(zones["特殊"]))
 out.append("> 有自己本音、又做了特殊处理（简化 / 近似）的块：本音一套码、特殊处理一套码，两套都收；两套键相同的（冘 近似 尤、爿 近似 片，特殊键＝本音键）编码去重只出一套码，提示仍是本字、近似两套。")
-out.append("> 读法：字块 → 本音 / 本音键 → 特殊处理（简化＝原本不认识、不好认，简化成认得的字；近似＝找像的或转化的）/ 特殊根 / 特殊键 → 次数 → 理由 → 例字。特殊根、特殊键：不分位置或首尾同根只写一个字（如 主、十）；首尾不同写 `首 长 · 尾 撇`；只在一端有写 `尾 二`。本区按字形单独列，含 0 次的字典行（攴，供查阅）。\n")
+out.append("> 读法：字块 → 本音 / 本音键 → 特殊处理（简化＝原本不认识、不好认，简化成认得的字；近似＝找像的或转化的）/ 特殊根 / 特殊键 → 次数 → 理由 → 例字。特殊根、特殊键：不分位置或首尾同根只写一个字（如 主、十）；首尾不同写 `首 长 · 尾 撇`；只在一端有写 `尾 二`。例字：作首块、作尾块都用到 → 首、尾各给一个；只一端用到 → 一个。本区按字形单独列，含 0 次的字典行（攴，供查阅）。\n")
 out.append("| 字块 | 本音 | 本音键 | 特殊处理 | 特殊根 | 特殊键 | 次数 | 理由 | 例字 |")
 out.append("|---|---|---|---|---|---|---|---|---|")
 for x in zones["特殊"]:
