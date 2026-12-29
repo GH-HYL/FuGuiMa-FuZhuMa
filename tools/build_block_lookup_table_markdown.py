@@ -25,6 +25,7 @@
 - 次数：该行全部字形用字数之和。用字数＝8105 字首选拆解提示里该字形作为首块或尾块出现的字数（同字只算一次；不算它自己；中间块不计；不分级）。
 - 例字：按第一列字块顺序一一对应，每个字形一个例字（一对一）；0 次字形查 例字对照.tsv。
 - 取简区：键写作 原键/取简键（两套码都收）；首块取简只在该字形确实作首块用时才填，没用过留空。
+- 没数据的格子一律留空，不填「—」。
 - 排序：各区 次数 多→少 → 键 A→Z → 块音 → 字形码点。
 """
 import re
@@ -416,7 +417,7 @@ def san_basis(b):
 
 
 def row_reason(rs, name, key, second_key):
-    """取键说明：变形字形写清为什么这么叫；借名而不算变形的写明「不算变形」；没说明填 —。"""
+    """取键说明：变形字形写清为什么这么叫；借名而不算变形的写明「不算变形」；没说明留空。"""
     parts = []
     for r in rs:
         g = r["字形"]
@@ -431,7 +432,7 @@ def row_reason(rs, name, key, second_key):
         return "；".join(parts)
     if second_key:
         return f"多音两收（主键 {key}，并收键 {second_key}）"
-    return DASH
+    return ""
 
 
 def glyph_ex(g):
@@ -452,7 +453,7 @@ def row_lizi(rs):
         ex = glyph_ex(g)
         if ex:
             lines.append(f"{g}→{ex}")
-    return "；".join(lines) or DASH
+    return "；".join(lines)
 
 
 zones = {"取简": [], "变形": [], "偏僻": [], "常见": []}
@@ -485,7 +486,7 @@ for name in name_order:
             q_lizi_lines.append(f"{qg}→{te}")
         if not q_lizi_lines and qg in lizi_manual and glyph_ex(qg):
             q_lizi_lines.append(f"{qg}→{glyph_ex(qg)}")
-        qj_lizi = "；".join(q_lizi_lines) or DASH
+        qj_lizi = "；".join(q_lizi_lines)
         zones["取简"].append({
             "name": name,
             "glyphs": "　".join(r["字形"] for r in rs if glyph_ex(r["字形"])),
@@ -550,7 +551,7 @@ out = []
 out.append("# 富贵码 · 块查询表\n")
 out.append("> 分区：笔画区 → 取简区 → 偏僻区 → 变形区 → 常见区，一个块名只在一区。")
 out.append("> 列义：字块（该块全部字形）→ 块名 → 块音 → 键 → 次数 → 取键说明 → 意思 → 例字。")
-out.append("> 说法：次数＝该字形作首块或尾块的字数；例字＝`字形→例字`，多个用 `；` 隔开，没例字的字形不列；`（变形）`＝变形字形；整行 0 次不列。\n")
+out.append("> 说法：次数＝该字形作首块或尾块的字数；例字＝`字形→例字`，多个用 `；` 隔开，没例字的字形不列；`（变形）`＝变形字形；整行 0 次不列；没数据的格子留空。\n")
 
 out.append("## 一、笔画区\n")
 out.append("> 横 竖 撇 捺 折 钩 点，按此顺序。乙 是字不是笔画，按读音取键 `Y`，不在本区。\n")
