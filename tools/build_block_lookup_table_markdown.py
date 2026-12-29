@@ -8,7 +8,7 @@
 数据来源：
 - docs/09-块体系/块表.tsv（真源）+ 补充块表.tsv（展示层补充块行，字段同块表；现为空，夬 已并入块表）
 - docs/09-块体系/特殊处理清单.tsv（特殊处理区：字形 / 本音 / 本音键 / 特殊处理 / 特殊根 / 特殊键 / 理由）
-- docs/09-块体系/取简清单.tsv（简化 7 块的简化根，供特殊处理区例字用）
+- 块表.tsv 的 特殊处理 / 首特殊根 / 尾特殊根 列（字形的简化/近似根）
 - docs/09-块体系/生僻例外清单.tsv（块名是二级及以下但算常见的例外）
 - docs/09-块体系/例字对照.tsv（0 次字形的例字）
 - 生成器实拆统计（用字数 / 例字）
@@ -44,7 +44,6 @@ import build_code_table_and_decomposition_hints as B  # 两本真源读取 + 实
 
 DIR09 = ROOT / "docs" / "09-块体系"
 EXTRA_BLOCK_TSV = DIR09 / "补充块表.tsv"
-QUJIAN_TSV = DIR09 / "取简清单.tsv"
 SPECIAL_TSV = DIR09 / "特殊处理清单.tsv"
 PIBIAN_EXCEPT_TSV = DIR09 / "生僻例外清单.tsv"
 LIZI_TSV = DIR09 / "例字对照.tsv"
@@ -289,7 +288,7 @@ def auto_merge_meaning(items, name):
 blocks = B.read_tsv(B.BLOCK_TSV)
 if EXTRA_BLOCK_TSV.exists():
     blocks = blocks + B.read_tsv(EXTRA_BLOCK_TSV)
-qujian_rows = B.read_tsv(QUJIAN_TSV) if QUJIAN_TSV.exists() else []
+qujian_rows = [{"字形": r["字形"], "首块简化": r.get("首特殊根", ""), "尾块简化": r.get("尾特殊根", "")} for r in blocks if r.get("特殊处理", "").strip()]
 pibian_except = {r["块名"] for r in B.read_tsv(PIBIAN_EXCEPT_TSV)} if PIBIAN_EXCEPT_TSV.exists() else set()
 lizi_manual = {r["字形"]: r for r in B.read_tsv(LIZI_TSV)} if LIZI_TSV.exists() else {}
 
@@ -332,7 +331,7 @@ def ids_top_parts(s):
 def compute_usage():
     """8105 字首选拆解提示里每字形的 用字数 与 例字。
     用字数＝该字形作为首块或尾块出现的字数（同字只算一次；不算它自己；中间块不计；不分级）。
-    取简字形若在提示里被换成了取简根（如 黾 展开成 口/电）而统计不到，按 ids 顶层部件补算。"""
+    简化字形若在提示里被换成了简化根（如 黾 展开成 口/电）而统计不到，按 ids 顶层部件补算。"""
     order, level = B.load_8105()
     forms = B.load_ids()
     base_keys, base_self, rad_keys, pp_keys, block_name, name_py, char_rows = B.load_tables()
@@ -342,7 +341,7 @@ def compute_usage():
     ctx = B.make_hint_ctx(char_rows, block_name, name_py, level)
     base_rows = {r["字"]: r for r in char_rows if r["规则"] == "自身拆法"}
     use = Counter()
-    head_use = Counter()   # 作首块的次数（用于取简区：没作首块就不填 首块取简）
+    head_use = Counter()   # 作首块的次数（用于简化区：没作首块就不填 首块简化）
     tail_use = Counter()
     head_ex = {}           # 作首块的第一个字（首码例字）
     tail_ex = {}           # 作尾块的第一个字（尾码例字）
@@ -374,7 +373,7 @@ def compute_usage():
         if len(gl) > 1 and gl[-1].strip() and gl[-1] != ch:
             tail_use[gl[-1]] += 1
             tail_ex.setdefault(gl[-1], ch)
-    # 取简字形补算（提示里被取简根顶掉、统计为 0 的）：按 ids 顶层面部是否是该字形
+    # 简化字形补算（提示里被简化根顶掉、统计为 0 的）：按 ids 顶层面部是否是该字形
     for q in qujian_rows:
         G = q["字形"]
         if use.get(G, 0) > 0:
@@ -454,7 +453,7 @@ for r in blocks:
     by_name[r["名称"]].append(r)
 
 qujian_by_glyph = {r["字形"]: r for r in qujian_rows}
-# 统计不出首块用例、但确实作首块的取简字形（髟：提示里记成 镸，按 ids 补算不到）
+# 统计不出首块用例、但确实作首块的简化字形（髟：提示里记成 镸，按 ids 补算不到）
 QJ_FORCE_HEAD = {"髟"}
 
 
@@ -497,7 +496,7 @@ _forms8105 = B.load_ids()
 
 
 def special_usage(g):
-    """特殊处理区用字数：实拆统计有数就用；没数（圭 未成块、攴 字典行按又拆）按 ids 顶层部件补算。"""
+    """特殊处理区用字数：实拆统计有数就用；没数（圭 未成块、攴 按又拆）按 ids 顶层部件补算。"""
     if g in block_glyphs and use.get(g, 0) > 0:
         return use[g]
     n = 0

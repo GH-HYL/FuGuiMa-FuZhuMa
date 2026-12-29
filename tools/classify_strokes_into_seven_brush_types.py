@@ -231,7 +231,7 @@ NAME_TO_CODE = {
 
 
 if __name__ == '__main__':
-    # 自校准：拿字表 规则=笔画 的 102 字前两笔对一遍分类器（缺缓存的跳过）
+    # 自校准：拿字表 规则=笔画 的 104 字前两笔对一遍分类器（缺缓存的跳过）
     import csv
     base = os.path.dirname(os.path.abspath(__file__))
     cache = os.path.join(base, 'data', 'strokes_cache')
