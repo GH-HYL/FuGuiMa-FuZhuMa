@@ -6922,6 +6922,8 @@
 尹=HW
 夬=ZD
 夬=DZ
+夬=WN
+夬=NW
 爿=ZS
 爿=SZ
 毋=MH

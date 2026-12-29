@@ -6922,6 +6922,8 @@
 尹=WN
 夬=KH
 夬=HK
+夬=NF
+夬=FN
 爿=KT
 爿=TK
 毋=PW

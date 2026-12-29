@@ -156,6 +156,7 @@ EXTRA_CODES = {
     "辫": ["XS"],   # 判断码：辛 X + 丝(纟) S；默认 辛+辛 XX 保留
     "辨": ["XD"],   # 判断码：辛 X + 刀(刂) D；默认 辛+辛 XX 保留
     "央": ["XD"],   # 两拆法并收（R9）：口+人 KR/RK 之外，另收 下(冂)+大 XD/DX
+    "夬": ["ZR"],   # 两套拆法并收：折+大 VD/DV 之外，另收 左(彐)+人 ZR/RZ
     "齿": ["VU"],   # 第二套码：止+凵（凵=上 U）；默认 止+人 VR/RV
     "亟": ["KY"],   # 第二套码：口+又；默认 了+横 LH/HL
     "桌": ["RM"],   # 第二套码：日+木；默认 竖+木 UM/MU
@@ -168,12 +169,14 @@ EXTRA_CODES = {
 EXTRA_DISP = {
     "赢": "亡贝", "嬴": "亡女", "卿": "卯艮", "曳": "日撇",
     "辩": "辛言", "辫": "辛丝", "辨": "辛刀", "央": "下大",
+    "夬": "左人",
     "齿": "止上", "亟": "口又", "桌": "日木",
     "颖": "匕禾", "颍": "匕水", "班": "王竖",
 }
 EXTRA_GLYPH = {
     "赢": "亡贝", "嬴": "亡女", "卿": "␣艮", "曳": "日丿",
     "辩": "辛讠", "辫": "辛纟", "辨": "辛刂", "央": "冂大",
+    "夬": "彐人",
     "齿": "止凵", "亟": "口又", "桌": "日木",
     "颖": "匕禾", "颍": "匕水", "班": "王丨",
 }
@@ -862,41 +865,56 @@ def make_codes(blocks):
     return codes
 
 
-def make_qujian_alt_codes(blocks, coder):
-    """取简字块第二套码：拆字照常拆出该块（第一套码按原键）；再按位置取简根出码——
-    作首块用「首块取简」、作尾块用「尾块取简」（没作过首块/尾块的不出）；返回第二套码列表（含反序）。"""
+def make_qujian_variants(blocks, rkey):
+    """取简字块第二套码的替换方案：返回替换后的 blocks 列表（被取简的块换成取简根，字形/键都换）。
+    作首块用「首块取简」、作尾块用「尾块取简」（空串=该位置无取简根）；返回顺序：首、尾、首+尾。"""
     if not blocks or not QUJIAN:
         return []
-    out = []
 
-    def collect(new_blocks):
-        for c in make_codes(new_blocks):
-            if c not in out:
-                out.append(c)
-
-    def rkey(root):
-        return ROOT_KEYS.get(root) or coder.py_key(root)
+    def with_root(idx, root):
+        nb = list(blocks)
+        b = blocks[idx]
+        nb[idx] = (root, [rkey(root)], b[2])
+        return nb
 
     first, last = blocks[0], blocks[-1]
     if len(blocks) == 1:
         g = first[0]
         if g in QUJIAN:
             h, t = QUJIAN[g]
+            out = []
             for root in (h, t):
                 if root:
-                    collect([(g, [rkey(root)], first[2])])
-        return out
+                    nb = with_root(0, root)
+                    if nb not in out:
+                        out.append(nb)
+            return out
+        return []
     h_root = QUJIAN.get(first[0], ("", ""))[0]
     t_root = QUJIAN.get(last[0], ("", ""))[1]
+    out = []
     if h_root:
-        nb = [(first[0], [rkey(h_root)], first[2])] + list(blocks[1:])
-        collect(nb)
+        out.append(with_root(0, h_root))
     if t_root:
-        nb = list(blocks[:-1]) + [(last[0], [rkey(t_root)], last[2])]
-        collect(nb)
+        out.append(with_root(-1, t_root))
     if h_root and t_root:
-        nb = [(first[0], [rkey(h_root)], first[2])] + list(blocks[1:-1]) + [(last[0], [rkey(t_root)], last[2])]
-        collect(nb)
+        nb = with_root(0, h_root)
+        b = blocks[-1]
+        nb[-1] = (t_root, [rkey(t_root)], b[2])
+        out.append(nb)
+    return out
+
+
+def make_qujian_alt_codes(blocks, coder):
+    """取简字块第二套码（含反序，去重）：由 make_qujian_variants 的每个替换方案套 make_codes。"""
+    def rkey(root):
+        return ROOT_KEYS.get(root) or coder.py_key(root)
+
+    out = []
+    for nb in make_qujian_variants(blocks, rkey):
+        for c in make_codes(nb):
+            if c not in out:
+                out.append(c)
     return out
 
 
@@ -1190,6 +1208,34 @@ def build_hints(order, table, blocks_map, source, char_rows, block_name, name_py
             disp = disp_block(bl[0][0]) + (disp_block(bl[-1][0]) if len(bl) > 1 else "")
         else:
             raw = disp = ch
+        # 取简第二套码（非首选码的那些）：字形/名称换成取简根（如 纟黾 -> 纟电、髟宾 -> 长宾）
+        qj_alt_disp = {}
+        if ch in blocks_map and QUJIAN:
+            bl = blocks_map[ch]
+            primary_codes = set(make_codes(bl))
+
+            def _root_key(root):
+                if root in ROOT_KEYS:
+                    return ROOT_KEYS[root]
+                from pypinyin import lazy_pinyin, Style
+                ini = lazy_pinyin(root, style=Style.INITIALS, strict=False)[0].lower()
+                return ZH_INITIAL.get(ini, (ini[0] if ini else lazy_pinyin(root)[0][0]).upper())
+
+            def _root_glyph(x):
+                if x in block_name:
+                    return x
+                for g, nm in block_name.items():
+                    if nm == x:
+                        return g
+                return x
+
+            for vbl in make_qujian_variants(bl, _root_key):
+                gs = [vbl[0][0]] if len(vbl) == 1 else [vbl[0][0], vbl[-1][0]]
+                vraw = "".join(safe_glyph(_root_glyph(g)) for g in gs)
+                vdisp = "".join(disp_block(_root_glyph(g)) for g in gs)
+                for c in make_codes(vbl):
+                    if c not in primary_codes and c not in qj_alt_disp:
+                        qj_alt_disp[c] = (vraw, vdisp)
         # 两套码（第二套码/判断码 EXTRA_CODES，或含多音两收块 曾 C/Z、重 V/I）：两套都写，用 / 隔开
         reps = []
         seen_codes = set()
@@ -1203,8 +1249,13 @@ def build_hints(order, table, blocks_map, source, char_rows, block_name, name_py
         parts_code = [code]
         parts1 = [disp if disp.strip() else " "]
         for c2 in reps[1:]:
-            raw2 = safe_glyph(EXTRA_GLYPH[ch]) if ch in EXTRA_GLYPH else raw
-            disp2 = EXTRA_DISP[ch] if ch in EXTRA_DISP else disp
+            if c2 in qj_alt_disp:
+                raw2, disp2 = qj_alt_disp[c2]
+            elif ch in EXTRA_GLYPH:
+                raw2 = safe_glyph(EXTRA_GLYPH[ch])
+                disp2 = EXTRA_DISP[ch] if ch in EXTRA_DISP else disp
+            else:
+                raw2, disp2 = raw, disp
             parts3.append(raw2)
             parts_code.append(c2)
             parts1.append(disp2 if disp2.strip() else " ")
