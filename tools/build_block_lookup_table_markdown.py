@@ -273,6 +273,8 @@ def compute_usage():
     use = Counter()
     head_use = Counter()   # 作首块的次数（用于取简区：没作首块就不填 首块取简）
     tail_use = Counter()
+    head_ex = {}           # 作首块的第一个字（首码例字）
+    tail_ex = {}           # 作尾块的第一个字（尾码例字）
     examples = defaultdict(list)
     for ch in order:
         if ch in bihua_codes:
@@ -297,12 +299,14 @@ def compute_usage():
                 examples[g].append(ch)
         if gl and gl[0].strip() and gl[0] != ch:
             head_use[gl[0]] += 1
+            head_ex.setdefault(gl[0], ch)
         if len(gl) > 1 and gl[-1].strip() and gl[-1] != ch:
             tail_use[gl[-1]] += 1
-    return use, examples, coder, head_use, tail_use
+            tail_ex.setdefault(gl[-1], ch)
+    return use, examples, coder, head_use, tail_use, head_ex, tail_ex
 
 
-use, examples, coder, head_use, tail_use = compute_usage()
+use, examples, coder, head_use, tail_use, head_ex, tail_ex = compute_usage()
 
 # ---------------------------------------------------------------- 笔画区
 STROKES = ["横", "竖", "撇", "捺", "折", "钩", "点"]
@@ -410,6 +414,14 @@ for name in name_order:
         orig_key = rs[0]["键"]
         root_key = coder.py_key(q["尾块取简"] or root_head)
         used_head = any(head_use.get(r["字形"], 0) > 0 for r in rs)
+        he = next((head_ex[r["字形"]] for r in rs if head_ex.get(r["字形"])), "")
+        te = next((tail_ex[r["字形"]] for r in rs if tail_ex.get(r["字形"])), "")
+        if he and te:
+            qj_lizi = f"{he}；{te}"       # 首码和尾码都有 → 展示两个：一个首码例字、一个尾码例字
+        elif he or te:
+            qj_lizi = he or te            # 只做尾码（或只做首码）→ 展示一个
+        else:
+            qj_lizi = next((lizi_manual[r["字形"]]["例字"] for r in rs if r["字形"] in lizi_manual), DASH)
         zones["取简"].append({
             "name": name,
             "glyphs": "　".join(r["字形"] for r in rs),
@@ -420,7 +432,7 @@ for name in name_order:
             "head": root_head if used_head else "",
             "tail": root_tail,
             "why": q["理由"],
-            "lizi": row_lizi(rs),
+            "lizi": qj_lizi,
             "sort_py": strip_marks(rs[0]["名音"].split("；")[0]),
             "sort_glyph": rs[0]["字形"],
         })
@@ -492,7 +504,8 @@ out.append("")
 out.append("\n## 二、取简区（%d）\n" % len(zones["取简"]))
 out.append("> 不认识读音的生僻字块：拆字时先正常拆出这个块，再按位置取简根（多作尾块取尾根）。")
 out.append("> · **键**写作 `原键/取简键`：由取简字块组成的字有两套编码——第一套按块表原键（块名读音），第二套按取简根的键（如 聿 `Y/E`）；两套都收。")
-out.append("> · **首块取简**只在该字形确实作首块用时才填，没作过首块的留空。\n")
+out.append("> · **首块取简**只在该字形确实作首块用时才填，没作过首块的留空。")
+out.append("> · **例字**：作首块（首码）和作尾块（尾码）都有 → 展示两个（首码例字；尾码例字）；只作尾块 → 只展示一个尾码例字。\n")
 out.append("| 字块 | 块名 | 块音 | 键 | 次数 | 首块取简 | 尾块取简 | 理由 | 例字 |")
 out.append("|---|---|---|---|---|---|---|---|---|")
 for x in zones["取简"]:
