@@ -466,7 +466,12 @@ for name in name_order:
         q = next(qujian_by_glyph[r["字形"]] for r in rs if r["字形"] in qujian_by_glyph)
         root_head, root_tail = q["首块取简"], q["尾块取简"]
         orig_key = rs[0]["键"]
-        root_key = coder.py_key(q["尾块取简"] or root_head)
+        head_key = coder.py_key(root_head) if root_head else ""
+        tail_key = coder.py_key(root_tail) if root_tail else ""
+        if head_key and tail_key and head_key != tail_key:
+            disp_key = f"{orig_key}/{head_key}·{tail_key}"   # 首块尾块取简根不同：原键/首块取简键·尾块取简键
+        else:
+            disp_key = f"{orig_key}/{tail_key or head_key}"
         used_head = any(head_use.get(r["字形"], 0) > 0 for r in rs)
         he = next((head_ex[r["字形"]] for r in rs if head_ex.get(r["字形"])), "")
         te = next((tail_ex[r["字形"]] for r in rs if tail_ex.get(r["字形"])), "")
@@ -480,7 +485,7 @@ for name in name_order:
             "name": name,
             "glyphs": "　".join(r["字形"] for r in rs),
             "name_py": rs[0]["名音"],
-            "key": f"{orig_key}/{root_key}",
+            "key": disp_key,
             "sort_key": orig_key,
             "count": cnt,
             "head": root_head if used_head else "",
@@ -557,7 +562,7 @@ out.append("")
 
 out.append("\n## 二、取简区（%d）\n" % len(zones["取简"]))
 out.append("> 不认识读音的生僻字块：拆字时先正常拆出这个块，再按位置取简根（多作尾块取尾根）。")
-out.append("> · **键**写作 `原键/取简键`：由取简字块组成的字有两套编码——第一套按块表原键（块名读音），第二套按取简根的键（如 聿 `Y/E`）；两套都收。")
+out.append("> · **键**写作 `原键/取简键`：由取简字块组成的字有两套编码——第一套按块表原键（块名读音），第二套按取简根的键（如 聿 `Y/E`）；两套都收。首块、尾块取简根不同的写作 `原键/首块取简键·尾块取简键`（如 黾 `M/K·D`）。")
 out.append("> · **首块取简**只在该字形确实作首块用时才填，没作过首块的留空。")
 out.append("> · **例字**：作首块（首码）和作尾块（尾码）都有 → 展示两个（首码例字；尾码例字）；只作尾块 → 只展示一个尾码例字。\n")
 out.append("| 字块 | 块名 | 块音 | 键 | 次数 | 首块取简 | 尾块取简 | 理由 | 例字 |")
