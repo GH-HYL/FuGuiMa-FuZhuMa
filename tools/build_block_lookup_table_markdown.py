@@ -439,18 +439,24 @@ def row_reason(rs, name, key, second_key):
     return DASH
 
 
+def glyph_ex(g):
+    """某个字形配的例字：手改对照表（例字对照.tsv）优先，其次生成器实拆统计（该字形第一次作首/尾块的字）；没有留空。"""
+    if g in lizi_manual and lizi_manual[g].get("例字", "").strip():
+        return lizi_manual[g]["例字"].strip()
+    if use.get(g, 0) > 0 and examples.get(g):
+        return examples[g][0]
+    return ""
+
+
 def row_lizi(rs):
-    """例字：按第一列字块顺序一一对应（一对一，每个字形一个例字）；0 次字形查例字对照表。"""
-    groups = []
+    """例字：第一列每个字形各占一行，写成「字形→例字」，单元格内用 <br> 换行；没有例字的字形不列。"""
+    lines = []
     for r in rs:
         g = r["字形"]
-        if use.get(g, 0) > 0 and examples.get(g):
-            groups.append(examples[g][0])
-        elif g in lizi_manual:
-            groups.append(lizi_manual[g]["例字"])
-        else:
-            groups.append(DASH)
-    return "；".join(groups)
+        ex = glyph_ex(g)
+        if ex:
+            lines.append(f"{g}→{ex}")
+    return "<br>".join(lines) or DASH
 
 
 zones = {"取简": [], "变形": [], "偏僻": [], "常见": []}
@@ -475,15 +481,16 @@ for name in name_order:
         used_head = any(head_use.get(r["字形"], 0) > 0 for r in rs)
         he = next((head_ex[r["字形"]] for r in rs if head_ex.get(r["字形"])), "")
         te = next((tail_ex[r["字形"]] for r in rs if tail_ex.get(r["字形"])), "")
-        if he and te:
-            qj_lizi = f"{he}；{te}"       # 首码和尾码都有 → 展示两个：一个首码例字、一个尾码例字
-        elif he or te:
-            qj_lizi = he or te            # 只做尾码（或只做首码）→ 展示一个
-        else:
-            qj_lizi = next((lizi_manual[r["字形"]]["例字"] for r in rs if r["字形"] in lizi_manual), DASH)
+        qg = q["字形"]
+        q_lizi_lines = []
+        if he:
+            q_lizi_lines.append(f"{qg}→{he}")
+        if te:
+            q_lizi_lines.append(f"{qg}→{te}")
+        qj_lizi = "<br>".join(q_lizi_lines) or (next((lizi_manual[r["字形"]]["例字"] for r in rs if r["字形"] in lizi_manual), DASH))
         zones["取简"].append({
             "name": name,
-            "glyphs": "　".join(r["字形"] for r in rs),
+            "glyphs": "　".join(r["字形"] for r in rs if glyph_ex(r["字形"])),
             "name_py": rs[0]["名音"],
             "key": disp_key,
             "sort_key": orig_key,
@@ -498,7 +505,10 @@ for name in name_order:
         continue
     glyphs = []
     for r in rs:
+        if not glyph_ex(r["字形"]):
+            continue                      # 没有例字的字形（没拆过）不列
         glyphs.append(r["字形"] + ("（变形）" if is_deform(r) else ""))
+    rs = [r for r in rs if glyph_ex(r["字形"])] or rs
     key = rs[0]["键"]
     second = rs[0]["并收键"].strip()
     pys = []
@@ -547,7 +557,7 @@ out.append("> · **字块**＝一个块名一行，第一列列该块名下全�
 out.append("> · **块名**＝给这块起的叫法（唯一，同名同格的若干字形并在一行）；**块音**＝块名的带调拼音（块表「名音」）；**键**＝码表里取的字母（并收键写作 `主键/并收键`；取简区写作 `原键/取简键`）。")
 out.append("> · **次数**＝该行全部字形用字数之和。用字数＝8105 字首选拆解提示里，该字形作为首块或尾块出现的字数（同字只算一次；不算它自己；中间块不计；不分级）。")
 out.append("> · **取键说明**＝变形字形为什么这么叫；借了块名但不算变形的（如 曰、囗、廾）写明「不算变形」；没有说明的填 `—`。")
-out.append("> · **例字**＝按第一列字块顺序一一对应，每个字形一个例字（一对一）；0 次字形查 `例字对照.tsv`。")
+out.append("> · **例字**＝第一列每个字形各占一行，写成 `字形→例字`（一格内换行）；脚本拆不出字头的字形（如竹字头）在 `docs/09-块体系/例字对照.tsv` 手动维护，表里有就优先用表里的；没有例字的字形不列。")
 out.append("> · **排序**：各区按 次数 多→少；同次数按 键 A→Z → 块音 → 字形。")
 out.append("> · **整行 0 次不列**（取简区的除外）；常见区里第一列有多个字形的行全部展示，单字形行按次数取前 %d 个。\n" % TOP_SINGLE)
 
@@ -564,7 +574,7 @@ out.append("\n## 二、取简区（%d）\n" % len(zones["取简"]))
 out.append("> 不认识读音的生僻字块：拆字时先正常拆出这个块，再按位置取简根（多作尾块取尾根）。")
 out.append("> · **键**写作 `原键/取简键`：由取简字块组成的字有两套编码——第一套按块表原键（块名读音），第二套按取简根的键（如 聿 `Y/E`）；两套都收。首块、尾块取简根不同的写作 `原键/首块取简键·尾块取简键`（如 黾 `M/K·D`）。")
 out.append("> · **首块取简**只在该字形确实作首块用时才填，没作过首块的留空。")
-out.append("> · **例字**：作首块（首码）和作尾块（尾码）都有 → 展示两个（首码例字；尾码例字）；只作尾块 → 只展示一个尾码例字。\n")
+out.append("> · **例字**：写成 `字形→例字`（一格内换行）；作首块（首码）和作尾块（尾码）都有 → 展示两行（首码例字、尾码例字）；只作尾块 → 只展示一行尾码例字。")
 out.append("| 字块 | 块名 | 块音 | 键 | 次数 | 首块取简 | 尾块取简 | 理由 | 例字 |")
 out.append("|---|---|---|---|---|---|---|---|---|")
 for x in zones["取简"]:
