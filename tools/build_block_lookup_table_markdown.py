@@ -259,9 +259,39 @@ for _ln in (ROOT / "tools/data/8105.tsv").read_text(encoding="utf-8").splitlines
         levels[_ch] = int(_lv)
 
 
+_IDS_OP2 = set("⿰⿱⿴⿵⿶⿷⿸⿹⿺⿻⿼⿽⿾⿿")
+_IDS_OP3 = set("⿲⿳")
+
+
+def _ids_parse(s):
+    if not s:
+        return None, ""
+    c = s[0]
+    if c in _IDS_OP2:
+        a, r = _ids_parse(s[1:])
+        b, r = _ids_parse(r)
+        return [c, a, b], r
+    if c in _IDS_OP3:
+        a, r = _ids_parse(s[1:])
+        b, r = _ids_parse(r)
+        d, r = _ids_parse(r)
+        return [c, a, b, d], r
+    return c, s[1:]
+
+
+def ids_top_parts(s):
+    """ids 串 → 顶层部件列表（去掉 [..] 注记）；如 ⿰纟黾 → ['纟','黾']。"""
+    s = re.sub(r"\[[^\]]*\]", "", s or "").strip()
+    node, _ = _ids_parse(s)
+    if isinstance(node, list):
+        return node[1:]
+    return [node] if node else []
+
+
 def compute_usage():
     """8105 字首选拆解提示里每字形的 用字数 与 例字。
-    用字数＝该字形作为首块或尾块出现的字数（同字只算一次；不算它自己；中间块不计；不分级）。"""
+    用字数＝该字形作为首块或尾块出现的字数（同字只算一次；不算它自己；中间块不计；不分级）。
+    取简字形若在提示里被换成了取简根（如 黾 展开成 口/电）而统计不到，按 ids 顶层部件补算。"""
     order, level = B.load_8105()
     forms = B.load_ids()
     base_keys, base_self, rad_keys, pp_keys, block_name, name_py, char_rows = B.load_tables()
@@ -303,6 +333,30 @@ def compute_usage():
         if len(gl) > 1 and gl[-1].strip() and gl[-1] != ch:
             tail_use[gl[-1]] += 1
             tail_ex.setdefault(gl[-1], ch)
+    # 取简字形补算（提示里被取简根顶掉、统计为 0 的）：按 ids 顶层面部是否是该字形
+    for q in qujian_rows:
+        G = q["字形"]
+        if use.get(G, 0) > 0:
+            continue
+        for ch in order:
+            if ch == G:
+                continue
+            parts = ids_top_parts(forms.get(ch, ""))
+            if not parts:
+                continue
+            is_head = parts[0] == G
+            is_tail = len(parts) > 1 and parts[-1] == G
+            if not (is_head or is_tail):
+                continue
+            use[G] += 1
+            if not examples[G]:
+                examples[G].append(ch)
+            if is_head:
+                head_use[G] += 1
+                head_ex.setdefault(G, ch)
+            if is_tail:
+                tail_use[G] += 1
+                tail_ex.setdefault(G, ch)
     return use, examples, coder, head_use, tail_use, head_ex, tail_ex
 
 
