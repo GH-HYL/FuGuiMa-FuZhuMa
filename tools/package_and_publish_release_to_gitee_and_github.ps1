@@ -220,10 +220,11 @@ function Read-FgMode {
         Write-Host '  2) 只打包       在 release/ 出快照包（文件名带 -dev），不提交、不打 tag、不推送'
         Write-Host '  3) 定版并发布   打 tag → 打包正式包 → 推 tag 到 Gitee + GitHub → 两边建 Release 传附件'
         Write-Host '  4) 只发布       续跑：本地已有 tag 与正式包时，只推 tag + 建 Release（可重复执行）'
+        Write-Host '  5) 覆盖附件     不升版本号、不动 tag：重打正式包，原地删旧附件并重传同名附件（不改 Release 说明）'
         Write-Host '  0) 看完整说明'
         $s = Read-FgInput '> '
         if ($s -eq '0') { Write-Host ''; Show-FgHelp; continue }
-        if ($s -eq '1' -or $s -eq '2' -or $s -eq '3' -or $s -eq '4') { return $s }
+        if ($s -eq '1' -or $s -eq '2' -or $s -eq '3' -or $s -eq '4' -or $s -eq '5') { return $s }
         throw "没看懂这个选项：$s"
     }
 }
@@ -240,6 +241,7 @@ function Show-FgHelp {
     Write-Host '   推 main 分支与 tag 到 gitee（默认/先发）与 github → 两边建 Release 并上传全部 zip。'
     Write-Host '4) 只发布：续跑用。本地已有 tag 且 release/ 里有正式包时，推 main 分支与 tag 并建 Release；'
     Write-Host '   已建的 Release 会沿用并更新说明（更新日志），同名附件会跳过，可重复执行。'
+    Write-Host '5) 覆盖附件：不升版本号、不动 tag：重打正式包（当前工作区内容），在原 Release 上删旧同名附件再重传；不改 Release 说明。'
     Write-Host ''
     Write-Host 'Release 说明（更新日志）：3) / 4) 在确认前会问「更新内容」（选填，一行一条，空行结束；直接回车＝不写）。'
     Write-Host '  写了：说明里多一节「更新内容」；不写：只列压缩包清单，每个 zip 后注明「适配拼音键位方案：…」。'
@@ -654,7 +656,7 @@ function Push-FgBranch {
 # ---- Release 发布（Gitee 优先，再 GitHub；可重复执行：已有 Release 沿用并更新说明，已有附件跳过） ----
 
 function Publish-FgGitee {
-    param([string]$Version, [object]$Remote, [string]$Token, [string[]]$ZipPaths, [string]$Notes)
+    param([string]$Version, [object]$Remote, [string]$Token, [string[]]$ZipPaths, [string]$Notes, [switch]$ReplaceAssets)
     $tag = "v$Version"
     $api = "https://gitee.com/api/v5/repos/{0}/{1}" -f $Remote.Owner, $Remote.Repo
     $esc = [Uri]::EscapeDataString($Token)
@@ -688,7 +690,7 @@ function Publish-FgGitee {
     }
 
     # 已存在的 Release：同步更新名称与说明（更新日志），避免 Gitee / GitHub 两边正文不一致
-    if ($state -ne '已建') {
+    if ($state -ne '已建' -and -not $ReplaceAssets) {
         $patchForm = @(
             ('access_token=' + $esc),
             ('tag_name=' + [Uri]::EscapeDataString($tag)),
@@ -707,15 +709,22 @@ function Publish-FgGitee {
     $chkData = ConvertFrom-FgJson $chk.Text
     $existing = @{}
     if ($chkData -and $chkData.assets) {
-        foreach ($a in @($chkData.assets)) { $existing[[string]$a.name] = $true }
+        foreach ($a in @($chkData.assets)) { $existing[[string]$a.name] = [string]$a.id }
     }
 
-    $uploaded = 0; $skipped = 0
+    $uploaded = 0; $skipped = 0; $replaced = 0
     foreach ($zipPath in $ZipPaths) {
         $fileName = Split-Path -Leaf $zipPath
         if ($existing.ContainsKey($fileName)) {
-            $skipped++
-            continue
+            if ($ReplaceAssets) {
+                $del = Invoke-FgHttp -Method 'DELETE' -Url ("$api/releases/$rid/attach_files/$($existing[$fileName])?access_token=$esc")
+                if ($del.Code -lt 200 -or $del.Code -ge 300) { throw ("删除 Gitee 旧附件 {0} 失败，HTTP {1}：{2}" -f $fileName, $del.Code, (Get-FgBrief $del.Text)) }
+                $existing.Remove($fileName)
+                $replaced++
+            } else {
+                $skipped++
+                continue
+            }
         }
         $fileBytes = [IO.File]::ReadAllBytes($zipPath)
         $boundary = 'FuGuiBoundary' + [Guid]::NewGuid().ToString('N')
@@ -735,11 +744,11 @@ function Publish-FgGitee {
         $uploaded++
         $existing[$fileName] = $true
     }
-    Write-Host ("[Gitee] Release {0} {1}（id={2}）；附件 {3} 个：新传 {4}、跳过 {5}" -f $tag, $state, $rid, $ZipPaths.Count, $uploaded, $skipped)
+    Write-Host ("[Gitee] Release {0} {1}（id={2}）；附件 {3} 个：新传 {4}、替换 {5}、跳过 {6}" -f $tag, $state, $rid, $ZipPaths.Count, $uploaded, $replaced, $skipped)
 }
 
 function Publish-FgGithub {
-    param([string]$Version, [object]$Remote, [string]$Token, [string[]]$ZipPaths, [string]$Notes)
+    param([string]$Version, [object]$Remote, [string]$Token, [string[]]$ZipPaths, [string]$Notes, [switch]$ReplaceAssets)
     $tag = "v$Version"
     $api = "https://api.github.com/repos/{0}/{1}" -f $Remote.Owner, $Remote.Repo
     $accept = 'application/vnd.github+json'
@@ -768,7 +777,7 @@ function Publish-FgGithub {
     }
 
     # 已存在的 Release：同步更新名称与说明（更新日志），避免 Gitee / GitHub 两边正文不一致
-    if ($state -ne '已建') {
+    if ($state -ne '已建' -and -not $ReplaceAssets) {
         $patchPayload = @{ name = $tag; body = $Notes } | ConvertTo-Json -Depth 5
         $patchBytes = [Text.Encoding]::UTF8.GetBytes($patchPayload)
         $pr = Invoke-FgHttp -Method 'PATCH' -Url "$api/releases/$rid" -Body $patchBytes -ContentType 'application/json; charset=UTF-8' -Accept $accept -Headers $headers
@@ -781,14 +790,21 @@ function Publish-FgGithub {
     $listResp = Invoke-FgHttp -Method 'GET' -Url ("$api/releases/{0}/assets" -f $rid) -Accept $accept -Headers $headers
     $existing = @{}
     $assets = ConvertFrom-FgJson $listResp.Text
-    if ($assets) { foreach ($a in @($assets)) { $existing[[string]$a.name] = $true } }
+    if ($assets) { foreach ($a in @($assets)) { $existing[[string]$a.name] = [string]$a.id } }
 
-    $uploaded = 0; $skipped = 0
+    $uploaded = 0; $skipped = 0; $replaced = 0
     foreach ($zipPath in $ZipPaths) {
         $fileName = Split-Path -Leaf $zipPath
         if ($existing.ContainsKey($fileName)) {
-            $skipped++
-            continue
+            if ($ReplaceAssets) {
+                $del = Invoke-FgHttp -Method 'DELETE' -Url ("$api/releases/assets/$($existing[$fileName])") -Accept $accept -Headers $headers
+                if ($del.Code -lt 200 -or $del.Code -ge 300) { throw ("删除 GitHub 旧附件 {0} 失败，HTTP {1}：{2}" -f $fileName, $del.Code, (Get-FgBrief $del.Text)) }
+                $existing.Remove($fileName)
+                $replaced++
+            } else {
+                $skipped++
+                continue
+            }
         }
         $fileBytes = [IO.File]::ReadAllBytes($zipPath)
         $upUrl = "https://uploads.github.com/repos/{0}/{1}/releases/{2}/assets?name={3}" -f $Remote.Owner, $Remote.Repo, $rid, [Uri]::EscapeDataString($fileName)
@@ -801,7 +817,7 @@ function Publish-FgGithub {
     }
     $urlPart = ''
     if ($relUrl) { $urlPart = ' → ' + $relUrl }
-    Write-Host ("[GitHub] Release {0} {1}（id={2}）；附件 {3} 个：新传 {4}、跳过 {5}{6}" -f $tag, $state, $rid, $ZipPaths.Count, $uploaded, $skipped, $urlPart)
+    Write-Host ("[GitHub] Release {0} {1}（id={2}）；附件 {3} 个：新传 {4}、替换 {5}、跳过 {6}{7}" -f $tag, $state, $rid, $ZipPaths.Count, $uploaded, $replaced, $skipped, $urlPart)
 }
 
 function New-FgReleaseNotes {
@@ -932,6 +948,29 @@ function Invoke-FgMain {
         # ---------- 4) 只发布（续跑） ----------
         if ($mode -eq '4') {
             Invoke-FgPublishExisting
+            return
+        }
+
+        # ---------- 5) 原地覆盖附件（不升版本号、不动 tag、不改说明） ----------
+        if ($mode -eq '5') {
+            $tag = "v$version"
+            $remotes = Get-FgRemotes
+            $auth = Assert-FgAuthAndRemotes -Remotes $remotes
+            $plan = Get-FgPlanLines -Version $version -Suffix '' -HeadLines @(
+                ("原地覆盖 {0} 两边 Release 的同名附件（不升版本号、不动 tag、不改 Release 说明）：" -f $tag),
+                ("  重新打包正式包 {0} 个 → 删旧同名附件 → 重传" -f $groups.Count)
+            )
+            $plan += ("  远端：gitee {0} / github {1}" -f $remotes.Gitee.Url, $remotes.Github.Url)
+            if (-not (Confirm-FgPlan -Lines $plan)) { Write-Host '已取消，什么都没改。'; return }
+            $refreshed = @(Refresh-FgDerived -BasePath $verInfo.Path)
+            Write-Host ("[刷新] 派生码表：{0} 个声母组 → {1}" -f $refreshed.Count, (Get-FgRel $script:FuguiDerivedDir))
+            $res = @(New-FgPackages -Version $version -BasePath $verInfo.Path -RequiredFiles $required -Stamp '' -Formal)
+            Write-Host '[完成] 重打正式包：'
+            Show-FgPackageResult -Packages $res
+            $zips = @($res | ForEach-Object { $_.ZipPath })
+            Publish-FgGitee -Version $version -Remote $remotes.Gitee -Token $auth.GiteeToken -ZipPaths $zips -Notes '' -ReplaceAssets
+            Publish-FgGithub -Version $version -Remote $remotes.Github -Token $auth.GithubToken -ZipPaths $zips -Notes '' -ReplaceAssets
+            Write-Host ("[完成] {0} 两边 Release 附件已原地覆盖（tag 未动、说明未改）" -f $tag)
             return
         }
 
