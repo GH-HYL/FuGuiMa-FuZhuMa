@@ -47,6 +47,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from classify_strokes_into_seven_brush_types import classify_char  # noqa: E402
+from fuguima_shared_config_and_tsv_io import STROKE_CLASS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "tools" / "data"
@@ -944,16 +945,21 @@ BIHUA_HINT_GLYPH = {
 }
 
 
+# 笔画字提示第 3 列只写七类笔画块名（笔画块在块表里的名称，单字，与码字母一一对应），不写完整笔画名
+SEVEN_STROKE_NAME = {"H": "横", "U": "竖", "P": "撇", "N": "捺", "D": "点", "V": "折", "G": "钩"}
+
+
 def bihua_hint_parts(row):
-    """笔画字的拆解提示：按字表第一笔+第二笔，返回（字形串, 笔画名字串）；单笔字只取第一笔。"""
+    """笔画字的拆解提示：按字表第一笔+第二笔，返回（字形串, 七类块名单字串）；单笔字只取第一笔。
+    第 1 列给具体笔画字形（丿㇋/丿㇈…），第 3 列只给七类单字名（横/竖/撇/捺/折/钩/点）。"""
     s1 = (row.get("第一笔") or "").strip()
     s2 = (row.get("第二笔") or "").strip()
     strokes = [s1] + ([s2] if s2 and s2 != "—" else [])
-    unknown = [s for s in strokes if s not in BIHUA_HINT_GLYPH]
+    unknown = [s for s in strokes if s not in BIHUA_HINT_GLYPH or s not in STROKE_CLASS]
     if unknown:
-        raise ValueError(f"笔画字 {row.get('字')} 的笔画名没有字形映射：{unknown}")
-    # ASCII 斜杠是三列提示里多套码的分隔符，笔画名里的「横撇/横钩」改全角斜杠
-    return "".join(BIHUA_HINT_GLYPH[s] for s in strokes), "".join(strokes).replace("/", "／")
+        raise ValueError(f"笔画字 {row.get('字')} 的笔画名没有字形映射或七类归属：{unknown}")
+    return ("".join(BIHUA_HINT_GLYPH[s] for s in strokes),
+            "".join(SEVEN_STROKE_NAME[STROKE_CLASS[s]] for s in strokes))
 
 
 def make_hint_ctx(char_rows, block_name, name_py, levels):
@@ -1083,7 +1089,7 @@ def build_hints(order, table, blocks_map, source, char_rows, block_name, name_py
     - 第 1 列 字形：拆出来的字块原字形（扌/龰/⺍/亻/⺈ 等）；字形显示不了（扩展区等）用占位符 ␣，不拿近似字顶替。
     - 第 2 列 键位：富贵码两码（首选码）。
     - 第 3 列 名称：富贵码对应的正经名称字（扌→手、龰→足、⺍→点、亻→人、丷→点…），不显示变体字形。
-    - 笔画字（字表 规则=笔画）：第 1 列显示第一笔+第二笔的笔画字形（十→一丨）、第 3 列显示对应笔画名（十→横竖）；单笔字只取第一笔（一→一 H 横）。
+    - 笔画字（字表 规则=笔画）：第 1 列显示第一笔+第二笔的笔画字形（十→一丨、及→丿㇋）、第 3 列只显示对应的七类块名单字（十→横竖、及→撇折、几→撇折）；单笔字只取第一笔（一→一 H 横、乙→㇈ V 折）。
     """
     base_rows = {r["字"]: r for r in char_rows if r["规则"] == "自身拆法"}
     bihua_rows = {r["字"]: r for r in char_rows if r["规则"] == "笔画"}
@@ -1095,7 +1101,7 @@ def build_hints(order, table, blocks_map, source, char_rows, block_name, name_py
     lines = [
         "# 富贵码 · 拆解提示（供 Rime 超级注释 / super_replacer 的 chaifen 规则使用）",
         "# 格式：字<TAB>字形 键位 名称（三列，空格分开；键位=首选码）；有两套码的字每一列都用 / 并排写两套（首选在前）",
-        "# 第 1 列 字形：拆出来的两块原字形（扌/龰/⺍/亻/⺈…；显示不了的扩展区字形用占位符 ␣ 占位，不取近似）；第 2 列 键位：富贵码两码；第 3 列 名称：富贵码对应的正经名称字（扌→手、龰→足、⺍→点、亻→人、丷→点）；笔画字按字表第一笔+第二笔显示笔画字形与笔画名（十→一丨 横竖，口→丨㇕ 竖横折，单笔字一笔）；名称不是一级常用字时紧贴名音（如 佥qiān、隹zhuī），中间无空格；有两套码的字三列各写 首选/次选（如 口人/冂大 KR/XD 口人/下大）",
+        "# 第 1 列 字形：拆出来的两块原字形（扌/龰/⺍/亻/⺈…；显示不了的扩展区字形用占位符 ␣ 占位，不取近似）；第 2 列 键位：富贵码两码；第 3 列 名称：富贵码对应的正经名称字（扌→手、龰→足、⺍→点、亻→人、丷→点）；笔画字按字表第一笔+第二笔显示：第 1 列笔画字形、第 3 列七类块名单字（十→一丨 横竖，口→丨㇕ 竖折，及→丿㇋ 撇折，单笔字一笔）；名称不是一级常用字时紧贴名音（如 佥qiān、隹zhuī），中间无空格；有两套码的字三列各写 首选/次选（如 口人/冂大 KR/XD 口人/下大）",
     ]
     one_lines = [
         "# 富贵码 · 拆解提示（Rime super_replacer 用；显示第一列＋第三列：字形 名称）",

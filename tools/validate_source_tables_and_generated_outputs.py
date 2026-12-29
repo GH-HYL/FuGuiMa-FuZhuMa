@@ -32,6 +32,10 @@ def _load_build_code_table_and_decomposition_hints():
     return build_code_table_and_decomposition_hints
 
 
+# 七类笔画码 → 笔画块名称（单字）；笔画字提示第三列只写这一列名字，与码字母一一对应
+BIHUA_SEVEN_NAME = {"H": "横", "U": "竖", "P": "撇", "N": "捺", "D": "点", "V": "折", "G": "钩"}
+
+
 # 带调拼音（名音列）：只允许带声调的拼音字母；必须至少含一个带调字母
 PINYIN_RE = re.compile(r"^[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüńňǹḿ]+$")
 TONE_MARKS = set("āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜńňǹḿ")
@@ -373,6 +377,14 @@ def validate(sources_only: bool = False, check_rime: bool = False):
                     err(f"三列提示 {ch} 键位 {code} 不在码表 {table[ch]} 里")
                 if not disp.strip():
                     err(f"三列提示 {ch} 第三列为空")
+            if ch in bihua_codes:
+                # 笔画字第三列只写七类块名单字（横/竖/撇/捺/折/钩/点），与码字母一一对应，不写完整笔画名
+                s1, s2 = char_by[ch]["第一笔"].strip(), char_by[ch]["第二笔"].strip()
+                ss = [s1] + ([s2] if s2 != "—" else [])
+                want_disp = "".join(BIHUA_SEVEN_NAME[L.STROKE_CLASS[s]] for s in ss)
+                for _raw, _code, disp in sets:
+                    if disp != want_disp:
+                        err(f"三列提示 {ch} 是笔画字，第三列应为七类块名单字 {want_disp!r}，实际 {disp!r}")
             if ch in table and table[ch] and codes_in_set:
                 if codes_in_set[0] != table[ch][0]:
                     err(f"三列提示 {ch} 首选键位 {codes_in_set[0]} != 码表首选 {table[ch][0]}")
