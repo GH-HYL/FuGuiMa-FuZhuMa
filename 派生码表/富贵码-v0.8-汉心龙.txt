@@ -3547,8 +3547,8 @@
 载=SL
 赶=NL
 赶=LN
-起=NZ
-起=ZN
+起=NE
+起=EN
 盐=OP
 盐=PO
 捎=TC
@@ -12418,8 +12418,8 @@
 嚅=CU
 蹑=NY
 蹑=YN
-蹒=NF
-蹒=FN
+蹒=ND
+蹒=DN
 蹊=NH
 蹊=HN
 蟥=SM

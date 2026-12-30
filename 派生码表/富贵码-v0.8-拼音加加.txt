@@ -3547,8 +3547,8 @@
 载=UG
 赶=ZG
 赶=GZ
-起=ZS
-起=SZ
+起=ZJ
+起=JZ
 盐=TM
 盐=MT
 捎=IX
@@ -12418,8 +12418,8 @@
 嚅=XK
 蹑=ZN
 蹑=NZ
-蹒=ZR
-蹒=RZ
+蹒=ZL
+蹒=LZ
 蹊=ZD
 蹊=DZ
 蟥=UH

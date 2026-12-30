@@ -236,6 +236,9 @@ def _simulate_table():
         if bl:
             bl = B.trim_stroke_tail(bl)
             codes = B.make_codes(bl)
+            for c in B.make_qujian_alt_codes(bl, coder):   # 特殊处理块第二套码（与正式生成器一致，避免预览误报）
+                if c not in codes:
+                    codes.append(c)
             for extra in B.EXTRA_CODES.get(ch, []):
                 for c in (extra, extra[::-1] if len(extra) == 2 else None):
                     if c and c not in codes:

@@ -3547,8 +3547,8 @@
 载=CG
 赶=WG
 赶=GW
-起=WM
-起=MW
+起=WJ
+起=JW
 盐=TM
 盐=MT
 捎=SX
@@ -12418,8 +12418,8 @@
 嚅=XJ
 蹑=WN
 蹑=NW
-蹒=WN
-蹒=NW
+蹒=WL
+蹒=LW
 蹊=WD
 蹊=DW
 蟥=CH
