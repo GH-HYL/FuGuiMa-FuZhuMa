@@ -602,7 +602,7 @@ function Convert-FuguiBlockTable {
             for ($j = 0; $j -lt $cells.Length; $j++) {
                 $h = $cells[$j].Trim()
                 if ($h -eq '字块' -or $h -eq '字形（各种写法）') { $isHeader = $true }
-                if ($h -eq '键' -or $h -eq '本音键' -or $h -eq '特殊键') { $found += $j }
+                if ($h -eq '键' -or $h -eq '本音键' -or $h -eq '双码键') { $found += $j }
             }
             if ($isHeader) { $keyCols = $found; $outLines.Add($line); continue }
             if ($keyCols.Count -gt 0) {

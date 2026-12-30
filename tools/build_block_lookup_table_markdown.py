@@ -7,24 +7,24 @@
 
 数据来源：
 - docs/09-块体系/块表.tsv（真源）+ 补充块表.tsv（展示层补充块行，字段同块表；现为空，夬 已并入块表）
-- docs/09-块体系/特殊处理清单.tsv（特殊处理区：字形 / 本音 / 本音键 / 特殊处理 / 特殊根 / 特殊键 / 理由）
-- 块表.tsv 的 特殊处理 / 首特殊根 / 尾特殊根 列（字形的简化/近似根）
+- docs/09-块体系/双码清单.tsv（双码区：字形 / 本音 / 本音键 / 双码方式 / 双码根 / 双码键 / 理由）
+- 块表.tsv 的 双码方式 / 首双码根 / 尾双码根 列（字形的简化/近似根）
 - docs/09-块体系/生僻例外清单.tsv（块名是二级及以下但算常见的例外）
 - docs/09-块体系/例字对照.tsv（0 次字形的例字）
 - 生成器实拆统计（用字数 / 例字）
 
 版式（从上到下，块名不重复，前区出现过的块名后区不再取）：
 1. 笔画区：七类笔画按固定顺序 横 → 竖 → 撇 → 捺 → 折 → 钩 → 点；〢 并入「竖」行。
-2. 特殊处理区：字形在 特殊处理清单.tsv 里的块（有自己本音、又做了简化 / 近似）：本音一套码 + 特殊处理一套码。
+2. 双码区：字形在 双码清单.tsv 里的块（有自己本音、又做了简化 / 近似）：本音一套码 + 双码根一套码。
 3. 生僻区：块名在 8105 里是二级及以下（或不在 8105）、且不在生僻例外清单里的块；块名本身那一行 归类=生僻块 的一级字（现 巳）也进本区。
 4. 变形区：行里只要有变形字形（DEFORM_GLYPHS：变形写法、部首异形、方向框），整行进本区。
 5. 常见区：剩下的；第一列有多个字形的行全部展示，单字形行按次数取前 TOP_SINGLE 个。
-（列：字块 | 块名 | 块音 | 键 | 次数 | 例字；变形区、常见区多一列「取键说明」（变形区只写变形字形）；特殊处理区列见区内。）
+（列：字块 | 块名 | 块音 | 键 | 次数 | 例字；变形区、常见区多一列「取键说明」（变形区只写变形字形）；双码区列见区内。）
 
 - 字块：一行一个块名，第一列列该块名下全部字形（含 0 次字形）；变形字形后紧跟「（变形）」。
 - 次数：该行全部字形用字数之和。用字数＝8105 字首选拆解提示里该字形作为首块或尾块出现的字数（同字只算一次；不算它自己；中间块不计；不分级）。
 - 例字：按第一列字块顺序一一对应，每个字形一个例字（一对一）；0 次字形查 例字对照.tsv。
-- 特殊处理区：键写作 本音键/特殊键（两套码都收）；两套键相同（冘 Y/Y）编码去重只出一套码。
+- 双码区：键写作 本音键/双码键（两套码都收）；两套键相同（冘 Y/Y）编码去重只出一套码。
 - 从此不再设「意思」列；说明只剩变形区「取键说明」一列，写成 `字形→为什么`，只写变形字形。
 - 没数据的格子一律留空，不填「—」。
 - 表头单独一行加粗写明键位基准（小鹤双拼，特殊声母键位 V=ZH、I=CH、U=SH）。
@@ -44,7 +44,7 @@ import build_code_table_and_decomposition_hints as B  # 两本真源读取 + 实
 
 DIR09 = ROOT / "docs" / "09-块体系"
 EXTRA_BLOCK_TSV = DIR09 / "补充块表.tsv"
-SPECIAL_TSV = DIR09 / "特殊处理清单.tsv"
+SHUANGMA_TSV = DIR09 / "双码清单.tsv"
 PIBIAN_EXCEPT_TSV = DIR09 / "生僻例外清单.tsv"
 LIZI_TSV = DIR09 / "例字对照.tsv"
 
@@ -55,7 +55,7 @@ TOP_SINGLE = 30   # 常见区：单字形行按次数展示前多少个
 # 偏旁形变（如 艸 草、⺜ 日、灬 火、朩 木、𠂉 人、夬 央），以及方向框（凵 冂 ⺆ 匚 彐 ⺕ 㐄，
 # 没自己读音、按开口方向取键）；卅 龷 也是草字头的变形写法。
 # 不算变形：一眼认得的通行偏旁（病字头 疒、走之底 辶、宝盖头 宀、建字底 廴…）与 冫/彳/氺、
-# 曰/囗 都在常见区、不写说明；近似/简化处理且有自己本音的字形在特殊处理区。
+# 曰/囗 都在常见区、不写说明；配了双码（简化 / 近似）且有自己本音的字形在双码区。
 # 卅 龷 进了本表；草行里的 卅/龷 也跟着标（变形）。
 DEFORM_GLYPHS = {
     "艸", "艹", "⺜", "朩", "𠂉", "辵", "糸", "禸", "𧰨", "𦣞", "𫠣", "𠂎", "𠃜", "戉", "ス", "龶", "𠃓", "𠂒", "歺", "𠂇", "𠂆", "夬", "𫝀",
@@ -288,7 +288,7 @@ def auto_merge_meaning(items, name):
 blocks = B.read_tsv(B.BLOCK_TSV)
 if EXTRA_BLOCK_TSV.exists():
     blocks = blocks + B.read_tsv(EXTRA_BLOCK_TSV)
-qujian_rows = [{"字形": r["字形"], "首块简化": r.get("首特殊根", ""), "尾块简化": r.get("尾特殊根", "")} for r in blocks if r.get("特殊处理", "").strip()]
+qujian_rows = [{"字形": r["字形"], "首块简化": r.get("首双码根", ""), "尾块简化": r.get("尾双码根", "")} for r in blocks if r.get("双码方式", "").strip()]
 pibian_except = {r["块名"] for r in B.read_tsv(PIBIAN_EXCEPT_TSV)} if PIBIAN_EXCEPT_TSV.exists() else set()
 lizi_manual = {r["字形"]: r for r in B.read_tsv(LIZI_TSV)} if LIZI_TSV.exists() else {}
 
@@ -488,15 +488,15 @@ def row_lizi(rs):
     return "；".join(lines)
 
 
-special_rows = B.read_tsv(SPECIAL_TSV) if SPECIAL_TSV.exists() else []
-special_by_glyph = {r["字形"]: r for r in special_rows}
+shuangma_rows = B.read_tsv(SHUANGMA_TSV) if SHUANGMA_TSV.exists() else []
+shuangma_by_glyph = {r["字形"]: r for r in shuangma_rows}
 block_glyphs = {r["字形"] for r in blocks}
 _order8105, _level8105 = B.load_8105()
 _forms8105 = B.load_ids()
 
 
-def special_usage(g):
-    """特殊处理区用字数：实拆统计有数就用；没数（圭 未成块、攴 按又拆）按 ids 顶层部件补算。"""
+def shuangma_usage(g):
+    """双码区用字数：实拆统计有数就用；没数（圭 未成块、攴 按又拆）按 ids 顶层部件补算。"""
     if g in block_glyphs and use.get(g, 0) > 0:
         return use[g]
     n = 0
@@ -508,14 +508,14 @@ def special_usage(g):
     return n
 
 
-zones = {"特殊": [], "变形": [], "生僻": [], "常见": []}
+zones = {"双码": [], "变形": [], "生僻": [], "常见": []}
 
 for name in name_order:
     if name in STROKE_NAMES:
         continue                      # 笔画区
-    rs = [r for r in by_name[name] if r["字形"] not in special_by_glyph]
+    rs = [r for r in by_name[name] if r["字形"] not in shuangma_by_glyph]
     if not rs:
-        continue                      # 整行字形全在特殊处理区
+        continue                      # 整行字形全在双码区
     cnt = sum(use.get(r["字形"], 0) for r in rs)
     if cnt == 0:
         continue                      # 整行 0 次不列
@@ -557,7 +557,7 @@ for name in name_order:
         item["reason"] = COMMON_WHY.get(name, "")
         zones["常见"].append(item)
 
-def special_examples(g):
+def shuangma_examples(g):
     """例字：作首块、作尾块都用到 → 首、尾各给一个；只一端用到 → 一个。
     不在块表的字形（圭）按 ids 顶层部件补算首/尾用例。"""
     if g in block_glyphs and (head_ex.get(g) or tail_ex.get(g)):
@@ -588,18 +588,18 @@ def special_examples(g):
     return "；".join(lines)
 
 
-# 特殊处理区：字形逐个成行（有本音 + 做了简化 / 近似；本音一套码 + 特殊处理一套码）
-for r in special_rows:
+# 双码区：字形逐个成行（有本音 + 做了简化 / 近似；本音一套码 + 双码根一套码）
+for r in shuangma_rows:
     g = r["字形"]
-    lizi = special_examples(g)
-    zones["特殊"].append({
+    lizi = shuangma_examples(g)
+    zones["双码"].append({
         "glyphs": g,
         "name_py": r["本音"],
         "bkey": r["本音键"],
-        "special": r["特殊处理"],
-        "root": r["特殊根"],
-        "skey": r["特殊键"],
-        "count": special_usage(g),
+        "shuangma": r["双码方式"],
+        "root": r["双码根"],
+        "skey": r["双码键"],
+        "count": shuangma_usage(g),
         "why": r["理由"],
         "lizi": lizi,
         "sort_key": r["本音键"],
@@ -622,8 +622,8 @@ common_show = sorted(
 # ---------------------------------------------------------------- 写文件
 out = []
 out.append("# 富贵码 · 块查询表\n")
-out.append("> 分区：笔画区 → 特殊处理区 → 生僻区 → 变形区 → 常见区，一个块名只在一区。")
-out.append("> 列：字块 → 块名 → 块音 → 键 → 次数 → 例字；变形区、常见区另有「取键说明」；生僻区一字一行、不列块名；特殊处理区另有本音、特殊处理、理由等列，各区标题下说明。")
+out.append("> 分区：笔画区 → 双码区 → 生僻区 → 变形区 → 常见区，一个块名只在一区。")
+out.append("> 列：字块 → 块名 → 块音 → 键 → 次数 → 例字；变形区、常见区另有「取键说明」；生僻区一字一行、不列块名；双码区另有本音、双码方式、理由等列，各区标题下说明。")
 out.append("> 说法：次数＝该行全部字形用字数之和（用字数＝该字形作首块或尾块的字数）；例字＝`字形→例字`，多个用 `；` 隔开，没例字的字形不列；`（变形）`＝变形字形；整行 0 次不列；没数据的格子留空。\n")
 out.append("> **键位说明：本表以小鹤双拼为例。特殊声母键位：V=ZH、I=CH、U=SH**（其余声母取拼音首字母，零声母取拼音首字母）。\n")
 
@@ -635,13 +635,13 @@ for glyphs, _meaning, nm, key, py_ in stroke_rows():
     out.append(f"| {esc(glyphs)} | {esc(nm)} | {key} | {py_} |")
 out.append("")
 
-out.append("\n## 二、特殊处理区（%d）\n" % len(zones["特殊"]))
-out.append("> 特殊根：按第一眼原则，一眼就能认出来的那个字形。它和本音并列、不分主次——拆字时按本音拆、按特殊根拆都行，两套码都能用。\n")
+out.append("\n## 二、双码区（%d）\n" % len(zones["双码"]))
+out.append("> 双码根：按第一眼原则，一眼就能认出来的那个字形。它和本音并列、不分主次——拆字时按本音拆、按双码根拆都行，两套码都能用。\n")
 out.append("> **两套辅助码都能用：如「绳」可打 SM（纟 sī→S、黾 mǐn→M），也可打 SD（纟 S、黾简化成电 diàn→D）；「朝」可打 VY（龺 zhuó→V、月 yuè→Y），也可打 UY（龺简化成十 shí→U、月 Y）。**\n")
-out.append("| 字块 | 本音 | 本音键 | 特殊处理 | 特殊根 | 特殊键 | 次数 | 理由 | 例字 |")
+out.append("| 字块 | 本音 | 本音键 | 双码方式 | 双码根 | 双码键 | 次数 | 理由 | 例字 |")
 out.append("|---|---|---|---|---|---|---|---|---|")
-for x in zones["特殊"]:
-    out.append(f"| {esc(x['glyphs'])} | {esc(x['name_py'])} | {esc(x['bkey'])} | {esc(x['special'])} | {esc(x['root'])} | {esc(x['skey'])} | {x['count']} | {esc(x['why'])} | {esc(x['lizi'])} |")
+for x in zones["双码"]:
+    out.append(f"| {esc(x['glyphs'])} | {esc(x['name_py'])} | {esc(x['bkey'])} | {esc(x['shuangma'])} | {esc(x['root'])} | {esc(x['skey'])} | {x['count']} | {esc(x['why'])} | {esc(x['lizi'])} |")
 out.append("")
 
 out.append("\n## 三、生僻区（%d）\n" % len(zones["生僻"]))
@@ -671,6 +671,6 @@ for x in common_show:
 out.append("")
 out_path = ROOT / "块查询表.md"
 out_path.write_text("\n".join(out) + "\n", encoding="utf-8")
-print("笔画区 7 类；特殊处理 %d、变形 %d、生僻 %d、常见 %d（多字形 %d + 单字形前 %d/%d）" % (
-    len(zones["特殊"]), len(zones["变形"]), len(zones["生僻"]), len(common_all),
+print("笔画区 7 类；双码区 %d、变形 %d、生僻 %d、常见 %d（多字形 %d + 单字形前 %d/%d）" % (
+    len(zones["双码"]), len(zones["变形"]), len(zones["生僻"]), len(common_all),
     len(common_multi), len(common_single_show), len(common_single)))

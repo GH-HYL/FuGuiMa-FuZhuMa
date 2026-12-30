@@ -236,7 +236,7 @@ def _simulate_table():
         if bl:
             bl = B.trim_stroke_tail(bl)
             codes = B.make_codes(bl)
-            for c in B.make_qujian_alt_codes(bl, coder):   # 特殊处理块第二套码（与正式生成器一致，避免预览误报）
+            for c in B.make_qujian_alt_codes(bl, coder):   # 双码块第二套码（与正式生成器一致，避免预览误报）
                 if c not in codes:
                     codes.append(c)
             for extra in B.EXTRA_CODES.get(ch, []):
@@ -279,7 +279,7 @@ def _preview_impact(tables, exclude_lines):
                 ex = tmp / L.NO_BLOCK_COMMON_TXT.name
                 ex.write_text("\n".join(exclude_lines) + "\n", encoding="utf-8")
                 B.NO_BLOCK_COMMON_TXT = ex
-                B.QUJIAN = B.load_qujian()   # 特殊处理块清单随改后的块表重读（模块加载时是旧表）
+                B.QUJIAN = B.load_qujian()   # 双码块清单随改后的块表重读（模块加载时是旧表）
                 new_table, new_blocks = _simulate_table()
             finally:
                 B.BLOCK_TSV, B.CHAR_TSV, B.NO_BLOCK_COMMON_TXT, B.QUJIAN = saved
