@@ -2,7 +2,7 @@
 """富贵码 · 一键重建与变更差异审计
 
 何时用：改完源表/生成器后必跑的总入口（字块调整九步流程第⑤步）：
-固定顺序串起「校验源表 → 生成码表/提示 → 生成块查询表 → 全量校验 → 对比 git 差异」；
+固定顺序串起「校验源表 → 生成码表/提示 → 生成拆字查询表 → 全量校验 → 对比 git 差异」；
 加 --eval 重算阶段 5 评测，加 --check-determinism 复核两次生成逐字节一致。
 
 用法：
@@ -15,7 +15,7 @@
 顺序固定，任何一步失败立即停（不拿有错的产物继续）：
 1. validate_source_tables_and_generated_outputs.py --sources-only
 3. tools/build_code_table_and_decomposition_hints.py
-4. tools/build_block_lookup_table_markdown.py
+4. tools/build_lookup_table_markdown.py
 5. validate_source_tables_and_generated_outputs.py（源表+派生全量）
 6. 与 git baseline（默认 HEAD）比较码表/三列提示差异并打印
 """
@@ -102,13 +102,13 @@ def main(argv=None):
 
     # 2) 重建
     run_step("生成码表与拆解提示", [PY, str(L.ROOT / "tools" / "build_code_table_and_decomposition_hints.py")])
-    run_step("重建块查询表", [PY, str(L.ROOT / "tools" / "build_block_lookup_table_markdown.py")])
+    run_step("重建拆字查询表", [PY, str(L.ROOT / "tools" / "build_lookup_table_markdown.py")])
 
-    outputs = [L.CODE_TABLE, L.DISPUTE_MD, L.HINTS_FULL, L.HINTS_1COL, L.ROOT / "块查询表.md"]
+    outputs = [L.CODE_TABLE, L.DISPUTE_MD, L.HINTS_FULL, L.HINTS_1COL, L.ROOT / "拆字查询表.md"]
     if args.check_determinism:
         before = {p: L.sha256_path(p) for p in outputs if p.exists()}
         run_step("确定性复跑 build_code_table_and_decomposition_hints.py", [PY, str(L.ROOT / "tools" / "build_code_table_and_decomposition_hints.py")])
-        run_step("确定性复跑 build_block_lookup_table_markdown.py", [PY, str(L.ROOT / "tools" / "build_block_lookup_table_markdown.py")])
+        run_step("确定性复跑 build_lookup_table_markdown.py", [PY, str(L.ROOT / "tools" / "build_lookup_table_markdown.py")])
         after = {p: L.sha256_path(p) for p in outputs if p.exists()}
         bad = [p for p in before if before[p] != after.get(p)]
         if bad:

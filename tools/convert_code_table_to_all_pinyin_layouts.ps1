@@ -531,9 +531,9 @@ function Convert-FuguiBlockTable {
         [string]$OutputPath,
         [string]$SchemeLabel = ''
     )
-    if (-not (Test-Path -LiteralPath $SourcePath -PathType Leaf)) { throw "找不到块查询表：$SourcePath" }
+    if (-not (Test-Path -LiteralPath $SourcePath -PathType Leaf)) { throw "找不到拆字查询表：$SourcePath" }
     $raw = [System.IO.File]::ReadAllText($SourcePath, [System.Text.Encoding]::UTF8)
-    if ($raw.Length -eq 0) { throw "块查询表是空文件：$SourcePath" }
+    if ($raw.Length -eq 0) { throw "拆字查询表是空文件：$SourcePath" }
     $nl = "`n"
     if ($raw.Contains("`r`n")) { $nl = "`r`n" }
     $lines = $raw -split [regex]::Escape($nl)
@@ -545,7 +545,7 @@ function Convert-FuguiBlockTable {
     $diffs = @(Get-FuguiMapDiffs -Map $Map)
     $diffText = Format-FuguiMapDiffs -Diffs $diffs -Sep ' '
     if ($diffs.Count -gt 0) {
-        $note = ("> 键位：{0}（{1}；拆字、读音、备注未改；小鹤原版见 块查询表.md）" -f $SchemeLabel, $diffText)
+        $note = ("> 键位：{0}（{1}；拆字、读音、备注未改；小鹤原版见 拆字查询表.md）" -f $SchemeLabel, $diffText)
     } else {
         $note = ("> 键位：{0}（与小鹤双拼同键位，字母不变）" -f $SchemeLabel)
     }
@@ -559,7 +559,7 @@ function Convert-FuguiBlockTable {
             $text = $note + $nl + $nl + $raw
         }
         if (-not $text.EndsWith($nl)) { $text += $nl }
-        # 新格式块查询表（表头含「键」列，键列不一定在第 1/2 列）：按表头定位键列再数数据行
+        # 新格式拆字查询表（表头含「键」列，键列不一定在第 1/2 列）：按表头定位键列再数数据行
         $dataRows = 0
         $probeKeyIdx = -1
         foreach ($line in $lines) {
@@ -574,7 +574,7 @@ function Convert-FuguiBlockTable {
             if ($hdr -ge 0) { $probeKeyIdx = $hdr; continue }
             if ($probeKeyIdx -ge 0 -and $probeKeyIdx -lt $cells.Length -and ($cells[$probeKeyIdx].Trim() -match '^[A-Z]$')) { $dataRows++ }
         }
-        if ($dataRows -eq 0) { throw "块查询表里没有找到键位列：$SourcePath" }
+        if ($dataRows -eq 0) { throw "拆字查询表里没有找到键位列：$SourcePath" }
         if ($OutputPath) {
             $dir = Split-Path -Parent $OutputPath
             if ($dir -and -not (Test-Path -LiteralPath $dir)) { [void][System.IO.Directory]::CreateDirectory($dir) }
@@ -601,8 +601,8 @@ function Convert-FuguiBlockTable {
             $found = @()
             for ($j = 0; $j -lt $cells.Length; $j++) {
                 $h = $cells[$j].Trim()
-                if ($h -eq '字块' -or $h -eq '字形（各种写法）') { $isHeader = $true }
-                if ($h -eq '键' -or $h -eq '本音键' -or $h -eq '双码键') { $found += $j }
+                if ($h -eq '字块' -or $h -eq '字形（各种写法）' -or $h -eq '字') { $isHeader = $true }
+                if ($h -eq '键' -or $h -eq '本音键' -or $h -eq '双码键' -or $h -eq '默认码' -or $h -eq '补码') { $found += $j }
             }
             if ($isHeader) { $keyCols = $found; $outLines.Add($line); continue }
             if ($keyCols.Count -gt 0) {
@@ -638,7 +638,7 @@ function Convert-FuguiBlockTable {
             }
         }
     }
-    if ($dataRows -eq 0) { throw "块查询表里没有找到键位列：$SourcePath" }
+    if ($dataRows -eq 0) { throw "拆字查询表里没有找到键位列：$SourcePath" }
     $text = ($outLines -join $nl)
     if ($hasTrail) { $text += $nl }
     if ($OutputPath) {

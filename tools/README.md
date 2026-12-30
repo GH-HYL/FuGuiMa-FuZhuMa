@@ -9,16 +9,17 @@
 - `tools/chaifen/`：生成的拆解提示归档（三列版 + Rime 用一列版），由生成器写出，不手改。
 - `tools/changes/`：每批字块调整的 JSON 变更单（喂给 `apply_change_order_to_source_tables.py`）。
 - `tools/reports/`：按需输出的报告/差异文件（如 `--diff-out`、`--tsv` 的落点）。
+- 真源与清单：`docs/09-块体系/` 下的 `块表.tsv`、`字表.tsv`、单字补码清单.tsv 及块体系清单（双码清单 / 生僻例外清单 / 例字对照 / 补充块表）。
 
 ## 脚本清单
 
 | 脚本 | 一句话用途 | 读 / 写 | 什么时候用 |
 |---|---|---|---|
-| `apply_change_order_to_source_tables.py` | 执行 JSON 变更单，增/改/删块表、字表行与常见整取排除清单；**唯一允许改两本真源表的入口** | 读 JSON 变更单；写两本真源 TSV 与排除清单 | 要改块表/字表时（先写 `tools/changes/第XX批-*.json`，先 `--dry-run` 再实跑）；不要手改真源 TSV |
-| `build_code_table_and_decomposition_hints.py` | 生成器：按规则卡 + 两本真源表 + IDS 批量产出码表、争议字清单、三列/一列拆解提示 | 读真源表与 `tools/data/`；写 `码表/` 与 `tools/chaifen/` | 改完源表/生成规则后；一般由 `rebuild_all_outputs_and_show_git_diff.py` 自动调用，也可单跑 |
-| `build_block_lookup_table_markdown.py` | 生成仓库根目录的 `块查询表.md`（纯查询表；笔画区 → 双码区 → 生僻区 → 变形区 → 常见区） | 读 `块表.tsv` + 四张改版清单（`双码清单` / `生僻例外清单` / `例字对照` / `补充块表`）与生成器实拆统计；写 `块查询表.md` | 改完块表/字表/改版清单后；一般由 `rebuild_all_outputs_and_show_git_diff.py` 自动调用 |
-| `rebuild_all_outputs_and_show_git_diff.py` | **改完必跑的总入口**：校验源表 → 生成码表/提示 → 生成块查询表 → 全量校验 → 对比 git baseline 差异；`--eval` 另算评测，`--check-determinism` 复核两次生成逐字节一致 | 读真源表/生成器；写全部生成物；只读 git | 每次改完源表/生成器后（九步流程第③步） |
-| `validate_source_tables_and_generated_outputs.py` | 只读校验：两本真源表字段/取值/引用、生成器配置、码表与拆解提示产物一致性；`--check-rime` 另核对 Rime `chaifen.txt` | 只读，不改文件 | `rebuild_all_outputs_and_show_git_diff.py` 自动调用；也可单独 `--sources-only` 快速查源表 |
+| `apply_change_order_to_source_tables.py` | 执行 JSON 变更单，增/改/删块表、字表、单字补码清单行与常见整取排除清单；**唯一允许改真源表的入口** | 读 JSON 变更单；写块表/字表/单字补码清单/排除清单 | 要改块表/字表/单字补码时（先写 `tools/changes/第XX批-*.json`，先 `--dry-run` 再实跑）；不要手改真源 TSV |
+| `build_code_table_and_decomposition_hints.py` | 生成器：按规则卡 + 两本真源表 + 单字补码清单 + IDS 批量产出码表、争议字清单、三列/一列拆解提示 | 读真源表、单字补码清单与 `tools/data/`；写 `码表/` 与 `tools/chaifen/` | 改完源表/生成规则后；一般由 `rebuild_all_outputs_and_show_git_diff.py` 自动调用，也可单跑 |
+| `build_lookup_table_markdown.py` | 生成仓库根目录的 `拆字查询表.md`（纯查询表；前五区按块 笔画区 → 双码区 → 生僻区 → 变形区 → 常见区，第六区 单字双码区 按字） | 读 `块表.tsv` + 块体系清单（`双码清单` / `单字补码清单` / `生僻例外清单` / `例字对照` / `补充块表`）与生成器实拆统计；写 `拆字查询表.md` | 改完块表/字表/单字补码清单后；一般由 `rebuild_all_outputs_and_show_git_diff.py` 自动调用 |
+| `rebuild_all_outputs_and_show_git_diff.py` | **改完必跑的总入口**：校验源表 → 生成码表/提示 → 生成拆字查询表 → 全量校验 → 对比 git baseline 差异；`--eval` 另算评测，`--check-determinism` 复核两次生成逐字节一致 | 读真源表/生成器；写全部生成物；只读 git | 每次改完源表/生成器后（九步流程第③步） |
+| `validate_source_tables_and_generated_outputs.py` | 只读校验：两本真源表与单字补码清单字段/取值/引用、生成器配置、码表与拆解提示产物一致性；`--check-rime` 另核对 Rime `chaifen.txt` | 只读，不改文件 | `rebuild_all_outputs_and_show_git_diff.py` 自动调用；也可单独 `--sources-only` 快速查源表 |
 | `evaluate_code_table_and_write_eval_report.py` | 按《评测口径》跑纯双拼 / 自然码 / 富贵码三套对照（静态重码族 + 动态首选率 + 二字词基线），写出评测报告并检验阈值 | 读码表、`8105.tsv`、`ZRM-wanxiang.txt`、Rime 词库；写 `docs/02-设计流程/评测报告-v<版本>.md` | 改码/改拆法后（`rebuild_all_outputs_and_show_git_diff.py --eval` 会自动调），确认四条阈值仍达标 |
 | `compute_stats_and_check_doc_numbers.py` | 从源表/码表/评测报告现算统计值，扫描现行 md 文档，列出「旧数字 / 旧版本号」所在文件:行号与应改值 | 只读，不改文件；有待更新位置时退出码 1 | 改完码表或文档后（九步流程⑦），按报表去更新文档正文 |
 | `convert_code_table_to_all_pinyin_layouts.ps1` | 把基准小鹤码表的字母按目标方案声母键位转换，刷新 `派生码表/` 下 9 个声母组（16 个方案）；`-Check` 只读复核一致 | 读基准码表；写 `派生码表/` | 基准码表改动后必跑 `-All` 再 `-Check`；打包发布脚本也会调用；交互菜单仅维护者用 |

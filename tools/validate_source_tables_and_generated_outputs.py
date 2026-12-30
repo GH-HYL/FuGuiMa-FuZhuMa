@@ -4,9 +4,10 @@
 何时用：改完两本真源表/生成器后跑（rebuild_all_outputs_and_show_git_diff.py 会自动先调 --sources-only、
 生成后再调全量校验）；--check-rime 另核对 Rime 的 lua/data/chaifen.txt 是否与一列提示一致；只读校验。
 
-真源（第80批起）只有两本账：
+真源：
 - docs/09-块体系/块表.tsv —— 一个字形一行（块的身份）
 - docs/09-块体系/字表.tsv —— 一个字一行（字的自身码）
+- docs/09-块体系/单字补码清单.tsv —— 一个字一行（字级补码）
 
 用法：
     python tools/validate_source_tables_and_generated_outputs.py                 # 校验两本真源 + 生成器配置 + 码表/提示产物
@@ -265,7 +266,7 @@ def validate(sources_only: bool = False, check_rime: bool = False):
     # ---------------- 生成器人工配置 ----------------
     try:
         B = _load_build_code_table_and_decomposition_hints()
-        for name, d in (("OVERRIDES", B.OVERRIDES), ("EXTRA_CODES", B.EXTRA_CODES)):
+        for name, d in (("OVERRIDES", B.OVERRIDES),):
             for ch, codes in d.items():
                 if ch not in level:
                     err(f"{name} 的 {ch} 不在 8105")
@@ -298,11 +299,92 @@ def validate(sources_only: bool = False, check_rime: bool = False):
         for ch in getattr(B, "OVERRIDES", {}):
             if ch in bihua_codes:
                 err(f"OVERRIDES 的 {ch} 已在字表笔画行（笔画字一律走笔画规则，OVERRIDES 不生效）")
-        for ch in getattr(B, "EXTRA_CODES", {}):
-            if ch in bihua_codes:
-                err(f"EXTRA_CODES 的 {ch} 已在字表笔画行（笔画字的码由字表笔画行定，不再叠加附加码）")
     except Exception as e:
         err(f"生成器配置检查失败（导入 build_code_table_and_decomposition_hints）：{e}")
+
+    # ---------------- 单字补码清单（字级真源） ----------------
+    extra_rows = []
+    try:
+        header, rows = L.read_tsv(L.CHAR_EXTRA_TSV)
+        if header != L.CHAR_EXTRA_COLS:
+            err(f"单字补码清单表头不符：实际 {header}，期望 {L.CHAR_EXTRA_COLS}")
+        if not rows:
+            err("单字补码清单为空")
+        seen_extra = set()
+        for i, r in enumerate(rows, 2):
+            ch = r["字"]
+            tag = f"单字补码清单:{i}({ch})"
+            extra_rows.append(r)
+            if len(ch) != 1:
+                err(f"{tag} 字须为单字：{ch!r}")
+            elif ch in seen_extra:
+                err(f"{tag} 字重复")
+            seen_extra.add(ch)
+            if ch not in level:
+                err(f"{tag} 字不在 8105")
+            if ch in bihua_codes:
+                err(f"{tag} 是字表笔画字（笔画字不叠补码）")
+            if not check_pinyin(r["本音"]):
+                err(f"{tag} 本音不是带调拼音：{r['本音']!r}")
+            if not L.CODE_RE.fullmatch(r["默认码"]):
+                err(f"{tag} 默认码非法：{r['默认码']!r}")
+            if not L.CODE_RE.fullmatch(r["补码"]):
+                err(f"{tag} 补码非法：{r['补码']!r}")
+            if r["默认码"] == r["补码"]:
+                err(f"{tag} 补码与默认码相同：{r['补码']!r}")
+            if len(r["默认码"]) == 2 and r["补码"] == r["默认码"][::-1]:
+                err(f"{tag} 补码不能是默认码反序：默认 {r['默认码']} / 补 {r['补码']}")
+            for col in ("默认拆法", "补拆法", "补原字形", "说明"):
+                if not r[col].strip():
+                    err(f"{tag} {col} 为空")
+    except Exception as e:
+        err(f"单字补码清单读取失败：{e}")
+
+    # ---------------- 双码清单（块级展示清单） ----------------
+    dual_tsv = L.ROOT / "docs" / "09-块体系" / "双码清单.tsv"
+    dual_cols = ["字形", "本音", "本音键", "双码方式", "双码根", "双码键", "理由"]
+    if not dual_tsv.exists():
+        err(f"缺少 {dual_tsv.relative_to(L.ROOT)}")
+    else:
+        try:
+            header, rows = L.read_tsv(dual_tsv)
+            if header != dual_cols:
+                err(f"双码清单表头不符：实际 {header}，期望 {dual_cols}")
+            if not rows:
+                err("双码清单为空")
+            seen_dual = set()
+            for i, r in enumerate(rows, 2):
+                g = r["字形"]
+                tag = f"双码清单:{i}({g})"
+                if len(g) != 1 and not g:
+                    err(f"{tag} 字形为空")
+                if g in seen_dual:
+                    err(f"{tag} 字形重复")
+                seen_dual.add(g)
+                if not check_pinyin(r["本音"]):
+                    err(f"{tag} 本音不是带调拼音：{r['本音']!r}")
+                if not L.KEY_RE.fullmatch(r["本音键"]):
+                    err(f"{tag} 本音键非法：{r['本音键']!r}")
+                if r["双码方式"] not in ("简化", "近似"):
+                    err(f"{tag} 双码方式非法：{r['双码方式']!r}")
+                if not r["双码根"].strip() or not r["双码键"].strip() or not r["理由"].strip():
+                    err(f"{tag} 双码根/双码键/理由不能为空")
+                br = block_by_glyph.get(g)
+                if not br:
+                    err(f"{tag} 字形不在块表")
+                elif not br["双码方式"].strip():
+                    err(f"{tag} 字形在块表不是双码块")
+                elif br["双码方式"] != r["双码方式"]:
+                    err(f"{tag} 双码方式与块表不一致：{r['双码方式']!r} vs {br['双码方式']!r}")
+            dual_block = {g for g, br in block_by_glyph.items() if br["双码方式"].strip()}
+            missing = sorted(dual_block - seen_dual)
+            extra_g = sorted(seen_dual - dual_block)
+            if missing:
+                err(f"双码清单缺块表双码字形：{''.join(missing)}")
+            if extra_g:
+                err(f"双码清单多出非双码字形：{''.join(extra_g)}")
+        except Exception as e:
+            err(f"双码清单读取失败：{e}")
 
     if sources_only:
         return errors, warnings
@@ -328,6 +410,19 @@ def validate(sources_only: bool = False, check_rime: bool = False):
         want_codes = [code] + ([code[::-1]] if len(code) == 2 and code[::-1] != code else [])
         if ch in table and table[ch] != want_codes:
             err(f"码表 {ch} 是笔画字应只出 {want_codes}，实际 {table[ch]}")
+
+    # 单字补码清单 ↔ 码表：默认码 = 码表首选；补码（及反序）都在码表里
+    for r in extra_rows:
+        ch, dflt, extra = r["字"], r["默认码"], r["补码"]
+        if ch not in table:
+            continue
+        if table[ch][0] != dflt:
+            err(f"单字补码清单 {ch} 默认码 {dflt} != 码表首选 {table[ch][0]}")
+        if extra not in table[ch]:
+            err(f"单字补码清单 {ch} 补码 {extra} 不在码表 {table[ch]}")
+        rev = extra[::-1]
+        if len(extra) == 2 and rev != extra and rev not in table[ch]:
+            err(f"单字补码清单 {ch} 补码反序 {rev} 不在码表 {table[ch]}")
 
     # ---------------- 派生：三列 / 一列提示 ----------------
     hint_re = re.compile(r"^(.*) ([A-Z]{1,2}(?:/[A-Z]{1,2})*) (\S+)$")
@@ -442,6 +537,41 @@ def validate(sources_only: bool = False, check_rime: bool = False):
                 diff = [ch for ch in one if rime.get(ch) != one[ch]]
                 if diff:
                     err(f"Rime chaifen.txt 与一列提示不一致 {len(diff)} 字（如 {''.join(diff[:10])}）")
+
+    # ---------------- 派生：拆字查询表（第六区 单字双码区） ----------------
+    lookup = L.ROOT / "拆字查询表.md"
+    if not lookup.exists():
+        err("缺少拆字查询表.md")
+    else:
+        lines = lookup.read_text(encoding="utf-8").splitlines()
+        want_head = f"## 六、单字双码区（{len(extra_rows)}）"
+        try:
+            h = lines.index(want_head)
+        except ValueError:
+            err(f"拆字查询表缺少第六区标题或数量不符：期望 {want_head!r}")
+            h = -1
+        if h >= 0:
+            sec = []
+            for line in lines[h + 1:]:
+                if line.startswith("## "):
+                    break
+                if line.strip().startswith("|"):
+                    sec.append(line.strip())
+            want_cols = ["字", "本音", "默认拆法", "默认码", "补拆法", "补码", "说明"]
+            if not sec:
+                err("拆字查询表第六区没有表格")
+            else:
+                got_cols = [c.strip() for c in sec[0].strip("|").split("|")]
+                if got_cols != want_cols:
+                    err(f"拆字查询表第六区列不符：{got_cols}")
+                want_rows = []
+                for r in sorted(extra_rows, key=lambda x: (strip_marks(x["本音"]), x["本音"], x["补码"], x["字"])):
+                    want_rows.append([r[c] for c in want_cols])
+                got_rows = []
+                for line in sec[2:]:
+                    got_rows.append([c.strip() for c in line.strip("|").split("|")])
+                if got_rows != want_rows:
+                    err(f"拆字查询表第六区内容与单字补码清单不一致：{len(got_rows)} 行 vs {len(want_rows)} 行")
 
     return errors, warnings
 

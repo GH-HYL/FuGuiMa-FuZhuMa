@@ -3289,6 +3289,8 @@
 前=DD
 首=DZ
 首=ZD
+首=DM
+首=MD
 逆=ZU
 逆=UZ
 兹=DY

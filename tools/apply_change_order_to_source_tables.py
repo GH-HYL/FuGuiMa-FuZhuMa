@@ -46,6 +46,7 @@ import validate_source_tables_and_generated_outputs
 SPECS = {
     "block": ("块表", L.BLOCK_TSV, L.BLOCK_COLS, "字形"),
     "char": ("字表", L.CHAR_TSV, L.CHAR_COLS, "字"),
+    "char_extra": ("单字补码清单", L.CHAR_EXTRA_TSV, L.CHAR_EXTRA_COLS, "字"),
 }
 
 
@@ -85,6 +86,7 @@ def _apply_ops(doc, tables, exclude_lines, exclude_newline):
         if kind not in (
             "block_add", "block_update", "block_remove",
             "char_add", "char_update", "char_remove",
+            "char_extra_add", "char_extra_update", "char_extra_remove",
             "common_exclude_add", "common_exclude_remove",
         ):
             raise ValueError(f"第 {n} 个操作 op 不支持：{kind!r}")
@@ -105,6 +107,59 @@ def _apply_ops(doc, tables, exclude_lines, exclude_newline):
                 exclude_lines[:] = [x for x in exclude_lines if x.strip() != ch]
                 log.append(f"常见整取排除 - {ch}")
             continue
+
+        if kind.startswith("char_extra_"):
+            action = kind[len("char_extra_"):]
+            label, path, cols, key_col = SPECS["char_extra"]
+            header, rows = tables[label]
+            if header != cols:
+                raise ValueError(f"{label}表头不符，拒绝修改")
+            if action == "add":
+                row = _full_row(op.get("row"), cols, kind)
+                empty_cols = [c for c in cols if not row[c].strip()]
+                if empty_cols:
+                    raise ValueError(f"{kind} 有必填列为空：{empty_cols}")
+                if any(r.get(key_col) == row[key_col] for r in rows):
+                    raise ValueError(f"{kind}：{key_col}={row[key_col]!r} 已存在")
+                rows.append(row)
+                log.append(f"{label} + {row['字']}（默认 {row['默认码']} / 补 {row['补码']}）")
+                continue
+            if action == "update":
+                fields = op.get("fields")
+                if not isinstance(fields, dict) or not fields:
+                    raise ValueError(f"{kind} 缺少非空 fields")
+                if key_col in fields:
+                    raise ValueError(f"{kind} 不允许改主键列：{sorted(set(fields) & {key_col})}")
+                unknown = set(fields) - set(cols)
+                if unknown:
+                    raise ValueError(f"{kind} 的 fields 有未知列：{sorted(unknown)}")
+                key = op.get("char")
+                if not isinstance(key, str) or len(key) != 1:
+                    raise ValueError(f"{kind} 的 char 必须是单个字")
+                hits = [i for i, r in enumerate(rows) if r.get(key_col) == key]
+                if len(hits) != 1:
+                    raise ValueError(f"{kind}：{key_col}={key!r} 匹配到 {len(hits)} 行（必须恰好 1 行）")
+                idx = hits[0]
+                old = dict(rows[idx])
+                for k, v in fields.items():
+                    if isinstance(v, (list, dict, type(None))):
+                        raise ValueError(f"{kind} 字段 {k} 的值必须是字符串/数字")
+                    rows[idx][k] = str(v)
+                if rows[idx] == old:
+                    raise ValueError(f"{kind}：字段值没有变化")
+                changed = "、".join(f"{k}:{old[k]}→{rows[idx][k]}" for k in fields)
+                log.append(f"{label} ~ {key}：{changed}")
+                continue
+            if action == "remove":
+                key = op.get("char")
+                if not isinstance(key, str) or len(key) != 1:
+                    raise ValueError(f"{kind} 的 char 必须是单个字")
+                hits = [i for i, r in enumerate(rows) if r.get(key_col) == key]
+                if len(hits) != 1:
+                    raise ValueError(f"{kind}：{key_col}={key!r} 匹配到 {len(hits)} 行（必须恰好 1 行）")
+                rows.pop(hits[0])
+                log.append(f"{label} - {key}")
+                continue
 
         prefix, action = kind.split("_", 1)
         label, path, cols, key_col = SPECS[prefix]
@@ -265,11 +320,12 @@ def _preview_impact(tables, exclude_lines):
             return
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
-            saved = (B.BLOCK_TSV, B.CHAR_TSV, B.NO_BLOCK_COMMON_TXT, B.QUJIAN)
+            saved = (B.BLOCK_TSV, B.CHAR_TSV, B.CHAR_EXTRA_TSV, B.NO_BLOCK_COMMON_TXT, B.QUJIAN, B.EXTRA_CODES, B.EXTRA_DISP, B.EXTRA_GLYPH, B.CHAR_EXTRA_ROWS)
             try:
                 for label, (path, bconst) in {
                     "块表": (L.BLOCK_TSV, "BLOCK_TSV"),
                     "字表": (L.CHAR_TSV, "CHAR_TSV"),
+                    "单字补码清单": (L.CHAR_EXTRA_TSV, "CHAR_EXTRA_TSV"),
                 }.items():
                     header, rows = tables[label]
                     newline = L.detect_newline(path)
@@ -280,9 +336,10 @@ def _preview_impact(tables, exclude_lines):
                 ex.write_text("\n".join(exclude_lines) + "\n", encoding="utf-8")
                 B.NO_BLOCK_COMMON_TXT = ex
                 B.QUJIAN = B.load_qujian()   # 双码块清单随改后的块表重读（模块加载时是旧表）
+                B.reload_char_extra(B.CHAR_EXTRA_TSV)
                 new_table, new_blocks = _simulate_table()
             finally:
-                B.BLOCK_TSV, B.CHAR_TSV, B.NO_BLOCK_COMMON_TXT, B.QUJIAN = saved
+                B.BLOCK_TSV, B.CHAR_TSV, B.CHAR_EXTRA_TSV, B.NO_BLOCK_COMMON_TXT, B.QUJIAN, B.EXTRA_CODES, B.EXTRA_DISP, B.EXTRA_GLYPH, B.CHAR_EXTRA_ROWS = saved
         new_rows = sum(len(v) for v in new_table.values())
         missing = [c for c in old_table if c not in new_table]
         code_changed = [c for c in new_table if old_table.get(c) != new_table[c]]

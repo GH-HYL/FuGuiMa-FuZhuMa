@@ -12,6 +12,7 @@
 输入：
     docs/09-块体系/块表.tsv   （一个字形一行：名称 / 名音 / 键 / 并收键 / 取键 / 归类 …）
     docs/09-块体系/字表.tsv   （一个字一行：自身拆法 / 自身两码 / 自身反序；或 规则=笔画 的笔画字）
+    docs/09-块体系/单字补码清单.tsv （一个字一行：按字补的第二套拆法 / 补码 / 补原字形；字级双码的唯一真源）
     tools/data/8105.tsv       （等级 \t 字）
     tools/data/ids.txt                    （cjkvi-ids 的 CHISE IDS；GPLv2，不入库，脚本会自动下载）
     tools/data/常见整取排除.txt          （一级常用字里不作整取块的排除清单；现行只留 戌）
@@ -53,6 +54,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "tools" / "data"
 BLOCK_TSV = ROOT / "docs" / "09-块体系" / "块表.tsv"
 CHAR_TSV = ROOT / "docs" / "09-块体系" / "字表.tsv"
+CHAR_EXTRA_TSV = ROOT / "docs" / "09-块体系" / "单字补码清单.tsv"
 IDS_TXT = DATA / "ids.txt"
 IDS_URL = "https://cdn.jsdelivr.net/gh/cjkvi/cjkvi-ids@master/ids.txt"
 OUT_DIR = ROOT / "码表"
@@ -137,41 +139,33 @@ COMPONENT_EXPAND = {
     "袅": ["鸟", "衣"],
 }
 
-# 重码族判断码 / 第二编码（规则卡 R9：发现重码可补第二编码，原码不废、不新增拆解规则）
-# 也可写块别名/多音键（R10）之外的补充；生成时自动并入及其反序
-EXTRA_CODES = {
-    "赢": ["WB"],   # 判断码（亡+贝）
-    "嬴": ["WN"],   # 判断码（亡+女）
-    "卿": ["MG"],   # 第二编码（子码）= 𠂎(卯 M)+艮 G：与 卯 ME 同码，补 MG 区分；原 ME 保留
-    "曳": ["RP"],   # 第二编码：日+撇（有人把那一笔看成撇）= R+P；默认 日+钩 RG（斜钩归钩，见 OVERRIDES）
-    "辩": ["XY"],   # 判断码：辛 X + 言(讠) Y；默认 辛+辛 XX 保留
-    "辫": ["XS"],   # 判断码：辛 X + 丝(纟) S；默认 辛+辛 XX 保留
-    "辨": ["XD"],   # 判断码：辛 X + 刀(刂) D；默认 辛+辛 XX 保留
-    "央": ["XD"],   # 两拆法并收（R9）：口+人 KR/RK 之外，另收 下(冂)+大 XD/DX
-    "夬": ["ZR"],   # 两套拆法并收：折+大 VD/DV 之外，另收 左(彐)+人 ZR/RZ
-    "齿": ["VU"],   # 第二套码：止+凵（凵=上 U）；默认 止+人 VR/RV
-    "亟": ["KY"],   # 第二套码：口+又；默认 了+横 LH/HL
-    "桌": ["RM"],   # 第二套码：日+木；默认 竖+木 UM/MU
-    "颖": ["BH"],   # 判断码：匕 B + 禾 H（中间特征，与 颍 只差禾/水）；默认 匕+页 BY/YB
-    "颍": ["BU"],   # 判断码：匕 B + 水 U（中间特征）；默认 匕+页 BY/YB
-    "班": ["WU"],   # 判断码：王 W + 竖 U（中间是竖，不是刀；与 斑 只差竖/文）；默认 王+王 WW
-}
+# 单字补码（规则卡 R9：第二套码 / 判断码 / 另收拆法）：只对这一个字生效，目标单位是「字」，不是块。
+# 真源是 docs/09-块体系/单字补码清单.tsv（列：字 / 本音 / 默认拆法 / 默认码 / 补拆法 / 补码 / 补原字形 / 说明）；
+# 生成时自动并入补码及其反序。块级两套码走 块表 双码三列（双码区），不在这里。
+CHAR_EXTRA_ROWS = []
 
-# 第二套码（EXTRA_CODES）的提示文字：第 1 列字形、第 3 列名称（与 EXTRA_CODES 一一对应）
-EXTRA_DISP = {
-    "赢": "亡贝", "嬴": "亡女", "卿": "卯艮", "曳": "日撇",
-    "辩": "辛言", "辫": "辛丝", "辨": "辛刀", "央": "下大",
-    "夬": "左人",
-    "齿": "止上", "亟": "口又", "桌": "日木",
-    "颖": "匕禾", "颍": "匕水", "班": "王竖",
-}
-EXTRA_GLYPH = {
-    "赢": "亡贝", "嬴": "亡女", "卿": "␣艮", "曳": "日丿",
-    "辩": "辛讠", "辫": "辛纟", "辨": "辛刂", "央": "冂大",
-    "夬": "彐人",
-    "齿": "止凵", "亟": "口又", "桌": "日木",
-    "颖": "匕禾", "颍": "匕水", "班": "王丨",
-}
+
+def load_char_extra(path=None):
+    """读 单字补码清单.tsv → (EXTRA_CODES, EXTRA_DISP, EXTRA_GLYPH)。"""
+    codes, disp, glyph, rows = {}, {}, {}, []
+    p = Path(path) if path else CHAR_EXTRA_TSV
+    if p.exists():
+        with open(p, encoding="utf-8-sig", newline="") as f:
+            for r in csv.DictReader(f, delimiter="	"):
+                ch = r["字"].strip()
+                rows.append(r)
+                codes.setdefault(ch, []).append(r["补码"].strip())
+                disp[ch] = r["补拆法"].replace("+", "").strip()
+                glyph[ch] = r["补原字形"].strip()
+    return codes, disp, glyph, rows
+
+
+def reload_char_extra(path=None):
+    global EXTRA_CODES, EXTRA_DISP, EXTRA_GLYPH, CHAR_EXTRA_ROWS
+    EXTRA_CODES, EXTRA_DISP, EXTRA_GLYPH, CHAR_EXTRA_ROWS = load_char_extra(path)
+
+
+EXTRA_CODES, EXTRA_DISP, EXTRA_GLYPH, CHAR_EXTRA_ROWS = load_char_extra()
 
 # 算法给不出码的单原子字：按 R5 笔画退路暂定（首笔+尾笔），待补字表 / 人工确认
 ATOM_FALLBACK = {}  # 乜/孑/孓 已入字表，笔画暂定清零
@@ -1019,7 +1013,7 @@ def bihua_hint_parts(row):
 
 
 def make_hint_ctx(char_rows, block_name, name_py, levels):
-    """拆解提示/块查询表共用的取名与字形函数集合。"""
+    """拆解提示/拆字查询表共用的取名与字形函数集合。"""
     # 别名括号判定的「名字集合」：所有块名称 + 字表里的字（不含偏旁/生僻字形本身）
     name_set = set(block_name.values()) | {r["字"] for r in char_rows}
     # 拆解词元里的「一」按字本身显示（当块时显示「横」）
@@ -1442,7 +1436,7 @@ def main():
     pp_used = [ch for ch in order if source.get(ch) == "pp"]
     if pp_used:
         rep.append("- 生僻块单码（该字本身就在生僻部件表，按表键整字单码）：" + "、".join(f"{ch}=`{table[ch][0]}`" for ch in pp_used) + "。")
-    rep.append("- 判断码 / 第二编码：`赢` + `WB`/`BW`、`嬴` + `WN`/`NW`；`卿` 默认 `ME`/`EM` + 第二编码 `MG`/`GM`（艮 `G`，与 卯 `ME` 重码时区分；原码保留）；`曳` 默认 `RG`/`GR`（日+钩） + 第二编码 `RP`/`PR`（日+撇）；`辩`/`辫`/`辨` 默认 `XX` + 判断码 `XY`/`YX`（言）、`XS`/`SX`（丝）、`XD`/`DX`（刀）；`齿` 默认 `VR`/`RV`（止+人） + 第二套码 `VU`/`UV`（止+凵）；`亟` 默认 `LH`/`HL`（了+横） + 第二套码 `KY`/`YK`（口+又）；`桌` 默认 `UM`/`MU`（竖+木） + 第二套码 `RM`/`MR`（日+木）；`颖`/`颍` 默认 `BY`/`YB`（匕+页） + 判断码 `BH`/`HB`（匕+禾）、`BU`/`UB`（匕+水）；`班` 默认 `WW` + 判断码 `WU`/`UW`（王+竖）。")
+    rep.append("- 单字补码（按字补第二套拆法，见 `docs/09-块体系/单字补码清单.tsv`）：" + "；".join(f"`{ch}` 补 `{c}`（{EXTRA_DISP.get(ch, ch)}）" for ch, cs in EXTRA_CODES.items() for c in cs) + "。")
     rep.append("- 双码块（26 个：隹 缶 髟 聿 黾 畺 龠 + 龺 圭 攴 毋 乂 丏 㠯 疌 㔾 尢 彑 旡 豸 朿 疋 冘 爿 卅 己）：拆字照常拆出本块，本音一套 + 双码根一套两套码都收（同键去重）；糸 / 阜 是普通块、攴 是双码块（本音 `P` / 简化 又 `Y`），不按位置取块或展开；`殳` 非常用字，按 `几`+`又` 拆（殷=`PY`、般=`VY`、投=`UY`…）。")
     rep.append("- 多音块两收（块表「并收键」列）：`曾`（`C`/`Z`）、`重`（`V`/`I`）；`乐` 按第一反应只取 `lè`（`L`），不两收（长 只留 cháng→I）；R10 多音复核已收口。")
 
