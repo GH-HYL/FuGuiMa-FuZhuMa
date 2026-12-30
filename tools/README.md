@@ -24,7 +24,7 @@
 | `compute_stats_and_check_doc_numbers.py` | 从源表/码表/评测报告现算统计值，扫描现行 md 文档，列出「旧数字 / 旧版本号」所在文件:行号与应改值 | 只读，不改文件；有待更新位置时退出码 1 | 改完码表或文档后（九步流程⑦），按报表去更新文档正文 |
 | `convert_code_table_to_all_pinyin_layouts.ps1` | 把基准小鹤码表的字母按目标方案声母键位转换，刷新 `派生码表/` 下 9 个声母组（16 个方案）；`-Check` 只读复核一致 | 读基准码表；写 `派生码表/` | 基准码表改动后必跑 `-All` 再 `-Check`；打包发布脚本也会调用；交互菜单仅维护者用 |
 | `export_decomposition_hints_to_rime.py` | 核对/同步拆解提示：三列归档 → 一列版 → Rime `lua/data/chaifen.txt`；`--write-onecol` 重写一列，`--sync-rime` 同步，`--deploy` 另调小狼毫部署 | 读三列提示；写一列提示 / Rime 数据 | 拆解提示有变化或需要同步/核对 Rime 时 |
-| `apply_fugui_aux.py` | 词库辅码替换：把 Rime 万象词库 8 本 pro 词库的辅码列从墨奇码批量换成富贵码（只改 `;` 后辅码，不动拼音/权重，幂等） | 读 `码表/富贵码-v0.8.txt`；写 Rime `dicts/*.dict.yaml` | 码表改动后同步 Rime 词库辅码（`%APPDATA%/Rime`，`--rime-dir` 可换目录） |
+| `apply_fugui_aux.py` | 词库辅码替换：把 Rime 万象词库 8 本 pro 词库的辅码列从墨奇码批量换成富贵码（只改 `;` 后辅码，不动拼音/权重，幂等） | 读 `码表/富贵码-v0.9.txt`；写 Rime `dicts/*.dict.yaml` | 码表改动后同步 Rime 词库辅码（`%APPDATA%/Rime`，`--rime-dir` 可换目录） |
 | `find_shape_twin_pairs_in_same_sound_same_code_groups.py` | 只读统计：找出同音同码族里「IDS 骨架相同、恰好差一个叶子、其余相同叶子 ≥ N 个」的形近字对（如 赢/嬴、颖/颍、班/斑） | 只读；可 `--tsv` 写出结果 | 排查同音重码中形状本身造成的近形混淆，判断哪些字值得补第二套判断码 |
 | `query_used_blocks_and_char_codes.py` | 只读查询：查某部件实际被哪些拆解块用到（`--has`）、用量排行（`--list --top`）、单字码与拆解（`--char`） | 只读 | 查拆字/查码/核对某块是否真的在用 |
 | `fuguima_shared_config_and_tsv_io.py` | 公共库：仓库路径常量、TSV 读写（保留原换行与字段顺序）、原子写入、哈希、封闭取值 | 被其他脚本 `import`，不单独运行 | 写/改其他脚本时复用它，不要另起一套路径与 TSV 读写 |
