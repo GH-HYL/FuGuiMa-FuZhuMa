@@ -342,7 +342,7 @@ def compute_usage():
     base_keys, base_self, rad_keys, pp_keys, block_name, name_py, char_rows = B.load_tables()
     bihua_codes, _ = B.load_bihua(char_rows)
     lv1 = {c for c in order if level[c] == 1}
-    coder = B.Coder(forms, base_keys, rad_keys, pp_keys, lv1, B.load_no_block_common())
+    coder = B.Coder(forms, base_keys, rad_keys, pp_keys, lv1, B.load_no_block_common() | B.BLOCK_NO_GLYPHS)
     ctx = B.make_hint_ctx(char_rows, block_name, name_py, level)
     base_rows = {r["字"]: r for r in char_rows if r["规则"] == "自身拆法"}
     use = Counter()
