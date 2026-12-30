@@ -173,6 +173,12 @@ def validate(sources_only: bool = False, check_rime: bool = False):
             err(f"{tag} 取键={r['取键']} 时依据不能为空")
         if r["取键"] == "方向" and nm not in DIRECTION_NAMES:
             err(f"{tag} 取键=方向 名称应为 上/下/左/右：{nm!r}")
+        if r["双码根名称"].strip():
+            parts = [p.strip() for p in re.split(r"[·・]", r["双码根名称"]) if p.strip()]
+            if not r["双码方式"].strip():
+                err(f"{tag} 非双码块不应填 双码根名称：{r['双码根名称']!r}")
+            elif not parts or len(parts) > 2 or any(len(p) != 1 for p in parts):
+                err(f"{tag} 双码根名称应为单个名称字或「首 · 尾」：{r['双码根名称']!r}")
         if r["归类"] == "笔画块":
             if nm not in STROKE_NAMES:
                 err(f"{tag} 笔画块名称应为七类笔画名：{nm!r}")

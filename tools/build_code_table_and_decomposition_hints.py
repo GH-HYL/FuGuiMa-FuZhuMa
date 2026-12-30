@@ -357,7 +357,25 @@ def load_qujian():
     return out
 
 
+def load_qujian_names():
+    """块表「双码根名称」：字形 → (首根名称, 尾根名称)。空串表示按根字形查块表名称。
+    一列写一个字表示首尾同名；首尾不同按「首 · 尾」写。只用于第二套提示第三列（名称按原始根取）。"""
+    out = {}
+    for r in read_tsv(BLOCK_TSV):
+        if not r.get("双码方式", "").strip():
+            continue
+        s = (r.get("双码根名称", "") or "").strip()
+        if not s:
+            continue
+        parts = [p.strip() for p in re.split(r"[·・]", s) if p.strip()]
+        h = parts[0] if parts else ""
+        t = parts[1] if len(parts) > 1 else h
+        out[r["字形"]] = (h, t)
+    return out
+
+
 QUJIAN = load_qujian()
+QUJIAN_NAMES = load_qujian_names()
 ROOT_KEYS = {}   # 简化根的键：块表 字形→键、名称→键（如 长→I、撇→P）
 
 
@@ -846,8 +864,9 @@ def make_codes(blocks):
 
 
 def make_qujian_variants(blocks, rkey):
-    """简化字块第二套码的替换方案：返回替换后的 blocks 列表（被简化的块换成简化根，字形/键都换）。
-    作首块用「首块简化」、作尾块用「尾块简化」（空串=该位置无简化根）；返回顺序：首、尾、首+尾。"""
+    """简化字块第二套码的替换方案：返回 [(替换后的 blocks, 位置→来源根名称)] 列表
+    （被简化的块换成简化根，字形/键都换；名称只在块表「双码根名称」填了时给）。
+    作首块用「首块简化」、作尾块用「尾块简化」（空串=该位置无简化根）；顺序：首、尾、首+尾。"""
     if not blocks or not QUJIAN:
         return []
 
@@ -862,26 +881,37 @@ def make_qujian_variants(blocks, rkey):
         g = first[0]
         if g in QUJIAN:
             h, t = QUJIAN[g]
+            h_nm, t_nm = QUJIAN_NAMES.get(g, ("", ""))
             out = []
-            for root in (h, t):
-                if root:
-                    nb = with_root(0, root)
-                    if nb not in out:
-                        out.append(nb)
+            seen = []
+            for root, nm in ((h, h_nm), (t, t_nm)):
+                if not root:
+                    continue
+                nb = with_root(0, root)
+                if nb not in seen:
+                    seen.append(nb)
+                    out.append((nb, {0: nm} if nm else {}))
             return out
         return []
     h_root = QUJIAN.get(first[0], ("", ""))[0]
     t_root = QUJIAN.get(last[0], ("", ""))[1]
+    h_nm = QUJIAN_NAMES.get(first[0], ("", ""))[0]
+    t_nm = QUJIAN_NAMES.get(last[0], ("", ""))[1]
     out = []
     if h_root:
-        out.append(with_root(0, h_root))
+        out.append((with_root(0, h_root), {0: h_nm} if h_nm else {}))
     if t_root:
-        out.append(with_root(-1, t_root))
+        out.append((with_root(-1, t_root), {len(blocks) - 1: t_nm} if t_nm else {}))
     if h_root and t_root:
         nb = with_root(0, h_root)
         b = blocks[-1]
         nb[-1] = (t_root, [rkey(t_root)], b[2])
-        out.append(nb)
+        nm = {}
+        if h_nm:
+            nm[0] = h_nm
+        if t_nm:
+            nm[len(blocks) - 1] = t_nm
+        out.append((nb, nm))
     return out
 
 
@@ -891,7 +921,7 @@ def make_qujian_alt_codes(blocks, coder):
         return ROOT_KEYS.get(root) or coder.py_key(root)
 
     out = []
-    for nb in make_qujian_variants(blocks, rkey):
+    for nb, _nm in make_qujian_variants(blocks, rkey):
         for c in make_codes(nb):
             if c not in out:
                 out.append(c)
@@ -1206,10 +1236,15 @@ def build_hints(order, table, blocks_map, source, char_rows, block_name, name_py
                         return g
                 return x
 
-            for vbl in make_qujian_variants(bl, _root_key):
-                gs = [vbl[0][0]] if len(vbl) == 1 else [vbl[0][0], vbl[-1][0]]
+            for vbl, vnames in make_qujian_variants(bl, _root_key):
+                idxs = [0] if len(vbl) == 1 else [0, len(vbl) - 1]
+                gs = [vbl[i][0] for i in idxs]
                 vraw = "".join(safe_glyph(_root_glyph(g)) for g in gs)
-                vdisp = "".join(disp_block(_root_glyph(g)) for g in gs)
+                # 第三列名称按原始根取：填了「双码根名称」用来源名，否则按根字形查块表名称
+                vdisp = "".join(
+                    hint_name(vnames[i]) if i in vnames else disp_block(_root_glyph(g))
+                    for i, g in zip(idxs, gs)
+                )
                 for c in make_codes(vbl):
                     if c not in primary_codes and c not in qj_alt_disp:
                         qj_alt_disp[c] = (vraw, vdisp)
