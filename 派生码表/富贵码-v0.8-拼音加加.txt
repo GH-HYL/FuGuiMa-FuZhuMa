@@ -402,8 +402,10 @@
 去=ST
 甘=CH
 甘=HC
-世=HI
-世=IH
+世=NV
+世=VN
+世=CV
+世=VC
 艾=CY
 艾=YC
 艾=CU
@@ -5690,6 +5692,8 @@
 斟=DI
 蒜=CI
 蒜=IC
+勤=NL
+勤=LN
 勤=CL
 勤=LC
 靴=GH
@@ -6640,6 +6644,8 @@
 操=MI
 擅=ID
 擅=DI
+燕=NH
+燕=HN
 燕=CH
 燕=HC
 蕾=CL
@@ -9493,6 +9499,8 @@
 萁=QC
 菘=CS
 菘=SC
+堇=NF
+堇=FN
 堇=CF
 堇=FC
 萘=CN
@@ -10722,6 +10730,8 @@
 戡=GI
 蓍=CR
 蓍=RC
+鄞=NE
+鄞=EN
 鄞=CE
 鄞=EC
 靳=GJ
@@ -11727,6 +11737,8 @@
 墀=XT
 聩=EG
 聩=GE
+觐=NJ
+觐=JN
 觐=CJ
 觐=JC
 鞑=GD

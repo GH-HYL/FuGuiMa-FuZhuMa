@@ -402,8 +402,10 @@
 去=ZO
 甘=XM
 甘=MX
-世=MT
-世=TM
+世=YK
+世=KY
+世=XK
+世=KX
 艾=XJ
 艾=JX
 艾=XS
@@ -5690,6 +5692,8 @@
 斟=HT
 蒜=XT
 蒜=TX
+勤=YD
+勤=DY
 勤=XD
 勤=DX
 靴=LM
@@ -6640,6 +6644,8 @@
 操=PT
 擅=TH
 擅=HT
+燕=YM
+燕=MY
 燕=XM
 燕=MX
 蕾=XD
@@ -9493,6 +9499,8 @@
 萁=AX
 菘=XZ
 菘=ZX
+堇=YV
+堇=VY
 堇=XV
 堇=VX
 萘=XY
@@ -10722,6 +10730,8 @@
 戡=LT
 蓍=XF
 蓍=FX
+鄞=YB
+鄞=BY
 鄞=XB
 鄞=BX
 靳=LE
@@ -11727,6 +11737,8 @@
 墀=CO
 聩=BL
 聩=LB
+觐=YE
+觐=EY
 觐=XE
 觐=EX
 鞑=LH
