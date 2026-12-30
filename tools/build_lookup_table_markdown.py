@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""生成 拆字查询表.md（仓库根目录，纯查询表；给人查阅）。
+"""生成 用户手册-拆字查询表.md（仓库根目录，纯查询表；给人查阅）。
 
 何时用：块表/字表/块体系清单改动后由 rebuild_all_outputs_and_show_git_diff.py 自动调用（也可单独运行），
-重新生成仓库根目录的 拆字查询表.md；只读块表/字表/块体系清单与生成器实际拆解统计，只写这一份 Markdown。
+重新生成仓库根目录的 用户手册-拆字查询表.md；只读块表/字表/块体系清单与生成器实际拆解统计，只写这一份 Markdown。
 
 数据来源：
 - docs/09-块体系/块表.tsv（真源）+ 补充块表.tsv（展示层补充块行，字段同块表；现为空，夬 已并入块表）
@@ -683,7 +683,7 @@ for r in char_extra_sorted:
     out.append(f"| {esc(r['字'])} | {esc(r['本音'])} | {esc(r['默认拆法'])} | {esc(r['默认码'])} | {esc(r['补拆法'])} | {esc(r['补码'])} | {esc(r['说明'])} |")
 out.append("")
 
-out_path = ROOT / "拆字查询表.md"
+out_path = ROOT / "用户手册-拆字查询表.md"
 out_path.write_text("\n".join(out) + "\n", encoding="utf-8")
 print("笔画区 7 类；双码区 %d、变形 %d、生僻 %d、常见 %d（多字形 %d + 单字形前 %d/%d）、单字双码区 %d" % (
     len(zones["双码"]), len(zones["变形"]), len(zones["生僻"]), len(common_all),

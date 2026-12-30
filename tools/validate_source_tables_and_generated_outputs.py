@@ -539,9 +539,9 @@ def validate(sources_only: bool = False, check_rime: bool = False):
                     err(f"Rime chaifen.txt 与一列提示不一致 {len(diff)} 字（如 {''.join(diff[:10])}）")
 
     # ---------------- 派生：拆字查询表（第六区 单字双码区） ----------------
-    lookup = L.ROOT / "拆字查询表.md"
+    lookup = L.ROOT / "用户手册-拆字查询表.md"
     if not lookup.exists():
-        err("缺少拆字查询表.md")
+        err("缺少用户手册-拆字查询表.md")
     else:
         lines = lookup.read_text(encoding="utf-8").splitlines()
         want_head = f"## 六、单字双码区（{len(extra_rows)}）"

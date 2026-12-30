@@ -104,7 +104,7 @@ def main(argv=None):
     run_step("生成码表与拆解提示", [PY, str(L.ROOT / "tools" / "build_code_table_and_decomposition_hints.py")])
     run_step("重建拆字查询表", [PY, str(L.ROOT / "tools" / "build_lookup_table_markdown.py")])
 
-    outputs = [L.CODE_TABLE, L.DISPUTE_MD, L.HINTS_FULL, L.HINTS_1COL, L.ROOT / "拆字查询表.md"]
+    outputs = [L.CODE_TABLE, L.DISPUTE_MD, L.HINTS_FULL, L.HINTS_1COL, L.ROOT / "用户手册-拆字查询表.md"]
     if args.check_determinism:
         before = {p: L.sha256_path(p) for p in outputs if p.exists()}
         run_step("确定性复跑 build_code_table_and_decomposition_hints.py", [PY, str(L.ROOT / "tools" / "build_code_table_and_decomposition_hints.py")])

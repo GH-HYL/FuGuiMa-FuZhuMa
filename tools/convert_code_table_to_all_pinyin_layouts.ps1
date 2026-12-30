@@ -545,7 +545,7 @@ function Convert-FuguiBlockTable {
     $diffs = @(Get-FuguiMapDiffs -Map $Map)
     $diffText = Format-FuguiMapDiffs -Diffs $diffs -Sep ' '
     if ($diffs.Count -gt 0) {
-        $note = ("> 键位：{0}（{1}；拆字、读音、备注未改；小鹤原版见 拆字查询表.md）" -f $SchemeLabel, $diffText)
+        $note = ("> 键位：{0}（{1}；拆字、读音、备注未改；小鹤原版见 用户手册-拆字查询表.md）" -f $SchemeLabel, $diffText)
     } else {
         $note = ("> 键位：{0}（与小鹤双拼同键位，字母不变）" -f $SchemeLabel)
     }
