@@ -3375,8 +3375,8 @@
 恼=CC
 恨=CL
 恨=LC
-举=CV
-举=VC
+举=HV
+举=VH
 觉=HE
 觉=EH
 宣=IH
@@ -6047,8 +6047,8 @@
 滩=YT
 慎=CK
 慎=KC
-誉=CJ
-誉=JC
+誉=HJ
+誉=JH
 塞=IO
 塞=OI
 寞=IP

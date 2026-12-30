@@ -130,12 +130,15 @@ EDGE_SPLIT = {}
 
 # 拆字时按指定部件展开的部件
 # 耒：整取开头取 丰、结尾取 木（自身 丰+八）；凫/枭/袅：IDS ④ 占位符丢了鸟，按 鸟+X 展开
+# 兴：块表 作块=否（不再当整字块）——举/誉 都改按上方三点 ⺍ 拆：兴 展开成 ⺍+八，首块取 ⺍、尾块仍 丰/言
+#     （举 = ⺍+八+丰 → ⺍+丰 DF；誉 = ⺍+八+言 → ⺍+言 DY；兴 自身 ⺍+八 DB/BD 不变）
 COMPONENT_EXPAND = {
     "耒": ["丰", "木"],
     "敖": ["丰", "文"],
     "凫": ["鸟", "几"],
     "枭": ["鸟", "木"],
     "袅": ["鸟", "衣"],
+    "兴": ["⺍", "八"],
 }
 
 # 单字补码（规则卡 R9：第二套码 / 判断码 / 另收拆法）：只对这一个字生效，目标单位是「字」，不是块。
@@ -376,27 +379,34 @@ def load_qujian_names():
 QUJIAN = load_qujian()
 QUJIAN_NAMES = load_qujian_names()
 ROOT_KEYS = {}   # 简化根的键：块表 字形→键、名称→键（如 长→I、撇→P）
+BLOCK_NO_GLYPHS = set()   # 块表 作块=否 的字形：只供查阅，不当块用（load_tables 每次重读后刷新）
 
 
 def load_tables():
     """读两本真源账（块表 + 字表），不在这里做任何按字特判。
     返回 (base_keys, base_self, rad_keys, pp_keys, block_name, name_py, char_rows)。
-    - base_keys：整字块字形 → [键]（有并收键则两项）
+    - base_keys：作块=是 的整字块字形 → [键]（有并收键则两项）
     - base_self：字表 规则=自身拆法 的字 → 自身两码 + 反序
-    - rad_keys：偏旁块 + 笔画块 字形 → [键]
+    - rad_keys：偏旁块 + 笔画块 字形 → [键]（作块=否 的字典行不收）
     - pp_keys：生僻块字形 → [键]
     - block_name：字形 → 名称；name_py：名称 → 名音（多音取第一读）
+    作块=否 的字形收进模块级 BLOCK_NO_GLYPHS，Coder 判块时不当块用。
     """
     block_rows = read_tsv(BLOCK_TSV)
     char_rows = read_tsv(CHAR_TSV)
     base_keys, rad_keys, pp_keys = {}, {}, {}
     block_name, name_py = {}, {}
+    BLOCK_NO_GLYPHS.clear()
     for r in block_rows:
         g, nm, k = r["字形"], r["名称"], r["键"]
         ROOT_KEYS.setdefault(g, k)
         ROOT_KEYS.setdefault(nm, k)
         block_name[g] = nm
         name_py.setdefault(nm, r["名音"].split("；")[0])
+        if r["作块"] != "是":
+            # 作块=否（字典行）：只供查阅，不当块用（哪怕是一级字也不进整取；按 COMPONENT_EXPAND / IDS 继续拆）
+            BLOCK_NO_GLYPHS.add(g)
+            continue
         if r["归类"] == "整字块":
             keys = [k]
             if r["并收键"]:
@@ -570,7 +580,7 @@ class Coder:
         return self._py[ch]
 
     def is_block(self, c):
-        """是否可整取块：块表里的块（整字/偏旁/生僻块），或一级常用字且不在排除清单。"""
+        """是否可整取块：块表 作块=是 的块（整字/偏旁/生僻块），或一级常用字且不在排除清单/作块=否。"""
         c = IDS_ALIAS.get(c, c)
         if c in EDGE_SPLIT or c in COMPONENT_EXPAND:
             return False
@@ -1294,7 +1304,7 @@ def main():
     base_keys, base_self, rad_keys, pp_keys, block_name, name_py, char_rows = load_tables()
     bihua_codes, bihua_rows = load_bihua(char_rows)
     lv1 = {c for c in order if level[c] == 1}
-    coder = Coder(forms, base_keys, rad_keys, pp_keys, lv1, load_no_block_common())
+    coder = Coder(forms, base_keys, rad_keys, pp_keys, lv1, load_no_block_common() | BLOCK_NO_GLYPHS)
 
     table = {}      # char -> [codes]
     source = {}     # char -> base / ids / override / atom / pp / bihua

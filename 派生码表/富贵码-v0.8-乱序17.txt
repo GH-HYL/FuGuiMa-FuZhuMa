@@ -3375,8 +3375,8 @@
 恼=XX
 恨=XG
 恨=GX
-举=XF
-举=FX
+举=DF
+举=FD
 觉=DJ
 觉=JD
 宣=BD
@@ -6047,8 +6047,8 @@
 滩=NS
 慎=XZ
 慎=ZX
-誉=XY
-誉=YX
+誉=DY
+誉=YD
 塞=BT
 塞=TB
 寞=BM

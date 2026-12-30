@@ -291,6 +291,8 @@ def auto_merge_meaning(items, name):
 blocks = B.read_tsv(B.BLOCK_TSV)
 if EXTRA_BLOCK_TSV.exists():
     blocks = blocks + B.read_tsv(EXTRA_BLOCK_TSV)
+# 作块=否 的字典行只留在块表供查阅，不当块用、不进查询表
+blocks = [r for r in blocks if r.get("作块", "是") == "是"]
 qujian_rows = [{"字形": r["字形"], "首块简化": r.get("首双码根", ""), "尾块简化": r.get("尾双码根", "")} for r in blocks if r.get("双码方式", "").strip()]
 pibian_except = {r["块名"] for r in B.read_tsv(PIBIAN_EXCEPT_TSV)} if PIBIAN_EXCEPT_TSV.exists() else set()
 lizi_manual = {r["字形"]: r for r in B.read_tsv(LIZI_TSV)} if LIZI_TSV.exists() else {}

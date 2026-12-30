@@ -260,7 +260,7 @@ def _simulate_table():
     base_keys, base_self, rad_keys, pp_keys, _block_name, _name_py, char_rows = B.load_tables()
     bihua_codes, _ = B.load_bihua(char_rows)
     lv1 = {c for c in order if level[c] == 1}
-    coder = B.Coder(forms, base_keys, rad_keys, pp_keys, lv1, B.load_no_block_common())
+    coder = B.Coder(forms, base_keys, rad_keys, pp_keys, lv1, B.load_no_block_common() | B.BLOCK_NO_GLYPHS)
     table = {}
     blocks = {}
     for ch in order:

@@ -121,7 +121,7 @@ def validate(sources_only: bool = False, check_rime: bool = False):
     # ---------------- 块表 ----------------
     block_by_glyph = {}
     name_to = {}          # 名称 → 键（同名必须同键）
-    block_keys = {}       # 块表字形 → 键（给生成器配置检查用）
+    block_keys = {}       # 作块=是 的块表字形 → 键（给生成器配置检查用）
     for i, r in enumerate(block_rows, 2):
         g, nm = r["字形"], r["名称"]
         tag = f"块表:{i}({g}/{nm})"
@@ -153,6 +153,8 @@ def validate(sources_only: bool = False, check_rime: bool = False):
             err(f"{tag} 取键非法：{r['取键']!r}")
         if r["归类"] not in L.BLOCK_GUILEI:
             err(f"{tag} 归类非法：{r['归类']!r}")
+        if r["作块"] not in L.BLOCK_ZUOKUAI:
+            err(f"{tag} 作块列应为 是/否：{r['作块']!r}")
         if r["状态"] not in L.BLOCK_STATUS:
             err(f"{tag} 状态非法：{r['状态']!r}")
         if r["状态"] == "✅ 已审":
@@ -190,7 +192,8 @@ def validate(sources_only: bool = False, check_rime: bool = False):
             if cur and cur != r["键"]:
                 err(f"{tag} 同名「{nm}」键不一致：{cur} vs {r['键']}")
             name_to.setdefault(nm, r["键"])
-        block_keys[g] = r["键"]
+        if r["作块"] == "是":
+            block_keys[g] = r["键"]
 
     # ---------------- 字表 ----------------
     char_by = {}
@@ -293,8 +296,8 @@ def validate(sources_only: bool = False, check_rime: bool = False):
             if not parts:
                 err(f"COMPONENT_EXPAND[{ch}] 为空")
             for p in parts:
-                if p not in level:
-                    err(f"COMPONENT_EXPAND[{ch}] 部件 {p} 不在 8105")
+                if p not in level and p not in block_keys:
+                    err(f"COMPONENT_EXPAND[{ch}] 部件 {p} 不在 8105/块表（作块=是）")
         for ch, pair in getattr(B, "EDGE_SPLIT", {}).items():
             if not isinstance(pair, (tuple, list)) or len(pair) != 2:
                 err(f"EDGE_SPLIT[{ch}] 必须是 (首块位, 尾块位) 两个部件")

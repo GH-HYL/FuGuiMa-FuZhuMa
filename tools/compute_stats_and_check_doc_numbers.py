@@ -122,6 +122,8 @@ def compute_facts():
     for key, cat in (("bk_zheng", "整字块"), ("bk_pian", "偏旁块"), ("bk_pi", "生僻块"), ("bk_bihua", "笔画块")):
         put(key, sum(1 for r in block if r["归类"] == cat), f"块表中「归类={cat}」行数", "同上")
     put("bk_dual", sum(1 for r in block if r["并收键"].strip()), "块表中「并收键」非空行数（多音两收）", "同上")
+    put("bk_zuo", sum(1 for r in block if r["作块"] == "是"), "块表中「作块=是」行数", "同上")
+    put("bk_no", sum(1 for r in block if r["作块"] == "否"), "块表中「作块=否」行数（字典行：只查阅、不当块用）", "同上")
     put("bk_ben", sum(1 for r in block if r["取键"] == "本音"), "块表中「取键=本音」行数", "同上")
     put("bk_te", sum(1 for r in block if r["取键"] in ("近似", "方向", "自定义")), "块表中「取键=近似/方向/自定义」行数", "同上")
     put("bk_set", sum(1 for r in block if r["状态"] == "✅ 已定"), "块表中「状态=✅ 已定」行数", "同上")
