@@ -635,6 +635,7 @@
 讯=SY
 记=YJ
 记=JY
+记=YY
 永=DS
 永=SD
 司=ZJ
@@ -862,6 +863,8 @@
 回=JJ
 岂=SJ
 岂=JS
+岂=SY
+岂=YS
 则=BD
 则=DB
 刚=GD
@@ -1141,6 +1144,8 @@
 妇=WN
 妃=NJ
 妃=JN
+妃=NY
+妃=YN
 好=NW
 好=WN
 她=NY
@@ -1170,6 +1175,8 @@
 级=JM
 纪=MJ
 纪=JM
+纪=MY
+纪=YM
 驰=MY
 驰=YM
 纫=MN
@@ -1792,10 +1799,14 @@
 局=JS
 改=JW
 改=WJ
+改=YW
+改=WY
 张=GC
 张=CG
 忌=JX
 忌=XJ
+忌=YX
+忌=XY
 际=QS
 际=SQ
 陆=QJ
@@ -3549,6 +3560,8 @@
 赶=GW
 起=WJ
 起=JW
+起=WY
+起=YW
 盐=TM
 盐=MT
 捎=SX
@@ -3687,6 +3700,7 @@
 酌=SY
 配=YJ
 配=JY
+配=YY
 翅=ZY
 翅=YZ
 辱=CF
@@ -7146,6 +7160,8 @@
 扪=MS
 圮=TJ
 圮=JT
+圮=TY
+圮=YT
 圯=TM
 圯=MT
 芊=FQ
@@ -7158,6 +7174,8 @@
 芨=JF
 芑=FJ
 芑=JF
+芑=FY
+芑=YF
 芎=FG
 芎=GF
 芗=FX
@@ -7185,6 +7203,8 @@
 岌=JS
 屺=SJ
 屺=JS
+屺=SY
+屺=YS
 凼=SS
 囡=JN
 囡=NJ
@@ -7355,6 +7375,8 @@
 杓=SM
 杞=MJ
 杞=JM
+杞=MY
+杞=YM
 杈=MC
 杈=CM
 忑=XX
@@ -13098,6 +13120,8 @@
 玓=SW
 玘=WJ
 玘=JW
+玘=WY
+玘=YW
 玚=WN
 玚=NW
 刬=GD
@@ -14407,6 +14431,7 @@
 䏲=DY
 鱾=YJ
 鱾=JY
+鱾=YY
 猇=QH
 猇=HQ
 猊=QQ

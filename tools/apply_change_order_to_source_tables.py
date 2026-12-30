@@ -265,7 +265,7 @@ def _preview_impact(tables, exclude_lines):
             return
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
-            saved = (B.BLOCK_TSV, B.CHAR_TSV, B.NO_BLOCK_COMMON_TXT)
+            saved = (B.BLOCK_TSV, B.CHAR_TSV, B.NO_BLOCK_COMMON_TXT, B.QUJIAN)
             try:
                 for label, (path, bconst) in {
                     "块表": (L.BLOCK_TSV, "BLOCK_TSV"),
@@ -279,9 +279,10 @@ def _preview_impact(tables, exclude_lines):
                 ex = tmp / L.NO_BLOCK_COMMON_TXT.name
                 ex.write_text("\n".join(exclude_lines) + "\n", encoding="utf-8")
                 B.NO_BLOCK_COMMON_TXT = ex
+                B.QUJIAN = B.load_qujian()   # 特殊处理块清单随改后的块表重读（模块加载时是旧表）
                 new_table, new_blocks = _simulate_table()
             finally:
-                B.BLOCK_TSV, B.CHAR_TSV, B.NO_BLOCK_COMMON_TXT = saved
+                B.BLOCK_TSV, B.CHAR_TSV, B.NO_BLOCK_COMMON_TXT, B.QUJIAN = saved
         new_rows = sum(len(v) for v in new_table.values())
         missing = [c for c in old_table if c not in new_table]
         code_changed = [c for c in new_table if old_table.get(c) != new_table[c]]

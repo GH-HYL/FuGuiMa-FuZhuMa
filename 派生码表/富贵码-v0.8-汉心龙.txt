@@ -635,6 +635,7 @@
 讯=TJ
 记=JE
 记=EJ
+记=JJ
 永=HT
 永=TH
 司=KU
@@ -862,6 +863,8 @@
 回=UU
 岂=TE
 岂=ET
+岂=TJ
+岂=JT
 则=IH
 则=HI
 刚=LH
@@ -1141,6 +1144,8 @@
 妇=NY
 妃=YE
 妃=EY
+妃=YJ
+妃=JY
 好=YN
 好=NY
 她=YJ
@@ -1170,6 +1175,8 @@
 级=EZ
 纪=ZE
 纪=EZ
+纪=ZJ
+纪=JZ
 驰=PJ
 驰=JP
 纫=ZF
@@ -1792,10 +1799,14 @@
 局=UT
 改=EG
 改=GE
+改=JG
+改=GJ
 张=LS
 张=SL
 忌=EC
 忌=CE
+忌=JC
+忌=CJ
 际=BT
 际=TB
 陆=BE
@@ -3549,6 +3560,8 @@
 赶=LN
 起=NE
 起=EN
+起=NJ
+起=JN
 盐=OP
 盐=PO
 捎=TC
@@ -3687,6 +3700,7 @@
 酌=TJ
 配=JE
 配=EJ
+配=JJ
 翅=KJ
 翅=JK
 辱=SX
@@ -7146,6 +7160,8 @@
 扪=PT
 圮=OE
 圮=EO
+圮=OJ
+圮=JO
 圯=OZ
 圯=ZO
 芊=XA
@@ -7158,6 +7174,8 @@
 芨=EX
 芑=XE
 芑=EX
+芑=XJ
+芑=JX
 芎=XL
 芎=LX
 芗=XC
@@ -7185,6 +7203,8 @@
 岌=ET
 屺=TE
 屺=ET
+屺=TJ
+屺=JT
 凼=TT
 囡=UY
 囡=YU
@@ -7355,6 +7375,8 @@
 杓=TP
 杞=PE
 杞=EP
+杞=PJ
+杞=JP
 杈=PS
 杈=SP
 忑=CC
@@ -13098,6 +13120,8 @@
 玓=TG
 玘=GE
 玘=EG
+玘=GJ
+玘=JG
 玚=GY
 玚=YG
 刬=LH
@@ -14407,6 +14431,7 @@
 䏲=HJ
 鱾=JE
 鱾=EJ
+鱾=JJ
 猇=AM
 猇=MA
 猊=AB
