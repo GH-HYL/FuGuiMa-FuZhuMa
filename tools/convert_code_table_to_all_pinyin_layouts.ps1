@@ -343,7 +343,7 @@ function Convert-FuguiTable {
         if ($dataLines -eq 0) { throw "源码表没有数据行：$SourcePath" }
         $headerBlock = $raw.Substring(0, $mFirst.Index)
         if ($SchemeLabel -and $headerBlock -notmatch [regex]::Escape($SchemeLabel)) {
-            $headerBlock = [regex]::Replace($headerBlock, '(?m)^(#\s*name:\s*)(.+?)\s*$', ('$1$2（' + $SchemeLabel + '）'))
+            $headerBlock = [regex]::Replace($headerBlock, '(?m)^(#\s*name:\s*)([^\r\n]+?)(\r?)$', ('$1$2（' + $SchemeLabel + '）$3'))
         }
         if ($headerBlock.Length -gt 0 -and -not $headerBlock.EndsWith($nl)) { $headerBlock += $nl }
         $text = $headerBlock + (($headerExtra -join $nl) + $nl) + $dataPart

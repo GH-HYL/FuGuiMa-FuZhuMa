@@ -3,3 +3,4 @@ tools/data/strokes_cache/
 release/
 __pycache__/
 *.pyc
+*build/
