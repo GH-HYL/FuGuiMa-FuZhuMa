@@ -132,6 +132,8 @@ def compute_facts():
     put("ch_total", len(chars), "字表.tsv 数据行数（去表头）", "docs/09-块体系/字表.tsv")
     put("ch_self", sum(1 for r in chars if r["规则"] == "自身拆法"), "字表中「规则=自身拆法」行数", "同上")
     put("ch_bihua", sum(1 for r in chars if r["规则"] == "笔画"), "字表中「规则=笔画」行数", "同上")
+    put("ch_bihua_lv1", sum(1 for r in chars if r["规则"] == "笔画" and r["等级"] == "1"), "字表中「规则=笔画且等级=1」行数", "同上")
+    put("ch_bihua_lv2", sum(1 for r in chars if r["规则"] == "笔画" and r["等级"] == "2"), "字表中「规则=笔画且等级=2」行数", "同上")
     for k in ("1", "2", "3"):
         put(f"ch_lv{k}", sum(1 for r in chars if r["等级"] == k), f"字表中「等级={k}」行数", "同上")
     put("ch_set", sum(1 for r in chars if r["状态"] == "✅ 已定"), "字表中「状态=✅ 已定」行数", "同上")
@@ -239,8 +241,8 @@ RULES: list[tuple[str, list, str]] = [
      ["ch_total", "ch_self", "ch_bihua"], "docs/README 09 字表"),
     # ---- 02-设计流程 ----
     (r"有码 8105/8105，码表 (\d+) 行；改字块走", ["rows"], "00-流程总览 §阶段4"),
-    (r"块表 (\d+) 行（整字块 (\d+) / 偏旁块 (\d+) / 生僻块 (\d+) / 笔画块 (\d+)）、字表 (\d+) 行（自身拆法 (\d+) / 笔画 (\d+)；一级 \d+ / 二级 \d+）",
-     ["bk_total", "bk_zheng", "bk_pian", "bk_pi", "bk_bihua", "ch_total", "ch_self", "ch_bihua"], "00-流程总览 当前进度·数据"),
+    (r"块表 (\d+) 行（整字块 (\d+) / 偏旁块 (\d+) / 生僻块 (\d+) / 笔画块 (\d+)）、字表 (\d+) 行（自身拆法 (\d+) / 笔画 (\d+)；一级 (\d+) / 二级 (\d+)）",
+     ["bk_total", "bk_zheng", "bk_pian", "bk_pi", "bk_bihua", "ch_total", "ch_self", "ch_bihua", "ch_bihua_lv1", "ch_bihua_lv2"], "00-流程总览 当前进度·数据"),
     (r"有码 8105/8105，(\d+) 行，首码单字母 (\d+) 字", ["rows", "single"], "00-流程总览 当前进度·码表"),
     (r"一级 3500 \+1 位首选 ([\d.]+)% / \+2 位 ([\d.]+)% / \+1 位翻页 ([\d.]+)%；8105 \+2 位首选 ([\d.]+)%",
      ["fu_lv1_1_pref", "fu_lv1_2_pref", "fu_lv1_1_flip", "fu_all_2_pref"], "00-流程总览 当前进度·评测"),
