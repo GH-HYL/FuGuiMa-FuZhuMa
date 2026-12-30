@@ -971,6 +971,12 @@ OVERRIDE_DISP = {
     "壑": "竖土",
 }
 
+# 字表自身拆法的第三列局部覆盖（字 → 第三列整串名称）：默认按块表名称取名不对时填。
+# 走 自身拆法 土+龰：龰 在块表叫 足，但它是走字底、这里按来源叫 走，显示 土走。
+BASE_DISP_OVERRIDE = {
+    "走": "土走",
+}
+
 # 人工覆盖字第 1 列的字形（对照 OVERRIDE_DISP；非 BMP 字形由 safe_glyph 用 ␣ 占位）
 OVERRIDE_GLYPH = {
     "在": "𠂇土",
@@ -1207,7 +1213,7 @@ def build_hints(order, table, blocks_map, source, char_rows, block_name, name_py
             raw = safe_glyph(raw)
         elif src == "base":
             row = base_rows[ch]
-            disp = base_disp(row["自身拆法"])
+            disp = BASE_DISP_OVERRIDE.get(ch) or base_disp(row["自身拆法"])
             raw = safe_glyph(base_glyph(row["自身拆法"]))
         elif ch in blocks_map:
             bl = blocks_map[ch]
