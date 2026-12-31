@@ -196,7 +196,7 @@ def main(argv=None):
     print("  1) 看上面差异是否全部符合预期；")
     print("  2) git diff + git commit（富贵码仓库）；")
     print("  3) python tools/export_decomposition_hints_to_rime.py --sync-rime --deploy")
-    print("  4) Rime 仓库 git commit")
+    print("  4) 同步 Rime（只写本机，不在 Rime 仓库 commit / push）")
     return 0
 
 

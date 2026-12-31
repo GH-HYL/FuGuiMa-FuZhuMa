@@ -158,7 +158,7 @@ def main(argv=None):
             print("[错误] 写后核对失败，请检查 Rime 文件")
             return 1
         print(f"已同步 Rime 拆解提示：{rime_path}（{len(want)} 条，第一列字形＋第三列名称）")
-        print("提醒：Rime 仓库的 lua/data/chaifen.txt 需另行 git commit。")
+        print("提醒：只写本机 Rime，不在 Rime 仓库 git commit / git push（按现行口径）。")
 
     if args.deploy:
         exe = args.deployer
