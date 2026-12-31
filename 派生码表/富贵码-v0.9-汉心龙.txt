@@ -2946,6 +2946,8 @@
 盹=OP
 是=HN
 是=NH
+是=FN
+是=NF
 盼=PV
 盼=VP
 眨=PV

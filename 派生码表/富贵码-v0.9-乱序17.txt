@@ -2946,6 +2946,8 @@
 盹=TM
 是=DW
 是=WD
+是=NW
+是=WN
 盼=MF
 盼=FM
 眨=MF
