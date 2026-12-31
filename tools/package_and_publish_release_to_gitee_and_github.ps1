@@ -21,8 +21,11 @@
   4) 只发布     续跑：本地已有 tag 与正式包时，推 main 分支与 tag + 建 Release（可重复执行）。
 
   3) / 4) 建 Release 前会先问一次「更新内容」（选填）：一行一条，可连续输入多行，
-  空行结束；直接回车（不输入）＝不写更新内容，Release 说明只列压缩包清单（每个 zip
-  注明「适配拼音键位方案：…」）；写了则说明里多一节「更新内容」。
+  空行结束；直接回车（不输入）＝不写更新内容，Release 说明只有「下载」表；
+  写了则在下载表后多一节「更新内容」。
+  说明里的「下载」表每组一行：拼音键位方案 | 压缩包 | 下载，链接直指该平台的附件直链
+  （/releases/download/v<版本>/<zip>），点一下即下载、无需翻页面底部附件；两个平台各生成
+  一份说明，Gitee 版链到 Gitee、GitHub 版链到 GitHub。
   由 AI 执行时：先看上一个 tag 到本版的提交差异（如 git log v0.4..v0.9 --oneline），
   提炼成面向用户的条目填进去。
 
@@ -114,7 +117,7 @@ function Read-FgChangelog {
     Write-Host ''
     Write-Host '更新内容（选填，写进 Release 说明的「更新内容」一节）：'
     Write-Host '  · 一行一条，可连续输入多行；空行结束'
-    Write-Host '  · 直接回车（不输入）＝ 不写更新内容，Release 只列压缩包清单（每个 zip 注明适配的拼音键位方案）'
+    Write-Host '  · 直接回车（不输入）＝ 不写更新内容，Release 说明只有「下载」表（每组一行，含直接下载链接）'
     Write-Host '  · AI 执行时：先对比上一个 tag 到本版的提交差异（如 git log v0.4..v0.9 --oneline），提炼成面向用户的条目填进来'
     $lines = @()
     while ($true) {
@@ -243,8 +246,10 @@ function Show-FgHelp {
     Write-Host '   已建的 Release 会沿用并更新说明（更新日志），同名附件会跳过，可重复执行。'
     Write-Host '5) 覆盖附件：不升版本号、不动 tag：重打正式包（当前工作区内容），在原 Release 上删旧同名附件再重传；不改 Release 说明。'
     Write-Host ''
-    Write-Host 'Release 说明（更新日志）：3) / 4) 在确认前会问「更新内容」（选填，一行一条，空行结束；直接回车＝不写）。'
-    Write-Host '  写了：说明里多一节「更新内容」；不写：只列压缩包清单，每个 zip 后注明「适配拼音键位方案：…」。'
+    Write-Host 'Release 说明（更新日志）：开头是「下载」表（拼音键位方案 | 压缩包 | 下载），下载链接直指本平台的'
+    Write-Host '  附件直链，点一下即下载、不用翻页面底部附件；Gitee 与 GitHub 各生成一份（各链自己的域名）。'
+    Write-Host '  3) / 4) 在确认前会问「更新内容」（选填，一行一条，空行结束；直接回车＝不写）。'
+    Write-Host '  写了：下载表后多一节「更新内容」；不写：只有下载表。'
     Write-Host '  由 AI 执行时：对比上一个 tag 到本版的 git 提交，把面向用户的更新条目填进去。'
     Write-Host ''
     Write-Host '打包规则：按声母键位分组、分开压缩、不合成一个大包；同键位方案共用一个包：'
@@ -832,37 +837,42 @@ function Publish-FgGithub {
 }
 
 function New-FgReleaseNotes {
-    # Release 说明（更新日志）：
-    #   有更新内容（Changelog 非空）→ 多一节「更新内容」；
-    #   没有 → 只列压缩包清单（每个 zip 注明适配哪些拼音键位方案）。
-    param([string]$Version, [object[]]$Packages, [string[]]$Changelog = @())
+    # Release 说明（更新日志），按平台各生成一份（Gitee 说明只链 Gitee 附件、GitHub 说明只链 GitHub 附件）：
+    #   开头是「下载」表：每组一行「拼音键位方案 | 压缩包 | 下载」，下载链接直指本平台的 Release 附件直链
+    #   （.../releases/download/v<版本>/<压缩包名>），点一下即下载，不用翻页面底部的附件列表；
+    #   有更新内容（Changelog 非空）→ 表后多一节「更新内容」；没有 → 只有下载表与包内容说明。
+    param([string]$Version, [object[]]$Packages, [string[]]$Changelog = @(), [object]$Remote)
+    if (-not $Remote -or -not $Remote.Owner -or -not $Remote.Repo) {
+        throw 'New-FgReleaseNotes 需要 Remote（含 Owner / Repo / Host）才能生成附件直链'
+    }
+    $hostName = 'github.com'
+    if ($Remote.Host -eq 'gitee') { $hostName = 'gitee.com' }
+    $urlBase = "https://{0}/{1}/{2}/releases/download/v{3}/" -f $hostName, $Remote.Owner, $Remote.Repo, $Version
     $lines = @()
     $lines += "富贵码 v$Version"
     $lines += ''
     $lines += '单字辅助码表：按「第一眼」拆成首块 + 尾块，各取 1 位（两码制），覆盖通用规范汉字表 8105 字；基准键位为小鹤双拼（zh→V、ch→I、sh→U）。'
     $lines += ''
-    if ($Changelog -and $Changelog.Count -gt 0) {
-        $lines += '### 更新内容'
-        $lines += ''
-        foreach ($c in $Changelog) { $lines += $c }
-        $lines += ''
-    }
-    $lines += '### 下载文件'
+    $lines += '## 下载'
     $lines += ''
-    $lines += '本版按声母键位分组、分开压缩（同键位拼音键位方案共用一包，按常见使用热度排序；不合成一个大包）：'
+    $lines += '点击「下载」直接获取对应压缩包，无需再翻页面底部的附件列表。按声母键位分组、分开压缩，同键位的拼音键位方案共用一包（按常见使用热度排序）：'
     $lines += ''
+    $lines += '| 拼音键位方案 | 压缩包 | 下载 |'
+    $lines += '| --- | --- | --- |'
     foreach ($p in $Packages) {
         $memberNames = Format-FgGroupMembers $p.Group
-        if (@($p.Group.Members).Count -gt 1) {
-            # 多方案长列表：换行 + 缩进（行尾两空格 = Markdown 硬换行；续行缩进 2 空格挂在列表项下）
-            $lines += ("- {0}  " -f $p.ZipName)
-            $lines += ("  适配拼音键位方案：{0}" -f $memberNames)
-        } else {
-            $lines += ("- {0} —— 适配拼音键位方案：{1}" -f $p.ZipName, $memberNames)
-        }
+        $url = $urlBase + [Uri]::EscapeDataString($p.ZipName)
+        $lines += ("| {0} | {1} | [下载]({2}) |" -f $memberNames, $p.ZipName, $url)
     }
     $lines += ''
     $lines += '每个拼音键位方案包只带本组的 码表（大写带 # 文件头，万象 PRO / 其它平台）、aux_code（小写纯数据，rime-lua-aux-code 等）、三列拆解提示、用户手册-拆字查询表、说明.txt 与一个无后缀空白标记文件（多方案组以 -通用 结尾，单方案组就是方案名）；README、使用说明等文档与脚本留在仓库，不随包复制、不单独出文档包。'
+    if ($Changelog -and $Changelog.Count -gt 0) {
+        $lines += ''
+        $lines += '## 更新内容'
+        $lines += ''
+        foreach ($c in $Changelog) { $lines += $c }
+    }
+    $lines += ''
     $lines += '发布阶段产物；对外分发前请核对字表与底稿许可。'
     return ($lines -join "`n")
 }
@@ -1008,7 +1018,7 @@ function Invoke-FgMain {
         )
         $plan += ("  远端：gitee {0} / github {1}" -f $remotes.Gitee.Url, $remotes.Github.Url)
         if ($changelog.Count -gt 0) { $plan += ("  更新内容：{0} 行，写进 Release 说明的「更新内容」一节" -f $changelog.Count) }
-        else { $plan += '  更新内容：没填，Release 说明只列压缩包清单（每个 zip 注明适配的拼音键位方案）' }
+        else { $plan += '  更新内容：没填，Release 说明只有「下载」表（含每个压缩包的直接下载链接）' }
         if (-not (Confirm-FgPlan -Lines $plan)) { Write-Host '已取消，什么都没改。'; return }
 
         $tr = Invoke-FgGit @('tag', $tag)
@@ -1026,14 +1036,16 @@ function Invoke-FgMain {
         Write-Host '[完成] 正式包：'
         Show-FgPackageResult -Packages $res
         $zips = @($res | ForEach-Object { $_.ZipPath })
-        $notes = New-FgReleaseNotes -Version $version -Packages $res -Changelog $changelog
+        # 两边各生成一份说明：Gitee 说明里的下载链接指向 Gitee、GitHub 说明里的指向 GitHub
+        $notesGitee = New-FgReleaseNotes -Version $version -Packages $res -Changelog $changelog -Remote $remotes.Gitee
+        $notesGithub = New-FgReleaseNotes -Version $version -Packages $res -Changelog $changelog -Remote $remotes.Github
         try {
             Push-FgBranch -Remote $remotes.Gitee
             Push-FgBranch -Remote $remotes.Github
             Push-FgTag -Tag $tag -Remote $remotes.Gitee
             Push-FgTag -Tag $tag -Remote $remotes.Github
-            Publish-FgGitee -Version $version -Remote $remotes.Gitee -Token $auth.GiteeToken -ZipPaths $zips -Notes $notes
-            Publish-FgGithub -Version $version -Remote $remotes.Github -Token $auth.GithubToken -ZipPaths $zips -Notes $notes
+            Publish-FgGitee -Version $version -Remote $remotes.Gitee -Token $auth.GiteeToken -ZipPaths $zips -Notes $notesGitee
+            Publish-FgGithub -Version $version -Remote $remotes.Github -Token $auth.GithubToken -ZipPaths $zips -Notes $notesGithub
         } catch {
             Write-Host ''
             Write-Host ("[提示] 本地 tag {0} 与 {1} 个正式包已留在 release/；修好问题后可选 4) 只发布 继续。" -f $tag, $res.Count)
@@ -1067,16 +1079,18 @@ function Invoke-FgPublishExisting {
         ("  远端：gitee {0} / github {1}；已建 Release 会沿用并更新说明（更新日志）、同名附件跳过，可重复执行" -f $remotes.Gitee.Url, $remotes.Github.Url)
     )
     if ($changelog.Count -gt 0) { $plan += ("  更新内容：{0} 行，写进 Release 说明的「更新内容」一节" -f $changelog.Count) }
-    else { $plan += '  更新内容：没填，Release 说明只列压缩包清单（每个 zip 注明适配的拼音键位方案）' }
+    else { $plan += '  更新内容：没填，Release 说明只有「下载」表（含每个压缩包的直接下载链接）' }
     if (-not (Confirm-FgPlan -Lines $plan)) { Write-Host '已取消，什么都没改。'; return }
     $pkgs = @(Get-FgPackagesFromZipSet -Version $version -ZipPaths $zipSet)
-    $notes = New-FgReleaseNotes -Version $version -Packages $pkgs -Changelog $changelog
+    # 两边各生成一份说明：Gitee 说明里的下载链接指向 Gitee、GitHub 说明里的指向 GitHub
+    $notesGitee = New-FgReleaseNotes -Version $version -Packages $pkgs -Changelog $changelog -Remote $remotes.Gitee
+    $notesGithub = New-FgReleaseNotes -Version $version -Packages $pkgs -Changelog $changelog -Remote $remotes.Github
     Push-FgBranch -Remote $remotes.Gitee
     Push-FgBranch -Remote $remotes.Github
     Push-FgTag -Tag $tag -Remote $remotes.Gitee
     Push-FgTag -Tag $tag -Remote $remotes.Github
-    Publish-FgGitee -Version $version -Remote $remotes.Gitee -Token $auth.GiteeToken -ZipPaths $zipSet -Notes $notes
-    Publish-FgGithub -Version $version -Remote $remotes.Github -Token $auth.GithubToken -ZipPaths $zipSet -Notes $notes
+    Publish-FgGitee -Version $version -Remote $remotes.Gitee -Token $auth.GiteeToken -ZipPaths $zipSet -Notes $notesGitee
+    Publish-FgGithub -Version $version -Remote $remotes.Github -Token $auth.GithubToken -ZipPaths $zipSet -Notes $notesGithub
     Write-Host ("[完成] 已推送并发布：{0}（{1} 个正式包）" -f $tag, $zipSet.Count)
 }
 
