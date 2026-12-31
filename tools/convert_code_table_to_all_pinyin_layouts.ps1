@@ -19,8 +19,8 @@
   生成好的各声母组码表统一存放在仓库根目录的 派生码表\ 下（入库追踪）：
     派生码表\富贵码-v<版本>-<所有适配方案中文名>.txt
     多方案共用的组以 -通用 结尾；只有一个方案的组就是方案名本身，不带 -通用：
-      富贵码-v0.9-小鹤-自然码-微软-搜狗-国标-蓝天-万象-自然龙-通用.txt
-      富贵码-v0.9-全拼.txt、富贵码-v0.9-智能ABC.txt …
+      富贵码-v0.10-小鹤-自然码-微软-搜狗-国标-蓝天-万象-自然龙-通用.txt
+      富贵码-v0.10-全拼.txt、富贵码-v0.10-智能ABC.txt …
   打包发布（tools\package_and_publish_release_to_gitee_and_github.ps1）时会重新调用这里的转换刷新 派生码表\，再按声母组分别打包。
 
 用法：
@@ -75,18 +75,50 @@ function Get-FuguiRelPath {
     return $p
 }
 
+function ConvertTo-FuguiVersionParts {
+    # 版本号按点分段、每段当整数：0.9 → @(0,9)、0.10 → @(0,10)、0.11 → @(0,11)。
+    # 不按小数算（0.10 不是 0.1，也不是 0.9 + 0.1）。
+    param([string]$Version)
+    if ($Version -notmatch '^\d+(?:\.\d+)*$') { throw ("版本号格式不合法：{0}（只允许数字与点，如 0.9、0.10、0.11）" -f $Version) }
+    $parts = @()
+    foreach ($seg in $Version.Split('.')) {
+        $n = 0
+        if (-not [int]::TryParse($seg, [ref]$n)) { throw ("版本号段不合法：{0}" -f $Version) }
+        $parts += $n
+    }
+    return $parts
+}
+
+function Compare-FuguiVersion {
+    # 逐段整数比较：返回 1（A 更新）、-1（A 更旧）、0（相同）；短的一段按 0 补齐
+    param([string]$A, [string]$B)
+    $pa = @(ConvertTo-FuguiVersionParts $A)
+    $pb = @(ConvertTo-FuguiVersionParts $B)
+    $n = [Math]::Max($pa.Count, $pb.Count)
+    for ($i = 0; $i -lt $n; $i++) {
+        $x = 0; if ($i -lt $pa.Count) { $x = $pa[$i] }
+        $y = 0; if ($i -lt $pb.Count) { $y = $pb[$i] }
+        if ($x -gt $y) { return 1 }
+        if ($x -lt $y) { return -1 }
+    }
+    return 0
+}
+
 function Get-FuguiBaseTablePath {
     $dir = $script:FuguiTableDir
     $hits = @()
     if (Test-Path -LiteralPath $dir -PathType Container) {
         foreach ($f in (Get-ChildItem -LiteralPath $dir -File)) {
             if ($f.Name -match '^富贵码-v(\d+(?:\.\d+)*)\.txt$') {
-                $hits += [pscustomobject]@{ Version = $matches[1]; Ver = [version]$matches[1]; Path = $f.FullName }
+                $hits += [pscustomobject]@{ Version = $matches[1]; Path = $f.FullName }
             }
         }
     }
     if ($hits.Count -eq 0) { throw "找不到码表：$dir\富贵码-v<版本>.txt" }
-    $best = @($hits | Sort-Object Ver -Descending)[0]
+    $best = $hits[0]
+    foreach ($h in $hits) {
+        if ((Compare-FuguiVersion $h.Version $best.Version) -gt 0) { $best = $h }
+    }
     return $best.Path
 }
 

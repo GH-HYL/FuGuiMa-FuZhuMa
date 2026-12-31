@@ -1,20 +1,20 @@
 # -*- coding: utf-8 -*-
 """富贵码 · 万象词库辅码替换（把墨奇辅码换成富贵码）
 
-何时用：码表（码表/富贵码-v0.9.txt）更新后，把 Rime 用户目录里万象 PRO 词库的辅码列
+何时用：码表（码表/富贵码-v0.10.txt）更新后，把 Rime 用户目录里万象 PRO 词库的辅码列
 重写成富贵码（只改 8105 字表内有富贵码的字；其余字保留原样）。只改辅码，不改拼音、权重、排序。
 
 用法（在富贵码仓库根目录）：
     python tools/apply_fugui_aux.py
     python tools/apply_fugui_aux.py --rime-dir D:/Rime
-    python tools/apply_fugui_aux.py --table 码表/富贵码-v0.9.txt --dicts dicts/zi.pro.dict.yaml ...
+    python tools/apply_fugui_aux.py --table 码表/富贵码-v0.10.txt --dicts dicts/zi.pro.dict.yaml ...
 
 规则：
 - 每行 `词<TAB>拼音;辅码 ...<TAB>权重`；按字逐个替换，字与音节数不一致的行跳过不动。
 - 富贵码一字多码（首选/反序/判断码）以逗号连接写入，如 辨 -> `biàn;xx,xd,dx`，与万象原多码写法一致。
 - 没有富贵码的字（8105 之外）保留原墨奇辅码。
 - 只改辅码，不改拼音、权重、排序；脚本可重复执行（幂等）。
-- 默认读仓库 `码表/富贵码-v0.9.txt`，默认写 `%APPDATA%/Rime/dicts/`（可用 --rime-dir 或 RIME_DIR 改）。
+- 默认读仓库 `码表/富贵码-v0.10.txt`，默认写 `%APPDATA%/Rime/dicts/`（可用 --rime-dir 或 RIME_DIR 改）。
 """
 from __future__ import annotations
 
@@ -95,7 +95,7 @@ def convert_file(path, codes):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="富贵码：把万象词库辅码从墨奇码替换为富贵码")
-    ap.add_argument("--table", type=Path, default=L.CODE_TABLE, help="富贵码码表（默认 码表/富贵码-v0.9.txt）")
+    ap.add_argument("--table", type=Path, default=L.CODE_TABLE, help="富贵码码表（默认 码表/富贵码-v0.10.txt）")
     ap.add_argument("--rime-dir", type=Path, default=None, help="Rime 用户目录（默认 %%APPDATA%%/Rime）")
     ap.add_argument("--dicts", nargs="*", default=None, help="要改写的词库（默认 8 本万象词库）")
     args = ap.parse_args(argv)

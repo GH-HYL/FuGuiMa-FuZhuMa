@@ -26,15 +26,15 @@
   说明里的「下载」表每组一行：拼音键位方案 | 压缩包 | 下载，链接直指该平台的附件直链
   （/releases/download/v<版本>/<zip>），点一下即下载、无需翻页面底部附件；两个平台各生成
   一份说明，Gitee 版链到 Gitee、GitHub 版链到 GitHub。
-  由 AI 执行时：先看上一个 tag 到本版的提交差异（如 git log v0.4..v0.9 --oneline），
+  由 AI 执行时：先看上一个 tag 到本版的提交差异（如 git log v0.9..v0.10 --oneline），
   提炼成面向用户的条目填进去。
 
 打包方式：按「声母键位」分开压缩，只出各声母组的方案包，不合成一个大包，也不单独出文档包：
   压缩包名 = FuGuiMa-v<版本>[-dev]-<包内方案拼音，按常见使用热度排序>.zip，不带时间戳：
-  FuGuiMa-v0.9-XiaoHe-ZiRanMa-WeiRuan-SouGou-GuoBiao-LanTian-WanXiang-ZiRanLong.zip
-  FuGuiMa-v0.9-QuanPin.zip / -ZhiNengABC.zip / -ZiGuang.zip / -PinYinJiaJia.zip /
+  FuGuiMa-v0.10-XiaoHe-ZiRanMa-WeiRuan-SouGou-GuoBiao-LanTian-WanXiang-ZiRanLong.zip
+  FuGuiMa-v0.10-QuanPin.zip / -ZhiNengABC.zip / -ZiGuang.zip / -PinYinJiaJia.zip /
   -DaNiu.zip / -ShouDao.zip / -LuanXu17.zip / -HanXinLong.zip
-  开发快照在版本号后多一段 -dev（FuGuiMa-v0.9-dev-...zip）。
+  开发快照在版本号后多一段 -dev（FuGuiMa-v0.10-dev-...zip）。
   每个方案包里（直接位于压缩包根目录，无顶层文件夹）只有本组的文件：
     aux_code/fuguima-<组key>.txt
     拆解提示/富贵码-拆解提示-三列-<组简称>.txt
@@ -47,6 +47,8 @@
   不随包复制、也不单独出文档压缩包。
 
 版本号从 码表\富贵码-v<版本>.txt 读，脚本不改号；要发新版先把码表升到新版本号。
+版本号按「点分段、每段整数」比较：0.9 → 0.10 → 0.11 依次递增（不是 1.0，也不是小数 0.9 + 0.1），
+段数不限；码表目录里若有多个版本，按分段数值取最新的那一个。
 两个远端固定按 URL 认（不按远端名认），默认仓库是 gitee：
   gitee.com   → Gitee   令牌 GITEE_TOKEN  或 ~/.git-credentials
   github.com  → GitHub  令牌 GITHUB_TOKEN 或 ~/.git-credentials
@@ -57,7 +59,7 @@
   打包前本脚本会调同一套转换重新生成一遍 派生码表\（9 个声母组），
   再按声母组分别打包。派生码表\ 里的文件也入库追踪，命名与包内 码表/ 一致：
   富贵码-v<版本>-<所有适配方案中文名>.txt；多方案共用的组以 -通用 结尾
-  （如 富贵码-v0.9-小鹤-自然码-…-通用.txt），单方案组就是方案名（如 富贵码-v0.9-全拼.txt）。
+  （如 富贵码-v0.10-小鹤-自然码-…-通用.txt），单方案组就是方案名（如 富贵码-v0.10-全拼.txt）。
 
 要点（照 SSHFleet release.py 搬过来的坑）：
   - 打包前只清空工作区内的 release/；清空前核对它确实在工作区内、名字是 release。
@@ -118,7 +120,7 @@ function Read-FgChangelog {
     Write-Host '更新内容（选填，写进 Release 说明的「更新内容」一节）：'
     Write-Host '  · 一行一条，可连续输入多行；空行结束'
     Write-Host '  · 直接回车（不输入）＝ 不写更新内容，Release 说明只有「下载」表（每组一行，含直接下载链接）'
-    Write-Host '  · AI 执行时：先对比上一个 tag 到本版的提交差异（如 git log v0.4..v0.9 --oneline），提炼成面向用户的条目填进来'
+    Write-Host '  · AI 执行时：先对比上一个 tag 到本版的提交差异（如 git log v0.9..v0.10 --oneline），提炼成面向用户的条目填进来'
     $lines = @()
     while ($true) {
         $s = Read-Host
@@ -168,19 +170,58 @@ function Get-FgZipName {
 
 # ---- 版本与前置文件 -----------------------------------------------------------
 
+function ConvertTo-FgVersionParts {
+    # 版本号按点分段、每段当整数：0.9 → @(0,9)、0.10 → @(0,10)、0.11 → @(0,11)。
+    # 不按小数算（0.10 不是 0.1，也不是 0.9 + 0.1），以后 0.11、0.12… 依此类推。
+    param([string]$Version)
+    if ($Version -notmatch '^\d+(?:\.\d+)*$') { throw ("版本号格式不合法：{0}（只允许数字与点，如 0.9、0.10、0.11）" -f $Version) }
+    $parts = @()
+    foreach ($seg in $Version.Split('.')) {
+        $n = 0
+        if (-not [int]::TryParse($seg, [ref]$n)) { throw ("版本号段不合法：{0}" -f $Version) }
+        $parts += $n
+    }
+    return $parts
+}
+
+function Compare-FgVersion {
+    # 逐段整数比较：返回 1（A 更新）、-1（A 更旧）、0（相同）；短的一段按 0 补齐
+    param([string]$A, [string]$B)
+    $pa = @(ConvertTo-FgVersionParts $A)
+    $pb = @(ConvertTo-FgVersionParts $B)
+    $n = [Math]::Max($pa.Count, $pb.Count)
+    for ($i = 0; $i -lt $n; $i++) {
+        $x = 0; if ($i -lt $pa.Count) { $x = $pa[$i] }
+        $y = 0; if ($i -lt $pb.Count) { $y = $pb[$i] }
+        if ($x -gt $y) { return 1 }
+        if ($x -lt $y) { return -1 }
+    }
+    return 0
+}
+
+function Get-FgNextVersion {
+    # 下一版：最后一段 +1（0.9 → 0.10，0.10 → 0.11，0.11 → 0.12），不按小数相加
+    param([string]$Version)
+    $parts = @(ConvertTo-FgVersionParts $Version)
+    $parts[$parts.Count - 1] = $parts[$parts.Count - 1] + 1
+    return ($parts -join '.')
+}
+
 function Get-FgVersionInfo {
     $dir = Join-Path $script:FgRoot '码表'
     if (-not (Test-Path -LiteralPath $dir -PathType Container)) { throw "找不到码表目录：$dir" }
     $hits = @()
     foreach ($f in (Get-ChildItem -LiteralPath $dir -File)) {
         if ($f.Name -match '^富贵码-v(\d+(?:\.\d+)*)\.txt$') {
-            $hits += [pscustomobject]@{ Version = $matches[1]; Ver = [version]$matches[1]; Path = $f.FullName }
+            $hits += [pscustomobject]@{ Version = $matches[1]; Path = $f.FullName }
         }
     }
     if ($hits.Count -eq 0) { throw "码表目录里没有「富贵码-v<版本>.txt」：$dir" }
-    $sorted = @($hits | Sort-Object Ver -Descending)
-    $best = $sorted[0]
-    return [pscustomobject]@{ Version = $best.Version; Path = $best.Path; Count = $hits.Count }
+    $best = $hits[0]
+    foreach ($h in $hits) {
+        if ((Compare-FgVersion $h.Version $best.Version) -gt 0) { $best = $h }
+    }
+    return [pscustomobject]@{ Version = $best.Version; Path = $best.Path; Count = $hits.Count; NextVersion = (Get-FgNextVersion $best.Version) }
 }
 
 function Get-FgRequiredFiles {
@@ -939,6 +980,7 @@ function Invoke-FgMain {
     if ($verInfo.Count -gt 1) { Write-Host '  （码表目录里有多个版本，按版本号取最新）' }
     Write-Host ("  打包：按声母分组分开压缩（只出 {0} 个方案包），不合成一个大包，也不出文档包。" -f $groups.Count)
     Write-Host '  版本号取自码表文件名，脚本不改号；两个远端：Gitee（默认/先发）+ GitHub。'
+    Write-Host ("  版本号按点分段、逐段整数比较（0.9 → 0.10 → 0.11，不按小数）；当前 v{0}，下一版为 v{1}。" -f $version, $verInfo.NextVersion)
 
     while ($true) {
         $mode = Read-FgMode
@@ -996,8 +1038,8 @@ function Invoke-FgMain {
         }
 
         # ---------- 3) 定版并发布 ----------
-        # tag / Release 名统一带 v 前缀（如 v0.9）；$version 本身是 0.6（取自 码表\富贵码-v<版本>.txt，v 是前缀），
-        # 拼接时别再补 v，否则会变成 vv0.9。
+        # tag / Release 名统一带 v 前缀（如 v0.10）；$version 本身是 0.10（取自 码表\富贵码-v<版本>.txt，v 是前缀），
+        # 拼接时别再补 v，否则会变成 vv0.10。
         $tag = "v$version"
         $clean = Invoke-FgGit @('status', '--porcelain')
         # git 扫描不了某些未跟踪目录时会向 stderr 打 warning，和 stdout 合并后不该当成“工作区有改动”。
